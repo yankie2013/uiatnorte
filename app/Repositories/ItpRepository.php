@@ -11,6 +11,8 @@ final class ItpRepository
     {
     }
 
+    public function connection(): PDO { return $this->pdo; }
+
     public function localizationCandidates(int $caseId): array
     {
         if ($caseId <= 0) return [];

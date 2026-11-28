@@ -59,7 +59,7 @@ $db=new PDO('sqlite::memory:');$db->setAttribute(PDO::ATTR_ERRMODE,PDO::ERRMODE_
 foreach([
 'CREATE TABLE accidentes_activos(id INTEGER, lugar TEXT, registro_sidpol TEXT, cod_dep TEXT, cod_prov TEXT, cod_dist TEXT)',
 'CREATE TABLE ubigeo_distrito(cod_dep TEXT,cod_prov TEXT,cod_dist TEXT,nombre TEXT)',
-'CREATE TABLE accidente_analisis_informe(accidente_id INTEGER,seccion TEXT,contenido TEXT)',
+'CREATE TABLE accidente_analisis_informe(accidente_id INTEGER,seccion TEXT,contenido TEXT,version INTEGER NOT NULL DEFAULT 1,PRIMARY KEY(accidente_id,seccion))',
 'CREATE TABLE involucrados_vehiculos_activos(accidente_id INTEGER,vehiculo_id INTEGER)',
 'CREATE TABLE vehiculos(id INTEGER,placa TEXT,tipo_id INTEGER)',
 'CREATE TABLE tipos_vehiculo(id INTEGER,nombre TEXT)',
@@ -71,9 +71,9 @@ foreach([
 $db->exec("INSERT INTO accidentes_activos VALUES(1,'Lugar guardado','PRUEBA','15','01','17');INSERT INTO ubigeo_distrito VALUES('15','01','17','Los Olivos');INSERT INTO tipos_vehiculo VALUES(2,'Automóvil');INSERT INTO vehiculos VALUES(8,'TEST-123',2);INSERT INTO involucrados_vehiculos_activos VALUES(1,8);INSERT INTO personas VALUES(7,'Persona','Prueba','QA');INSERT INTO participacion_persona VALUES(1,'Conductor');INSERT INTO involucrados_personas_activos VALUES(9,1,8,7,1);INSERT INTO itp_activos VALUES(3,1,'2026-11-26','08:00','Vía anterior','Anterior','Anterior','');INSERT INTO itp_activos VALUES(4,1,'2026-11-27','08:30','Vía actual','Descripción actual','Marcas actuales','Peatón: Lugar');");
 [$loaded,$loadedContext]=AnalisisWordService::load($db,1,'descripcion');
 assertAnalysisWord($loaded['contenido']['vias'][0]['control']==='Marcas actuales'&&$loadedContext['accidente']['distrito']==='Los Olivos','Debe cargar ITP más reciente y distrito.');
-$insert=$db->prepare('INSERT INTO accidente_analisis_informe VALUES(?,?,?)');
+$insert=$db->prepare('INSERT INTO accidente_analisis_informe(accidente_id,seccion,contenido) VALUES(?,?,?)');
 foreach($fixtures as $section=>$fixture)$insert->execute([1,$section,json_encode($fixture,JSON_UNESCAPED_UNICODE)]);
-foreach($fixtures as $section=>$fixture){[$loaded,$loadedContext]=AnalisisWordService::load($db,1,$section);assertAnalysisWord($loaded===$fixture,'El loader cambió el contenido guardado: '.$section);assertAnalysisWord($loadedContext['vehicles'][8]['placa']==='TEST-123'&&$loadedContext['people'][9]['rol']==='Conductor','Falta contexto de vehículo o persona.');}
+foreach($fixtures as $section=>$fixture){[$loaded,$loadedContext]=AnalisisWordService::load($db,1,$section);if ($section==='descripcion') {assertAnalysisWord($loaded['contenido']['vias']===$fixture['contenido']['vias'],'Cambió vías.');assertAnalysisWord(count($loaded['contenido']['evidencias'])===count($fixtures['evidencias']['evidencias']),'No reutilizó evidencias.');} elseif ($section==='evidencias') {foreach ($loaded['evidencias'] as &$item) unset($item['id']);unset($item);assertAnalysisWord($loaded===$fixture,'Cambió el análisis de evidencia.');} else assertAnalysisWord($loaded===$fixture,'El loader cambió el contenido guardado: '.$section);assertAnalysisWord($loadedContext['vehicles'][8]['placa']==='TEST-123'&&$loadedContext['people'][9]['rol']==='Conductor','Falta contexto de vehículo o persona.');}
 $db->exec("DELETE FROM accidente_analisis_informe WHERE seccion='infracciones'");
 $db->prepare("UPDATE accidente_analisis_informe SET contenido=? WHERE seccion='causalidad'")->execute([json_encode(['infracciones'=>[['codigo'=>'88','descripcion'=>'Legacy','involucrado_id'=>9]]])]);
 [$loaded]=AnalisisWordService::load($db,1,'infracciones');assertAnalysisWord($loaded['infracciones'][0]['descripcion']==='Legacy','No cargó infracciones legacy de causalidad.');
@@ -111,7 +111,8 @@ foreach(array_keys($fixtures) as $section){
         foreach([
             'DESCRIPCIÓN ANALÍTICA'=>['Ttulo1',0], 'INSPECCIÓN TÉCNICO POLICIAL'=>['Ttulo2',1],
             'Llegada al lugar del evento'=>['Ttulo3',2], 'Zona de conflicto'=>['Ttulo3',2],
-            'Teniendo en consideración lo siguiente:'=>['Ttulo4',3], 'Se establece por aproximación:'=>['Ttulo4',3],
+            'Área de impacto de las unidades participantes'=>['Ttulo4',3], 'Punto de despiste'=>['Ttulo4',3],
+            'Medidas de la vía'=>['Ttulo3',2], 'Punto de Referencia (P.R.)'=>['Ttulo3',2], 'Referente a las Evidencias'=>['Ttulo3',2],
             'Área de impacto'=>['Ttulo5',4], 'Posiciones finales'=>['Ttulo3',2], 'Automóvil TEST-123'=>['Ttulo4',3], 'Peatón'=>['Ttulo4',3],
         ] as $text=>[$style,$level]){
             $p=$paragraphByText($xpath,$text);assertAnalysisWord($xpath->evaluate('string(w:pPr/w:pStyle/@w:val)',$p)===$style,'Nivel de estilo incorrecto: '.$text);
@@ -141,3 +142,15 @@ foreach([$defaults['metodo'],'Planimétrica','Fotográfica','Descriptiva'] as $t
 [$customText]=readWord("$dir/descripcion.docx");
 assertAnalysisWord(str_contains($customText,'Método registrado por el investigador.')&&!str_contains($customText,$defaults['metodo']),'El Word sustituyó un método personalizado.');
 echo "Puntos 2 y 3: predeterminados en campos vacíos y conservación de textos personalizados OK.\n";
+// Complete ten-point description, including shared findings and typed conflict areas.
+$structured=$fixtures['descripcion'];
+$structured['contenido']['inspeccion']['referencia']='Poste N.º 4, en la acera oeste.';
+$structured['contenido']['medidas']=[['detalle'=>'Calzada oeste','valor'=>'6'],['detalle'=>'Acera este','valor'=>'5.6'],['detalle'=>'Berma','valor'=>'0.6']];
+$structured['contenido']['evidencias']=[['id'=>'ev_word_1','tipo'=>'Biológica','detalle'=>'Hallazgo biológico registrado.','ubicacion'=>'Ubicación biológica registrada.'],['id'=>'ev_word_2','tipo'=>'Material','detalle'=>'Fragmentos de faro.','ubicacion'=>'En la calzada oeste.'],['id'=>'ev_word_3','tipo'=>'Física','detalle'=>'Huella registrada.','ubicacion'=>'Carril derecho.']];
+$structured['contenido']['aproximaciones']=array_map(fn($type)=>['tipo'=>$type,'titulo'=>'','descripcion'=>'Ubicación registrada con relación al punto de referencia.'],['impacto','despiste','volcadura','caida']);
+$structured['contenido']['posiciones'][]=['unidad'=>'Peatón','ubicacion'=>'En la acera oeste, orientación norte.'];
+$structured['contenido']=\App\Services\DescripcionAnaliticaService::validate($structured['contenido']);
+(new AnalisisWordService())->generate('descripcion',$structured,$context,"$dir/descripcion-estructura.docx");
+[$text]=readWord("$dir/descripcion-estructura.docx");
+foreach(['Medidas de la vía','Calzada oeste : 06.00 m.','Acera este : 05.60 m.','Berma : 00.60 m.','Punto de Referencia (P.R.)','Referente a las Evidencias','Evidencia Biológica','Evidencia Material','Evidencia Física','Punto de despiste','Área de volcadura','Área de caída','Posiciones finales'] as $expected)assertAnalysisWord(str_contains($text,$expected),'Falta estructura o formato: '.$expected);
+echo "Descripción 1–10, medidas normalizadas, punto de referencia, tres tipos de evidencias y cuatro zonas: OK.\n";

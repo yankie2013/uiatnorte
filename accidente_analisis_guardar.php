@@ -26,6 +26,12 @@ try {
         $old = json_decode((string) ($legacy->fetchColumn() ?: '{}'), true);
         if (isset($old['infracciones'])) $clean['infracciones'] = $old['infracciones'];
     }
+    $pdo->beginTransaction();
+    $scene = null;
+    if (in_array($section, ['descripcion','evidencias'], true)) {
+        $scenes = new \App\Services\CaseSceneService($pdo);
+        $scene = $scenes->saveAnalysis($case, $section, $clean, (int)($_POST['escena_version']??-1));
+    }
     $version = (int) ($_POST['version'] ?? 0);
     $content = json_encode($clean, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
     if ($version === 0) {
@@ -42,8 +48,11 @@ try {
         $stmt->execute([$content, $case, $section, $version]);
         if (!$stmt->rowCount()) { http_response_code(409); throw new RuntimeException('Este apartado cambió. Copia tus cambios y recarga la página.'); }
     }
-    echo json_encode(['ok' => true, 'version' => $version + 1]);
+    $pdo->commit();
+    echo json_encode(['ok' => true, 'version' => $version + 1, 'scene'=>$scene]);
 } catch (Throwable $e) {
+    if ($pdo->inTransaction()) $pdo->rollBack();
+    if ($e->getCode() === 409) http_response_code(409);
     if (http_response_code() < 400) http_response_code(422);
     $message = $e instanceof PDOException ? 'No se pudo guardar el análisis. Verifica la migración de la base de datos.' : $e->getMessage();
     echo json_encode(['ok' => false, 'message' => $message], JSON_UNESCAPED_UNICODE);

@@ -95,9 +95,9 @@ html[data-theme-resolved="dark"] .uiat-case-view .main-panel-itp{background:line
 .description-edit-panel{height:48vh;min-height:240px;overflow:auto;padding:12px;border:1px solid #c6dbf5;background:#ffffffb3;border-radius:0 0 10px 10px}
 .description-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .description-fields label{display:block;font-size:12px;font-weight:650;color:#2b598b}
-.description-fields input,.description-fields textarea{box-sizing:border-box;width:100%;padding:8px 10px;border:1px solid #bbd1ec;border-radius:8px;background:#fff;color:#26364d;font:inherit;font-weight:400;margin-top:5px}
+.description-fields input,.description-fields textarea,.description-fields select{box-sizing:border-box;width:100%;padding:8px 10px;border:1px solid #bbd1ec;border-radius:8px;background:#fff;color:#26364d;font:inherit;font-weight:400;margin-top:5px}
 .description-fields textarea{min-height:78px;resize:vertical}.description-fields label:has(input[type="text"]){grid-column:1/-1}
-.description-fields input:focus-visible,.description-fields textarea:focus-visible{outline:2px solid #6da7e7;outline-offset:2px}
+.description-fields input:focus-visible,.description-fields textarea:focus-visible,.description-fields select:focus-visible{outline:2px solid #6da7e7;outline-offset:2px}
 .description-edit-card{padding:12px;margin-top:10px;border:1px solid #c6dbf5;border-radius:10px;background:#f5f9ff}
 .description-card-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
 @media(max-width:650px){.description-fields{grid-template-columns:1fr}.description-road dl{grid-template-columns:1fr;gap:2px}.description-road dd{margin-bottom:6px}.description-report-section{padding-left:4px}}
@@ -119,3 +119,16 @@ html[data-theme-resolved="dark"] .uiat-case-view .main-panel-itp{background:line
 .uiat-itp-form #frmItp .fieldset h2{font-size:14px}
 .uiat-itp-form #frmItp .c12 textarea{min-height:100px}
 .uiat-itp-form #frmItp .grid{align-items:start}
+.scene-fields-list{display:grid;gap:12px;margin-top:12px}
+.scene-fields-card{display:grid;grid-template-columns:minmax(150px,1fr) minmax(0,2fr) minmax(0,2fr) auto;gap:12px;align-items:start;padding:14px;border:1px solid #cbdcf0;border-radius:14px;background:#fff}
+.scene-fields-card[data-kind="posiciones"]{grid-template-columns:minmax(220px,1fr) minmax(0,2fr) auto}
+.scene-fields-card label{display:grid;gap:6px;font-size:12px;font-weight:650;color:#2b598b;min-width:0}
+.scene-fields-card textarea,.scene-fields-card select{width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid #bbd1ec;border-radius:8px;background:#fff;color:#26364d;font:inherit;font-weight:400;resize:vertical;min-height:38px}
+.scene-fields-card textarea:focus-visible,.scene-fields-card select:focus-visible{outline:2px solid #6da7e7;outline-offset:2px}
+.scene-fields-card button{align-self:end}
+.description-edit-cards[data-kind="medidas"] .description-fields{grid-template-columns:minmax(0,1fr) 180px}
+.description-edit-cards[data-kind="medidas"] .description-fields label{grid-column:auto}
+@media(max-width:850px){.scene-fields-card,.scene-fields-card[data-kind="posiciones"]{grid-template-columns:1fr}.scene-fields-card button{justify-self:end}}
+@media(max-width:650px){.description-edit-cards[data-kind="medidas"] .description-fields{grid-template-columns:1fr}}
+
+.description-measure-section ul{list-style:none;padding-left:0}.description-measure-section li{padding-left:14px;position:relative}.description-measure-section li::before{content:"-";position:absolute;left:0}

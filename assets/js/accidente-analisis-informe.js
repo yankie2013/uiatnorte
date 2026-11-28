@@ -1,6 +1,12 @@
 (() => {
   'use strict';
   const context = JSON.parse(document.getElementById('report-analysis-context').textContent);
+  document.addEventListener('case-scene-updated',()=>{
+    const scene=context.scene.data;
+    const labels={'Punto de referencia':scene.referencia,'Localización de unidades':scene.posiciones.map(p=>'- '+p.unidad+' : '+p.ubicacion).join('\n')};
+    for(const [type,label] of [['Biológica','Evidencia biológica'],['Material','Evidencia material'],['Física','Evidencia física']])labels[label]=scene.evidencias.filter(e=>e.tipo===type).map(e=>e.detalle+(e.ubicacion?' — Ubicación: '+e.ubicacion:'')).join('\n');
+    document.querySelectorAll('.itp-organized-view .field-card').forEach(card=>{const label=card.querySelector('.field-label')?.textContent.trim();if(Object.hasOwn(labels,label)){const value=card.querySelector('.field-value');value.textContent=labels[label]||'—';value.style.whiteSpace='pre-wrap';}});
+  });
   const text = (key, label) => ({key, label});
   const person = {key: 'involucrado_id', label: 'Involucrado y rol en el accidente', options: context.people};
   const choice = (key, label, values) => ({key, label, options: values.map(value => ({id: value, label: value}))});
@@ -266,6 +272,9 @@
       if (key === 'evidencias') {
         heading.hidden = true; empty.hidden = true; head.style.justifyContent = 'flex-end';
         let values = (context.saved[section]?.data?.evidencias || []).map(value => ({...value}));
+        serializers[key]=()=>values.map(value=>({...value}));
+        const refreshScene=()=>{if(!context.scene)return;const inventory=new Map(context.scene.data.evidencias.map(e=>[e.id,e]));values=values.filter(value=>inventory.has(value.id)).map(value=>({...value,...inventory.get(value.id)}));render();};
+        document.addEventListener('case-scene-updated',refreshScene);
         const render = () => {
           rows.replaceChildren();
           values.forEach((value, index) => {
@@ -292,8 +301,12 @@
           const dialog = document.createElement('dialog'); dialog.className = 'report-risk-dialog report-damage-dialog report-evidence-dialog'; dialog.setAttribute('aria-labelledby', 'report-evidence-title');
           const title = document.createElement('h3'); title.id = 'report-evidence-title'; title.textContent = 'Análisis de evidencias';
           const editor = document.createElement('form'); editor.className = 'report-evidence-editor';
+          const reuseLabel=document.createElement('label');reuseLabel.textContent='Reutilizar evidencia registrada en este expediente';
+          const reuse=document.createElement('select');reuse.append(new Option('Nueva evidencia…',''));
+          for(const value of context.scene?.data?.evidencias||[])reuse.append(new Option(value.tipo+' · '+value.detalle+' · '+(value.ubicacion||'Ubicación pendiente'),value.id));
+          reuseLabel.append(reuse);
           const grid = document.createElement('div'); grid.className = 'report-analysis-fields'; const inputs = {};
-          let characteristicEntry, drawCharacteristics, selectedDetail = '';
+          let characteristicEntry, drawCharacteristics, selectedDetail = '', selectedId='';
           for (const field of fields) {
             const label = document.createElement('label'); label.textContent = field.label;
             const input = document.createElement(field.options ? 'select' : ['detalle', 'caracteristicas'].includes(field.key) ? 'input' : 'textarea'); input.required = field.key !== 'caracteristicas'; inputs[field.key] = input;
@@ -335,6 +348,15 @@
             }
             grid.append(label);
           }
+          reuse.addEventListener('change',()=>{
+            const chosenId=reuse.value;const value=context.scene?.data.evidencias.find(e=>e.id===chosenId);
+            if(!value){reset();return;}
+            const existing=draft.findIndex(e=>e.id===value.id);
+            if(existing>=0){load(existing);return;}
+            reset();selectedId=chosenId;reuse.value=chosenId;
+            for(const key of ['tipo','detalle','ubicacion'])inputs[key].value=value[key];
+            applyDetailTemplate();drawCharacteristics();
+          });
           const normalizeDetail = value => value.trim().toLocaleLowerCase('es');
           const applyDetailTemplate = () => {
             const detail = normalizeDetail(inputs.detalle.value);
@@ -348,11 +370,11 @@
           inputs.detalle.addEventListener('input', applyDetailTemplate);
           inputs.detalle.addEventListener('change', applyDetailTemplate);
           const append = document.createElement('button'); append.type = 'submit'; append.className = 'btn-shell'; append.textContent = 'Añadir a la lista';
-          editor.append(grid, append);
+          editor.append(reuseLabel,grid, append);
           const list = document.createElement('ul'); list.className = 'report-risk-draft report-draft-plain';
           const message = document.createElement('p'); message.setAttribute('role', 'status');
-          const load = index => {editing = index; for (const field of fields) inputs[field.key].value = draft[index][field.key] || ''; drawCharacteristics(); characteristicEntry.value = ''; selectedDetail = normalizeDetail(inputs.detalle.value); append.textContent = 'Actualizar evidencia'; inputs.tipo.focus();};
-          const reset = () => {editing = null; editor.reset(); selectedDetail = ''; characteristicEntry.value = ''; drawCharacteristics(); append.textContent = 'Añadir a la lista';};
+          const load = index => {editing = index; selectedId=draft[index].id||'';reuse.value=selectedId;for (const field of fields) inputs[field.key].value = draft[index][field.key] || ''; drawCharacteristics(); characteristicEntry.value = ''; selectedDetail = normalizeDetail(inputs.detalle.value); append.textContent = 'Actualizar evidencia'; inputs.tipo.focus();};
+          const reset = () => {editing = null;selectedId=''; editor.reset(); selectedDetail = ''; characteristicEntry.value = ''; drawCharacteristics(); append.textContent = 'Añadir a la lista';};
           const draw = () => {
             list.replaceChildren();
             draft.forEach((value, index) => {
@@ -370,6 +392,7 @@
             if (editing === null && draft.length >= 200) {message.textContent = 'Máximo 200 evidencias.'; return false;}
             const value = Object.fromEntries(fields.map(field => [field.key, inputs[field.key].value.trim()]));
             if (Object.values(value).some(value => !value)) {message.textContent = 'Completa todos los campos.'; return false;}
+            value.id=selectedId || SceneFields.id();
             if (editing === null) draft.push(value); else draft[editing] = value;
             reset(); draw(); message.textContent = ''; return true;
           };
@@ -601,12 +624,13 @@
       const content = {};
       for (const [key, rows] of Object.entries(containers)) content[key] = serializers[key] ? serializers[key]() : Array.from(rows.children, row => Object.fromEntries(Array.from(row.querySelectorAll('[data-field]'), input => [input.dataset.field, input.value])));
       const body = new FormData();
-      Object.entries({accidente_id: context.caseId, seccion: section, contenido: JSON.stringify(content), version, _csrf: context.csrf}).forEach(([key, value]) => body.append(key, value));
+      Object.entries({accidente_id: context.caseId, seccion: section, contenido: JSON.stringify(content), version, escena_version:context.scene?.version??0, _csrf: context.csrf}).forEach(([key, value]) => body.append(key, value));
       const fieldset = form.querySelector('fieldset'); fieldset.disabled = true; status.textContent = 'Guardando…';
       try {
         const response = await fetch('accidente_analisis_guardar.php', {method: 'POST', headers: {'X-Requested-With': 'XMLHttpRequest'}, body});
         const result = await response.json();
         if (!response.ok || !result.ok) throw new Error(result.message || 'No se pudo guardar.');
+        if(result.scene){context.scene=result.scene;document.dispatchEvent(new CustomEvent('case-scene-updated',{detail:result.scene}));}
         version = result.version; context.saved[section] = {version, data: content}; updateAnalysisTab(section, content); pending.delete(section); status.textContent = 'Apartado guardado correctamente.'; return true;
       } catch (error) { status.textContent = error instanceof SyntaxError ? 'Respuesta no válida. Verifica tu sesión y vuelve a intentar; tus cambios siguen en pantalla.' : error.message; return false; }
       finally {fieldset.disabled = false;}

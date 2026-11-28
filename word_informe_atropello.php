@@ -391,6 +391,7 @@ try {
   if ($DEBUG) { dbg("[ITP] ".$e->getMessage()); }
   $ITP = [];
 }
+if ($ITP !== []) $ITP = \App\Services\CaseSceneService::overlayItp($ITP, (new \App\Services\CaseSceneService($pdo))->get((int)$accidente_id));
 /* helper corto para ITP */
 function v_itp($arr, $k){
   if (!is_array($arr)) return 'â€”';

@@ -49,11 +49,13 @@ final class AnalisisInformeService
                         $item[$field] = $value;
                     }
                 }
+                if ($list === 'evidencias') $item['id'] = CaseSceneService::evidence([$row])[0]['id'];
                 if ($list === 'evidencias' && !in_array($item['tipo'], ['Biológica', 'Física', 'Material'], true)) throw new InvalidArgumentException('Tipo de evidencia no válido.');
                 if ($list === 'factores' && !in_array($item['tipo'], ['Determinante', 'Predominante', 'Contributivo'], true)) throw new InvalidArgumentException('Tipo de factor no válido.');
                 $clean[$list][] = $item;
             }
         }
+        if ($section === 'evidencias') CaseSceneService::evidence($clean['evidencias']);
         if ($section === 'infracciones') {
             $evaluations = $data['evaluaciones'] ?? [];
             if (!is_array($evaluations) || !array_is_list($evaluations) || count($evaluations) > 200) throw new InvalidArgumentException('Lista de involucrados no válida.');

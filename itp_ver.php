@@ -147,7 +147,7 @@ include __DIR__ . '/sidebar.php';
       <?php render_field('c4', 'Forma de la via', (string) ($detail['forma_via'] ?? '')); ?>
       <?php render_field('c12', 'Punto de referencia', (string) ($detail['punto_referencia'] ?? '')); ?>
       <?php render_field('c12', 'Ubicacion GPS', $gpsValue !== '' ? h($gpsValue) . '<div class="gps-actions"><a class="btn" href="' . h($gpsMapsUrl) . '" target="_blank" rel="noopener noreferrer">Ver Google Maps</a></div><iframe class="gps-frame" src="' . h($gpsEmbedUrl) . '" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>' : '-', false, true); ?>
-      <?php render_field('c12', 'Localizacion de unidades', render_csv_list($detail['localizacion_unidades'] ?? ''), false, true); ?>
+      <?php render_field('c12', 'Localizacion de unidades', (string)($detail['localizacion_unidades'] ?? ''), true); ?>
       <?php render_field('c12', 'Ocurrencia policial', (string) ($detail['ocurrencia_policial'] ?? ''), true); ?>
       <?php render_field('c12', 'Llegada al lugar', (string) ($detail['llegada_lugar'] ?? ''), true); ?>
     </div>

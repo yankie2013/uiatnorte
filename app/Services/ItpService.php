@@ -22,7 +22,7 @@ final class ItpService
             $accidenteGps = $this->formatGps($accidente['latitud'] ?? null, $accidente['longitud'] ?? null);
         }
 
-        return [
+        $data = [
             'accidente_id' => $row['accidente_id'] ?? ($accidenteId ?: ''),
             'fecha_itp' => $row['fecha_itp'] ?? date('Y-m-d'),
             'hora_itp' => $row['hora_itp'] ?? date('H:i'),
@@ -59,6 +59,9 @@ final class ItpService
             'evidencia_fisica' => $row['evidencia_fisica'] ?? '',
             'evidencia_material' => $row['evidencia_material'] ?? '',
         ];
+        $case = (int)$data['accidente_id'];
+        if ($case > 0) $data = CaseSceneService::overlayItp($data, (new CaseSceneService($this->repository->connection()))->get($case));
+        return $data;
     }
 
     public function localizationCandidates(int $caseId): array
@@ -79,7 +82,8 @@ final class ItpService
         if ($id <= 0) {
             throw new InvalidArgumentException('Falta id.');
         }
-        return $this->repository->detail($id);
+        $row = $this->repository->detail($id);
+        return $row ? CaseSceneService::overlayItp($row, (new CaseSceneService($this->repository->connection()))->get((int)$row['accidente_id'])) : null;
     }
 
     public function listado(array $filters): array
@@ -92,8 +96,13 @@ final class ItpService
 
     public function create(array $input): int
     {
+        $input = $this->projectScene($input);
         $payload = $this->payload($input, null);
-        return $this->repository->create($payload);
+        $pdo=$this->repository->connection(); $pdo->beginTransaction();
+        try {
+            $this->saveScene($input, (int)$payload[':accidente_id']);
+            $id=$this->repository->create($payload); $pdo->commit(); return $id;
+        } catch (\Throwable $e) { $pdo->rollBack(); throw $e; }
     }
 
     public function update(int $id, array $input): void
@@ -102,9 +111,35 @@ final class ItpService
         if ($current === null) {
             throw new InvalidArgumentException('ITP no encontrado.');
         }
+        $input = $this->projectScene($input);
         $payload = $this->payload(array_merge($current, $input), $id);
         unset($payload[':accidente_id']);
-        $this->repository->update($id, $payload);
+        $pdo=$this->repository->connection(); $pdo->beginTransaction();
+        try {
+            $this->saveScene($input, (int)$current['accidente_id']);
+            $this->repository->update($id, $payload); $pdo->commit();
+        } catch (\Throwable $e) { $pdo->rollBack(); throw $e; }
+    }
+
+    private function projectScene(array $input): array
+    {
+        if (!isset($input['escena_json'])) return $input;
+        $scene=json_decode((string)$input['escena_json'],true,32,JSON_THROW_ON_ERROR);
+        if (!is_array($scene)) throw new InvalidArgumentException('Escena no válida.');
+        $scene['evidencias']=CaseSceneService::evidence($scene['evidencias']??[]);
+        $scene['posiciones']=DescripcionAnaliticaService::validate(['posiciones'=>$scene['posiciones']??[]])['posiciones'];
+        $scene['referencia']??='';
+        if (!is_string($scene['referencia'])) throw new InvalidArgumentException('Punto de referencia no válido.');
+        return CaseSceneService::overlayItp($input,['data'=>$scene]);
+    }
+
+    private function saveScene(array $input, int $case): void
+    {
+        // Legacy callers cannot replace the structured shared data with stale text.
+        if (!isset($input['escena_json'])) return;
+        $data=json_decode((string)$input['escena_json'], true, 32, JSON_THROW_ON_ERROR);
+        if (!is_array($data)) throw new InvalidArgumentException('Escena no válida.');
+        (new CaseSceneService($this->repository->connection()))->save($case, $data, (int)($input['escena_version']??-1));
     }
 
     public function delete(int $id): void

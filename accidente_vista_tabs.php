@@ -4594,6 +4594,9 @@ $itps = safe_query_all(
     [$accidente_id]
 );
 
+$caseSceneSnapshot = (new \App\Services\CaseSceneService($pdo))->get((int)$accidente_id);
+$itps = array_map(static fn(array $row): array => \App\Services\CaseSceneService::overlayItp($row, $caseSceneSnapshot), $itps);
+
 $mapPoint = null;
 $mapPointLabel = '';
 $accidentLat = is_numeric((string) ($A['latitud'] ?? null)) ? (float) $A['latitud'] : null;
@@ -8734,7 +8737,7 @@ $resumenInterventionRows = [
                           </div>
                           <div class="field-card span-2 itp-long-field">
                             <div class="field-label">Localización de unidades</div>
-                            <div class="field-value"><?= render_csv_list_html((string) ($row['localizacion_unidades'] ?? '')) ?></div>
+                            <div class="field-value"><?= nl2br(h((string) ($row['localizacion_unidades'] ?? ''))) ?></div>
                           </div>
                           <div class="field-card span-2 itp-long-field">
                             <div class="field-label">Llegada al lugar</div>

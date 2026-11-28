@@ -729,6 +729,8 @@ $itp = safe_fetch_one_doc($pdo, "
      LIMIT 1
 ", [':id' => $accidenteId]);
 
+if ($itp !== []) $itp = \App\Services\CaseSceneService::overlayItp($itp, (new \App\Services\CaseSceneService($pdo))->get((int)$accidenteId));
+
 $comisaria = compact_text_doc($accidente['comisaria_nombre'] ?? '');
 if ($comisaria !== '' && mb_stripos($comisaria, 'comisaria', 0, 'UTF-8') === false) {
     $comisaria = 'Comisaria PNP ' . $comisaria;
@@ -788,7 +790,7 @@ foreach ([
     'itp_forma_via' => $itp !== [] ? textv_doc($itp['forma_via'] ?? '') : '-',
     'itp_punto_referencia' => $itp !== [] ? textv_doc($itp['punto_referencia'] ?? '') : '-',
     'itp_ubicacion_gps' => $itp !== [] ? textv_doc($itp['ubicacion_gps'] ?? '') : '-',
-    'itp_localizacion_unidades' => $itp !== [] ? implode("\n", csv_lines_doc($itp['localizacion_unidades'] ?? '')) : '-',
+    'itp_localizacion_unidades' => $itp !== [] ? textv_doc($itp['localizacion_unidades'] ?? '') : '-',
     'itp_ocurrencia_policial' => $itp !== [] ? textv_doc($itp['ocurrencia_policial'] ?? '') : '-',
     'itp_llegada_lugar' => $itp !== [] ? textv_doc($itp['llegada_lugar'] ?? '') : '-',
     'itp_via1_descripcion' => $itp !== [] ? textv_doc($itp['descripcion_via1'] ?? '') : '-',
@@ -893,7 +895,7 @@ if ($itp === []) {
         'Forma de la via' => textv_doc($itp['forma_via'] ?? ''),
         'Punto de referencia' => textv_doc($itp['punto_referencia'] ?? ''),
         'Ubicacion GPS' => textv_doc($itp['ubicacion_gps'] ?? ''),
-        'Localizacion de unidades' => csv_lines_doc($itp['localizacion_unidades'] ?? ''),
+        'Localizacion de unidades' => preg_split('/\r?\n/', (string)($itp['localizacion_unidades'] ?? '')),
         'Ocurrencia policial' => textv_doc($itp['ocurrencia_policial'] ?? ''),
         'Llegada al lugar' => textv_doc($itp['llegada_lugar'] ?? ''),
     ]);

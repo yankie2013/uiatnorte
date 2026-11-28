@@ -60,12 +60,17 @@ final class AnalisisWordService
             $itp=$query("SELECT * FROM itp_activos WHERE accidente_id=? ORDER BY COALESCE(fecha_itp,'9999-12-31') DESC, COALESCE(hora_itp,'23:59:59') DESC, id DESC LIMIT 1",[$case])[0] ?? [];
             $data=['contenido'=>self::descriptionFromItp($itp)];
         }
+        if (in_array($section,['descripcion','evidencias'],true)) {
+            $scene=(new CaseSceneService($pdo))->get($case)['data'];
+            if ($section==='descripcion') $data['contenido']=CaseSceneService::overlayDescription($data['contenido'],$scene);
+            else $data['evidencias']=CaseSceneService::overlayAnalysis($data['evidencias']??[],$scene);
+        }
         return [$data, ['accidente'=>$accident,'vehicles'=>$vehicles,'people'=>$people]];
     }
 
     public static function descriptionFromItp(array $itp): array
     {
-        $result=['inspeccion'=>['fecha'=>$itp['fecha_itp']??'','hora'=>substr($itp['hora_itp']??'',0,5),'llegada'=>$itp['llegada_lugar']??''], 'vias'=>[], 'consideraciones'=>[], 'aproximaciones'=>[], 'posiciones'=>[]];
+        $result=['inspeccion'=>['fecha'=>$itp['fecha_itp']??'','hora'=>substr($itp['hora_itp']??'',0,5),'llegada'=>$itp['llegada_lugar']??'','referencia'=>$itp['punto_referencia']??''], 'vias'=>[], 'consideraciones'=>[], 'aproximaciones'=>[], 'posiciones'=>[]];
         if (!$itp) return $result;
         foreach ([1,2] as $n) {
             $suffix='_via'.$n;
@@ -75,9 +80,7 @@ final class AnalisisWordService
             $road['control']=$itp['senializacion'.$suffix]??$itp['señalizacion'.$suffix]??'';
             $result['vias'][]=$road;
         }
-        foreach (self::lines((string)($itp['localizacion_unidades']??''),true) as $line) {
-            $parts=explode(':',$line,2); $result['posiciones'][]=['unidad'=>count($parts)===2?trim($parts[0]):'Unidad involucrada','ubicacion'=>trim($parts[count($parts)-1])];
-        }
+        $result['posiciones']=CaseSceneService::positionsFromText((string)($itp['localizacion_unidades']??''));
         return $result;
     }
 
@@ -228,18 +231,40 @@ final class AnalisisWordService
                 $separator=$key==='configuracion'?"\t: ":"\t:\t";
                 $this->p('atributo_'.$key,$label.$separator.($road[$key]??''),'via-'.$index);
             }
-            foreach(['medidas'=>'Medidas','observaciones'=>'Observaciones'] as $key=>$label) if(!empty($road[$key])) {$this->p('via_titulo',$label);$this->p('via_texto',$road[$key]);}
+            foreach(['observaciones'=>'Observaciones'] as $key=>$label) if(!empty($road[$key])) {$this->p('via_titulo',$label);$this->p('via_texto',$road[$key]);}
             if(!empty($road['fotografia']))$this->picture($road['fotografia'],$road['pie']??'');
             elseif(!empty($road['pie']))$this->p('pie',$road['pie']);
         }
+        $this->p('apartado','Medidas de la vía');
+        $measures=[];
+        foreach ($data['medidas']??[] as $measure) $measures[]=['texto'=>$measure['detalle'].' : '.DescripcionAnaliticaService::meters($measure['valor'])];
+        $this->items($measures);
+        foreach ($data['vias']??[] as $road) if (!empty($road['medidas'])) {
+            $this->p('via_titulo',$road['nombre']??'Vía');
+            $this->items(array_map(static fn($line)=>['texto'=>$line],self::lines($road['medidas'],true)));
+        }
         $this->p('clima_titulo','Condiciones climatéricas');$this->p('clima_texto',$inspection['clima']??'');
+        $this->p('apartado','Punto de Referencia (P.R.)');$this->p('texto',$inspection['referencia']??'');
+        $this->p('apartado','Referente a las Evidencias');
+        foreach (['Biológica','Material','Física'] as $type) {
+            $this->p('posicion_titulo','Evidencia '.$type,'evidence-types');
+            foreach ($data['evidencias']??[] as $finding) if ($finding['tipo']===$type) {
+                $this->p('posicion_texto',$finding['detalle']);
+                if (($finding['ubicacion']??'')!=='') $this->p('posicion_texto',$finding['ubicacion']);
+            }
+        }
         $this->p('conflicto_titulo','Zona de conflicto');
-        $this->p('conflicto_subtitulo','Teniendo en consideración lo siguiente:');
-        $this->items($data['consideraciones']??[], 'conflicto_lista');
-        $this->p('aproximacion_subtitulo','Se establece por aproximación:');
-        foreach($data['aproximaciones']??[] as $item){$this->p('aproximacion_titulo',$item['titulo']);$this->p('aproximacion_texto',$item['descripcion']);}
+        if (!empty($data['consideraciones'])) $this->items($data['consideraciones'], 'conflicto_lista');
+        foreach (['impacto'=>'Área de impacto de las unidades participantes','despiste'=>'Punto de despiste','volcadura'=>'Área de volcadura','caida'=>'Área de caída'] as $type=>$label) {
+            $this->p('conflicto_subtitulo',$label,'conflict-types');
+            foreach ($data['aproximaciones']??[] as $item) if (($item['tipo']??'')===$type) {
+                if (!empty($item['titulo'])) $this->p('aproximacion_titulo',$item['titulo'],'conflict-'.$type);
+                $this->p('aproximacion_texto',$item['descripcion']);
+            }
+        }
+        foreach ($data['aproximaciones']??[] as $item) if (empty($item['tipo'])) {$this->p('aproximacion_titulo',$item['titulo']);$this->p('aproximacion_texto',$item['descripcion']);}
         $this->p('posiciones_titulo','Posiciones finales');
-        foreach($data['posiciones']??[] as $item){$this->p('posicion_titulo',$item['unidad']);$this->p('posicion_texto',$item['ubicacion']);}
+        foreach($data['posiciones']??[] as $item){$this->p('posicion_titulo',$item['unidad'],'final-positions');$this->p('posicion_texto',$item['ubicacion']);}
     }
     private function infractions(array $data): void
     {
