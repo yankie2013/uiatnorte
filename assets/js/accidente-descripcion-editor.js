@@ -21,8 +21,16 @@
     return result;
   };
   window.ReportDescriptionEditor = ({context, rows, head, heading, empty, add, save, status}) => {
+    const withDefaults = data => {
+      data.inspeccion ||= {};
+      for (const [key, value] of Object.entries(context.descriptionDefaults || {})) {
+        if (!String(data.inspeccion[key] || '').trim()) data.inspeccion[key] = value;
+      }
+      return data;
+    };
     const saved = context.saved.descripcion?.data?.contenido;
     let values = saved ? clone(saved) : (context.inspectionSources?.length ? seed(context.inspectionSources[0]) : {inspeccion:{},vias:[],consideraciones:[],aproximaciones:[],posiciones:[]});
+    values = withDefaults(values);
     if (!values.inspeccion.lugar) values.inspeccion.lugar = context.accidentPlace || '';
     const section = (title, parent = rows) => {const node = el('section','', 'description-report-section'); node.append(el('h4',title)); parent.append(node); return node;};
     const paragraph = (parent, text) => {if (text) parent.append(el('p',text));};
@@ -79,11 +87,11 @@
       }],['Vías',()=>cards('vias',roadFields,'Añadir vía')],['Zona de conflicto',()=>{panel.append(el('h4','a. Elementos considerados'));cards('consideraciones',[['texto','Elemento considerado']],'Añadir consideración');panel.append(el('h4','b. Áreas establecidas por aproximación'));cards('aproximaciones',[['titulo','Título del área','text'],['descripcion','Descripción, medidas y ubicación respecto al punto de referencia']],'Añadir área');}],['Posiciones finales',()=>cards('posiciones',[['unidad','Vehículo o persona involucrada','text'],['ubicacion','Posición final, orientación y ubicación']],'Añadir posición')]];
       const activate=index=>{[...tabs.children].forEach((tab,i)=>{tab.setAttribute('aria-selected',String(i===index));tab.tabIndex=i===index?0:-1;});panel.setAttribute('aria-labelledby','description-edit-tab-'+index);panel.replaceChildren();entries[index][1]();};
       entries.forEach(([label],index)=>{const tab=button(label,()=>activate(index));tab.id='description-edit-tab-'+index;tab.setAttribute('role','tab');tab.setAttribute('aria-controls',panel.id);tab.addEventListener('keydown',event=>{let next;if(event.key==='ArrowRight')next=(index+1)%entries.length;if(event.key==='ArrowLeft')next=(index+entries.length-1)%entries.length;if(next!==undefined){event.preventDefault();activate(next);tabs.children[next].focus();}});tabs.append(tab);});
-      if(source.options.length)toolbar.append(el('span','Reutilizar datos de ITP:'),source,button('Usar esta ITP',()=>{const itp=context.inspectionSources.find(item=>String(item.id)===source.value);draft=seed(itp,draft);draft.inspeccion.lugar=context.accidentPlace || '';activate(0);message.textContent='Se copiaron llegada, vías y posiciones de la ITP. Los cambios de este análisis no modifican la ITP.';}));
+      if(source.options.length)toolbar.append(el('span','Reutilizar datos de ITP:'),source,button('Usar esta ITP',()=>{const itp=context.inspectionSources.find(item=>String(item.id)===source.value);draft=withDefaults(seed(itp,draft));draft.inspeccion.lugar=context.accidentPlace || '';activate(0);message.textContent='Se copiaron llegada, vías y posiciones de la ITP. Los cambios de este análisis no modifican la ITP.';}));
       else toolbar.append(el('p','No hay ITP registrada. Puedes completar los campos manualmente.'));
       editor.append(toolbar,tabs,panel);
       const actions=el('div','', 'report-risk-actions');const cancel=button('Cancelar',()=>dialog.close());const submit=button('Guardar descripción',async()=>{
-        const previous=values;values=clone(draft);render();submit.disabled=true;cancel.disabled=true;editor.inert=true;
+        const previous=values;values=withDefaults(clone(draft));render();submit.disabled=true;cancel.disabled=true;editor.inert=true;
         const prevent=event=>event.preventDefault();dialog.addEventListener('cancel',prevent);
         try{if(await save())dialog.close();else{values=previous;render();message.textContent=status.textContent;}}finally{submit.disabled=false;cancel.disabled=false;editor.inert=false;dialog.removeEventListener('cancel',prevent);}
       });actions.append(cancel,submit);dialog.append(title,editor,message,actions);dialog.addEventListener('close',()=>dialog.remove());document.body.append(dialog);activate(0);dialog.showModal();

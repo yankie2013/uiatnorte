@@ -4,6 +4,20 @@ namespace App\Services;
 use InvalidArgumentException;
 final class DescripcionAnaliticaService
 {
+    public const INSPECTION_DEFAULTS = [
+        'metodo' => 'Se utilizó el método lineal, al tratarse de un lugar de campo abierto, con la finalidad de hallar, fijar o localizar huellas o evidencias relacionadas en el lugar del evento.',
+        'perennizacion' => "Planimétrica\nFotográfica\nDescriptiva",
+    ];
+
+    public static function withDefaults(array $data): array
+    {
+        $data['inspeccion'] ??= [];
+        foreach (self::INSPECTION_DEFAULTS as $key => $value) {
+            if (trim((string) ($data['inspeccion'][$key] ?? '')) === '') $data['inspeccion'][$key] = $value;
+        }
+        return $data;
+    }
+
     public static function validate(array $data): array
     {
         $text = static function ($value): string {
@@ -30,6 +44,6 @@ final class DescripcionAnaliticaService
                 if (array_filter($item, static fn($value) => $value !== '')) $result[$key][] = $item;
             }
         }
-        return $result;
+        return self::withDefaults($result);
     }
 }

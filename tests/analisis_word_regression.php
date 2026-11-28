@@ -131,3 +131,13 @@ foreach(array_keys($fixtures) as $section){
 $z=new ZipArchive();$z->open("$dir/native-linebreak.docx");$d=new DOMDocument();$d->loadXML($z->getFromName('word/document.xml'));$x=new DOMXPath($d);$x->registerNamespace('w',$w);
 assertAnalysisWord($x->query('//w:p[w:r/w:br]')->length===1 && $x->query('//w:p[w:r/w:br]/w:pPr/w:numPr/w:numId[@w:val="22"]')->length===1,'Shift+Enter debe conservarse dentro de un único párrafo numerado.');$z->close();
 echo "Estilos fuente, numeración multinivel, títulos 1–5, sangrías, tabulaciones, reinicio por vía y Shift+Enter: OK.\n";
+$defaults=\App\Services\DescripcionAnaliticaService::INSPECTION_DEFAULTS;
+$normalized=\App\Services\DescripcionAnaliticaService::validate(['inspeccion'=>['metodo'=>" \n",'perennizacion'=>'']]);
+assertAnalysisWord($normalized['inspeccion']['metodo']===$defaults['metodo'] && $normalized['inspeccion']['perennizacion']===$defaults['perennizacion'],'Faltan predeterminados al guardar campos vacíos.');
+$custom=\App\Services\DescripcionAnaliticaService::validate(['inspeccion'=>['metodo'=>'Método personalizado.','perennizacion'=>'Técnica personalizada.']]);
+assertAnalysisWord($custom['inspeccion']['metodo']==='Método personalizado.' && $custom['inspeccion']['perennizacion']==='Técnica personalizada.','Se sobrescribió contenido personalizado.');
+[$defaultText]=readWord("$dir/empty-descripcion.docx");
+foreach([$defaults['metodo'],'Planimétrica','Fotográfica','Descriptiva'] as $text)assertAnalysisWord(str_contains($defaultText,$text),'Falta predeterminado en Word: '.$text);
+[$customText]=readWord("$dir/descripcion.docx");
+assertAnalysisWord(str_contains($customText,'Método registrado por el investigador.')&&!str_contains($customText,$defaults['metodo']),'El Word sustituyó un método personalizado.');
+echo "Puntos 2 y 3: predeterminados en campos vacíos y conservación de textos personalizados OK.\n";

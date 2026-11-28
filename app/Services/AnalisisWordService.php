@@ -202,6 +202,7 @@ final class AnalisisWordService
     }
     private function description(array $data): void
     {
+        $data=DescripcionAnaliticaService::withDefaults($data);
         $inspection=$data['inspeccion']??[];$accident=$this->context['accidente']??[];
         $place=AccidentPlace::format(trim((string)($inspection['lugar']??''))?:($accident['lugar']??''),$accident['distrito']??'');
         $parts=[];
