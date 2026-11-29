@@ -5607,7 +5607,14 @@ $resumenInterventionRows = [
   .sidpol-summary-trigger{display:inline-flex;align-items:center;gap:6px;margin-left:5px;padding:5px 9px;border:1px solid #b9cdea;border-radius:9px;background:rgba(255,255,255,.9);color:#315a87;font:inherit;font-size:10px;font-weight:850;line-height:1.2;cursor:pointer;box-shadow:0 4px 10px rgba(17,24,39,.06)}
   .sidpol-summary-trigger:hover{border-color:#8fb3e0;background:#f5f9ff;color:#1d4f91}
   .case-summary-modal{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:start center;padding:92px 14px 20px;background:rgba(15,23,42,.26);backdrop-filter:blur(2px);overflow:auto}
+  dialog.case-summary-modal{margin:0;width:100%;height:100%;max-width:none;max-height:none;border:0;box-sizing:border-box;color:inherit}
+  dialog.case-summary-modal::backdrop{background:transparent}
   .case-summary-modal[hidden]{display:none}
+  .report-summary-heading{display:flex;align-items:center;flex-wrap:wrap;gap:8px 16px}
+  a.report-summary-link{display:inline-flex;align-items:center;flex-shrink:0;color:#245b9b;font-size:12px;font-weight:600;line-height:1.4;text-decoration:underline;text-underline-offset:3px;letter-spacing:normal;text-transform:none}
+  a.report-summary-link:hover{color:#173e70}
+  a.report-summary-link:focus-visible{outline:2px solid #3985d6;outline-offset:4px;border-radius:3px}
+  html[data-theme-resolved="dark"] a.report-summary-link{color:#bfdbfe}
   .case-summary-dialog{width:min(390px,100%);border:1px solid #cbd8e8;border-radius:14px;background:#fff;box-shadow:0 24px 58px rgba(15,23,42,.28);overflow:hidden}
   .case-summary-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;padding:10px 12px;border-bottom:1px solid #e2e8f0;background:linear-gradient(180deg,#f8fbff 0%,#eef5ff 100%)}
   .case-summary-head h2{margin:0;color:#1f3f68;font-size:13px;font-weight:900;line-height:1.2}
@@ -7620,7 +7627,7 @@ $resumenInterventionRows = [
   </section>
   </div>
 
-  <div class="case-summary-modal" id="case-summary-modal" role="dialog" aria-modal="true" aria-labelledby="case-summary-title" hidden>
+  <dialog class="case-summary-modal" id="case-summary-modal" aria-labelledby="case-summary-title" hidden>
     <div class="case-summary-dialog">
       <div class="case-summary-head">
         <div>
@@ -7675,7 +7682,7 @@ $resumenInterventionRows = [
         </div>
       </div>
     </div>
-  </div>
+  </dialog>
 
   <dialog class="general-details-modal" id="general-details-modal" aria-labelledby="general-details-title">
     <header class="general-details-modal-head"><h2 id="general-details-title">Datos generales del accidente</h2><button type="button" class="btn-shell js-general-modal-close" aria-label="Cerrar datos generales">Cerrar ✕</button></header>
@@ -10568,6 +10575,7 @@ $resumenInterventionRows = [
 <?php if ($googleMapsApiKey !== ''): ?>
 <script src="https://maps.googleapis.com/maps/api/js?key=<?= h($googleMapsApiKey) ?>&libraries=places" async defer></script>
 <?php endif; ?>
+<script src="assets/js/case-summary-modal.js?v=<?= filemtime(__DIR__.'/assets/js/case-summary-modal.js') ?>" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script>
   (function () {
@@ -10581,26 +10589,6 @@ $resumenInterventionRows = [
         return;
       }
       window.location.href = <?= json_encode($listReturnUrl, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
-    });
-    const caseSummaryModal = document.getElementById('case-summary-modal');
-    const caseSummaryOpen = document.querySelector('.js-case-summary-open');
-    const caseSummaryClose = document.querySelector('.js-case-summary-close');
-    const closeCaseSummary = () => {
-      if (!caseSummaryModal) return;
-      caseSummaryModal.hidden = true;
-      caseSummaryOpen?.setAttribute('aria-expanded', 'false');
-    };
-    caseSummaryOpen?.addEventListener('click', () => {
-      if (!caseSummaryModal) return;
-      caseSummaryModal.hidden = false;
-      caseSummaryOpen.setAttribute('aria-expanded', 'true');
-      caseSummaryClose?.focus();
-    });
-    caseSummaryClose?.addEventListener('click', closeCaseSummary);
-    caseSummaryModal?.addEventListener('click', (event) => {
-      if (event.target === caseSummaryModal) {
-        closeCaseSummary();
-      }
     });
     const caseNewTrigger = document.querySelector('.js-case-new-trigger');
     const caseNewMenu = document.getElementById('case-new-menu');
@@ -10672,21 +10660,6 @@ $resumenInterventionRows = [
       closeCaseManifestMenu();
     });
     document.addEventListener('keydown', (event) => {
-      const key = String(event.key || '').toLowerCase();
-      if (event.ctrlKey && event.altKey && key === 's') {
-        if (!caseSummaryModal) return;
-        event.preventDefault();
-        caseSummaryModal.hidden = false;
-        caseSummaryOpen?.setAttribute('aria-expanded', 'true');
-        caseSummaryClose?.focus();
-        return;
-      }
-      if (event.key === 'Escape' && caseSummaryModal && !caseSummaryModal.hidden) {
-        event.preventDefault();
-        closeCaseSummary();
-        caseSummaryOpen?.focus();
-        return;
-      }
       if (event.key === 'Escape' && caseNewMenu && !caseNewMenu.hidden) {
         event.preventDefault();
         closeCaseNewMenu(true);
