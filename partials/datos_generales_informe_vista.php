@@ -1,0 +1,82 @@
+<?php
+// $report comes from the same loader as word_informe_datos_generales.php.
+$esc = static fn($value): string => htmlspecialchars((string) $value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+$m = $report['markers'];
+$presentacion = \App\Support\DatosGeneralesInforme\presentation($m);
+$renderPerson = static function (array $person) use ($esc): void {
+    $role = \App\Support\DatosGeneralesInforme\summary_role_heading_doc($person);
+    $text = \App\Support\DatosGeneralesInforme\participant_intervention_text_doc($person);
+    ?>
+    <div class="dgi-person"><h5><?= $esc($role) ?></h5><p><?= $esc($text) ?></p></div>
+    <?php
+};
+?>
+<link rel="stylesheet" href="assets/css/datos-generales-informe.css?v=1">
+<div class="tab-panel main-module-panel dgi-report">
+  <div class="dgi-toolbar">
+    <div><h2>Datos Generales Informe</h2><p>Información del expediente organizada según la plantilla del informe policial.</p></div>
+    <a class="btn-shell btn-docx" href="word_informe_datos_generales.php?accidente_id=<?= $case ?>">Descargar Word</a>
+  </div>
+  <div class="inner-tabs nav nav-tabs flex-nowrap" id="datos-generales-informe-tabs" role="tablist" aria-label="Apartados de datos generales">
+    <?php foreach (['presentacion'=>'1. Presentación', 'ocurrencia'=>'2. Ocurrencia policial', 'situacion'=>'3. Situación', 'intervinientes'=>'4. Intervinientes'] as $id=>$label): ?>
+    <button class="nav-link <?= $id === 'presentacion' ? 'active' : '' ?>" id="dgi-<?= $id ?>-tab" data-bs-toggle="tab" data-bs-target="#dgi-<?= $id ?>" type="button" role="tab" aria-controls="dgi-<?= $id ?>" aria-selected="<?= $id === 'presentacion' ? 'true' : 'false' ?>"><?= $esc($label) ?></button>
+    <?php endforeach; ?>
+  </div>
+  <div class="tab-content mt-2">
+    <section class="tab-pane fade show active" id="dgi-presentacion" role="tabpanel" aria-labelledby="dgi-presentacion-tab">
+      <article class="dgi-paper">
+        <div class="dgi-section-head"><h3>Presentación del informe</h3><?php if ($editable): ?><button type="button" class="btn-shell js-header-edit-general">Editar datos del expediente</button><?php endif; ?></div>
+        <h4 class="dgi-report-title"><?= $esc($presentacion['titulo']) ?></h4>
+        <dl class="dgi-fields">
+          <div><dt>Asunto</dt><dd><?= $esc($presentacion['asunto']) ?></dd></div>
+          <div><dt>Competencia</dt><dd><?= $esc($presentacion['competencia']) ?></dd></div>
+        </dl>
+        <p class="dgi-note">Se completa con el número de informe, los datos del accidente y los participantes registrados.</p>
+      </article>
+    </section>
+    <section class="tab-pane fade" id="dgi-ocurrencia" role="tabpanel" aria-labelledby="dgi-ocurrencia-tab">
+      <article class="dgi-paper">
+        <div class="dgi-section-head"><h3>Transcripción de la ocurrencia policial</h3>
+          <?php if ($editable && !empty($report['itp']['id'])): ?><a class="btn-shell js-inline-open" href="itp_editar.php?id=<?= (int) $report['itp']['id'] ?>&amp;embed=1" data-workbench="itp-modal" data-frame="itp-modal-frame" data-presentation="modal" data-title="Editar ocurrencia policial">Editar ocurrencia</a><?php endif; ?>
+        </div>
+        <?php if (($m['itp_ocurrencia_policial'] ?? '-') !== '-'): ?>
+          <div class="dgi-occurrence"><?= $esc($m['itp_ocurrencia_policial']) ?></div>
+        <?php else: ?>
+          <p class="dgi-empty">No hay transcripción de la ocurrencia policial registrada. Complétala en la ITP del expediente.</p>
+          <a class="btn-shell" href="accidente_vista_tabs.php?id=<?= $case ?>&amp;tab=itp">Ir a ITP</a>
+        <?php endif; ?>
+      </article>
+    </section>
+    <section class="tab-pane fade" id="dgi-situacion" role="tabpanel" aria-labelledby="dgi-situacion-tab">
+      <article class="dgi-paper">
+        <div class="dgi-section-head"><h3>Datos de la intervención · Situación</h3><?php if ($editable): ?><button type="button" class="btn-shell js-header-edit-general">Editar datos del expediente</button><?php endif; ?></div>
+        <dl class="dgi-fields">
+        <?php foreach ($report['generalPairs'] as $label=>$value): ?>
+          <div><dt><?= $esc($label) ?></dt><dd><?php if (is_array($value)): ?><?= $esc(implode("\n", $value)) ?><?php else: ?><?= $value === '-' ? '<span class="dgi-missing">Sin registrar</span>' : $esc($value) ?><?php endif; ?></dd></div>
+        <?php endforeach; ?>
+        </dl>
+      </article>
+    </section>
+    <section class="tab-pane fade" id="dgi-intervinientes" role="tabpanel" aria-labelledby="dgi-intervinientes-tab">
+      <article class="dgi-paper">
+        <div class="dgi-section-head"><h3>Unidades participantes e intervinientes</h3><a class="btn-shell" href="accidente_vista_tabs.php?id=<?= $case ?>&amp;tab=participantes">Ver participantes del expediente</a></div>
+        <p class="dgi-note">Agrupados por unidad de tránsito. Los peatones y otros participantes sin unidad se muestran por separado.</p>
+        <div class="dgi-units">
+        <?php foreach ($report['summaryUnits'] as $unit): ?>
+          <section class="dgi-unit"><h4><?= $esc(\App\Support\DatosGeneralesInforme\summary_unit_heading_doc($unit)) ?></h4>
+          <?php
+          $people = \App\Support\DatosGeneralesInforme\ordered_unit_people($unit);
+          if (!$people) echo '<p class="dgi-empty">Sin intervinientes registrados para esta unidad.</p>';
+          foreach ($people as $person) $renderPerson($person);
+          ?>
+          </section>
+        <?php endforeach; ?>
+        <?php foreach (['summaryPeatones'=>'Peatones', 'summaryOtrosSinUnidad'=>'Otros intervinientes sin unidad'] as $key=>$title): ?>
+          <?php if ($report[$key]): ?><section class="dgi-unit"><h4><?= $esc($title) ?></h4><?php foreach ($report[$key] as $person) $renderPerson($person); ?></section><?php endif; ?>
+        <?php endforeach; ?>
+        <?php if (!$report['summaryUnits'] && !$report['summaryPeatones'] && !$report['summaryOtrosSinUnidad']): ?><p class="dgi-empty">No hay unidades ni intervinientes registrados en este expediente.</p><?php endif; ?>
+        </div>
+      </article>
+    </section>
+  </div>
+</div>
