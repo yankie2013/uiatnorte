@@ -168,6 +168,21 @@ function exp_ai_clean($value)
     return $value;
 }
 
+/** Flatten nested records without dropping paragraphs or unknown/new fields. */
+function exp_ai_detail_lines(array $data, string $prefix = ''): array
+{
+    $lines = [];
+    foreach ($data as $key => $value) {
+        $label = $prefix . (is_int($key) ? (string) ($key + 1) : (string) $key);
+        if (is_array($value)) {
+            $lines = array_merge($lines, exp_ai_detail_lines($value, $label . ' / '));
+        } elseif ($value !== null && $value !== '') {
+            $lines[] = $label . ': ' . (is_bool($value) ? ($value ? 'Sí' : 'No') : (string) $value);
+        }
+    }
+    return $lines;
+}
+
 function exp_ai_add_line(array &$lines, string $label, $value): void
 {
     $text = trim((string) ($value ?? ''));
@@ -516,6 +531,26 @@ function exp_ai_download_word(array $export, string $baseFilename): void
         'Contenido' => 'contenido',
         'Estado' => 'estado',
     ]);
+
+    $section->addTitle('Análisis del informe', 2);
+    if (empty($export['analisis_informe'])) {
+        $section->addText('Sin apartados de análisis guardados.');
+    }
+    foreach ($export['analisis_informe'] ?? [] as $analysis) {
+        $section->addTitle($analysis['titulo'], 3);
+        foreach (exp_ai_detail_lines($analysis['contenido']) as $line) {
+            $section->addText(exp_ai_word_text($line));
+        }
+    }
+    // Keep the full record available even when the summary selects fewer fields.
+    $section->addTitle('Detalle completo del expediente', 2);
+    foreach ($export as $key => $value) {
+        if (!is_array($value)) continue;
+        $section->addTitle(str_replace('_', ' ', $key), 3);
+        foreach (exp_ai_detail_lines($value) as $line) {
+            $section->addText(exp_ai_word_text($line));
+        }
+    }
 
     $fileName = $baseFilename . '_resumen.docx';
     $filePath = $tmpDir . '/' . $fileName;
@@ -908,10 +943,22 @@ $policia = [
     'efectivos_policiales' => exp_ai_rows_by_accidente($pdo, 'efectivos_policiales', $accidenteId),
 ];
 
+$analisis = [];
+foreach (exp_ai_rows_by_accidente($pdo, 'accidente_analisis_informe', $accidenteId, 'seccion ASC') as $row) {
+    $content = json_decode((string) $row['contenido'], true);
+    // Preserve older or malformed stored content rather than silently omitting it.
+    $row['contenido'] = is_array($content) ? $content : ['texto_original' => $row['contenido']];
+    $row['titulo'] = \App\Services\AnalisisWordService::TITLES[$row['seccion']] ?? $row['seccion'];
+    $analisis[$row['seccion']] = $row;
+}
+$imagenesAnalisis = exp_ai_rows_by_accidente($pdo, 'accidente_analisis_imagenes', $accidenteId, 'seccion ASC, sort_order ASC, id ASC');
+
 $export = exp_ai_clean([
     'tipo_exportacion' => 'paquete_accidente_para_gpt',
     'generado_en' => date('c'),
     'uso_sugerido' => 'Subir accidente.json y contexto_para_gpt.txt a un Proyecto o GPT para trabajar con toda la informacion del accidente.',
+    'analisis_informe' => $analisis,
+    'imagenes_analisis' => $imagenesAnalisis,
     'accidente' => $accidente,
     'modalidades' => $modalidades,
     'consecuencias' => $consecuencias,
@@ -986,6 +1033,15 @@ foreach ($vehiculos as $entry) {
 $lines[] = '';
 $lines[] = 'DOCUMENTOS';
 $lines[] = '- Oficios, documentos recibidos, citaciones, actas, ITP, RML, dosajes, manifestaciones y documentos de occiso estan detallados en accidente.json.';
+$lines[] = '';
+$lines[] = 'ANÁLISIS DEL INFORME';
+if ($analisis === []) $lines[] = 'Sin apartados de análisis guardados.';
+foreach ($analisis as $analysis) {
+    $lines[] = $analysis['titulo'];
+    foreach (exp_ai_detail_lines($analysis['contenido']) as $line) $lines[] = $line;
+}
+$lines[] = 'Imágenes de análisis registradas: ' . count($imagenesAnalisis);
+$lines[] = 'El detalle completo de todos los registros se encuentra en accidente.json.';
 $contextText = implode("\n", $lines) . "\n";
 
 $json = json_encode($export, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT);
@@ -1054,15 +1110,19 @@ foreach (glob(__DIR__ . '/documentos_generados/*_' . $accidenteId . '_*') ?: [] 
     }
 }
 
+foreach ($imagenesAnalisis as $image) {
+    if (!empty($image['archivo_path'])) $candidateFiles[] = $image['archivo_path'];
+}
+
 $added = [];
 foreach ($candidateFiles as $file) {
     $file = ltrim(str_replace(['\\', "\0"], ['/', ''], $file), '/');
-    $path = __DIR__ . '/' . $file;
-    if (!is_file($path) || isset($added[$path])) {
+    $path = realpath(__DIR__ . '/' . $file);
+    if ($path === false || !str_starts_with($path, __DIR__ . DIRECTORY_SEPARATOR) || !is_file($path) || isset($added[$path])) {
         continue;
     }
     $added[$path] = true;
-    $zip->addFile($path, 'archivos/' . basename($path));
+    $zip->addFile($path, 'archivos/' . ltrim(substr($path, strlen(__DIR__)), DIRECTORY_SEPARATOR));
 }
 
 $closed = $zip->close();
