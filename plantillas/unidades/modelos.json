@@ -1,0 +1,86 @@
+{
+    "vehiculo": {
+        "modelo": "1 CONDUCTOR 1 MAYO2024.docx",
+        "sha256": "378a4684073ede9616aeb4a5f4e85b165f3aa30112de52460a970bcaa7e15578",
+        "styles_sha256": "f67914f707e5f2f27ffa02ce8f75d285df11eaf5d0bbc3539412d047765a34e9",
+        "numbering_sha256": "3c8a95a8bccceb83d8f17bc39ccc37d3bc605f7db16689dc3aabaca36c05bdba",
+        "roles": {
+            "titulo": 1,
+            "h1": 2,
+            "h2": 3,
+            "h3": 32,
+            "h4": 39,
+            "bullet": 4,
+            "medida": 11,
+            "texto2": 16,
+            "texto3": 33,
+            "texto4": 40,
+            "flecha": 50,
+            "texto5": 51,
+            "plano": 59
+        }
+    },
+    "fallecido": {
+        "modelo": "1.2 CONDUCTOR 2 OCCISO MAYO2024.docx",
+        "sha256": "83a49af62efa41ade52526e76f2ebbc9114cc13be929263acdecba5aca929604",
+        "styles_sha256": "d7487db252e8d0f4430fd0ffb4624eee0c0a24508705efd6dfd0684358421359",
+        "numbering_sha256": "404f591e287400522f4e4d3b68b7b1f22440c8464eb7603951a6a099fa014c6c",
+        "roles": {
+            "h1": 0,
+            "h2": 1,
+            "h3": 32,
+            "h4": 36,
+            "bullet": 2,
+            "medida": 9,
+            "texto2": 14,
+            "texto3": 33,
+            "texto4": 37,
+            "flecha": 61,
+            "texto5": 62,
+            "plano": 70,
+            "titulo": [
+                "base",
+                1
+            ]
+        }
+    },
+    "peaton": {
+        "modelo": "2 PEATON MAYO 2024.docx",
+        "sha256": "c4b372d0e1d455e721ff5f462fd619fbb5380c28e2207319446f20c448bbf881",
+        "styles_sha256": "5cd96816768c2830d71c4fd0b6a48134996372221a66fb90aefca38b1ba48a0d",
+        "numbering_sha256": "75c92408a700c308cc2fc3ae14d9918694330047b1152195b0cf99917ae7409b",
+        "roles": {
+            "h1": 0,
+            "h2": 1,
+            "h3": 11,
+            "h4": 12,
+            "texto2": 2,
+            "texto3": 19,
+            "texto4": 13,
+            "titulo": [
+                "base",
+                1
+            ],
+            "bullet": [
+                "base",
+                4
+            ],
+            "medida": [
+                "base",
+                11
+            ],
+            "flecha": [
+                "base",
+                50
+            ],
+            "texto5": [
+                "base",
+                51
+            ],
+            "plano": [
+                "base",
+                59
+            ]
+        }
+    }
+}

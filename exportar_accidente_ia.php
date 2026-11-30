@@ -948,7 +948,7 @@ foreach (exp_ai_rows_by_accidente($pdo, 'accidente_analisis_informe', $accidente
     $content = json_decode((string) $row['contenido'], true);
     // Preserve older or malformed stored content rather than silently omitting it.
     $row['contenido'] = is_array($content) ? $content : ['texto_original' => $row['contenido']];
-    $row['titulo'] = \App\Services\AnalisisWordService::TITLES[$row['seccion']] ?? $row['seccion'];
+    $row['titulo'] = \App\Services\AnalisisWordService::TITLES[$row['seccion']] ?? ($row['seccion'] === 'unidades' ? 'Unidades participantes del informe' : $row['seccion']);
     $analisis[$row['seccion']] = $row;
 }
 $imagenesAnalisis = exp_ai_rows_by_accidente($pdo, 'accidente_analisis_imagenes', $accidenteId, 'seccion ASC, sort_order ASC, id ASC');

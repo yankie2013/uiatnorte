@@ -11,7 +11,7 @@ $renderPerson = static function (array $person) use ($esc): void {
     <?php
 };
 ?>
-<link rel="stylesheet" href="assets/css/datos-generales-informe.css?v=1">
+<link rel="stylesheet" href="assets/css/datos-generales-informe.css?v=2">
 <div class="tab-panel main-module-panel dgi-report">
   <div class="dgi-toolbar">
     <div><h2>Datos Generales Informe</h2><p>Información del expediente organizada según la plantilla del informe policial.</p></div>
@@ -48,11 +48,21 @@ $renderPerson = static function (array $person) use ($esc): void {
       </article>
     </section>
     <section class="tab-pane fade" id="dgi-situacion" role="tabpanel" aria-labelledby="dgi-situacion-tab">
-      <article class="dgi-paper">
-        <div class="dgi-section-head"><h3>Datos de la intervención · Situación</h3><?php if ($editable): ?><button type="button" class="btn-shell js-header-edit-general">Editar datos del expediente</button><?php endif; ?></div>
-        <dl class="dgi-fields">
+      <article class="dgi-paper dgi-situation-paper">
+        <div class="dgi-section-head"><div class="dgi-situation-heading"><h3>II. DATOS DE LA INTERVENCIÓN</h3><h4>A. SITUACIÓN</h4></div><?php if ($editable): ?><button type="button" class="btn-shell js-header-edit-general">Editar datos del expediente</button><?php endif; ?></div>
+        <?php
+        $participantHeadings = [];
+        foreach ($report['summaryUnits'] as $unit) {
+            $participantHeadings[\App\Support\DatosGeneralesInforme\summary_unit_heading_doc($unit)] = true;
+            foreach ($unit['personas'] as $person) $participantHeadings[\App\Support\DatosGeneralesInforme\summary_role_heading_doc($person)] = true;
+        }
+        foreach (array_merge($report['summaryPeatones'], $report['summaryOtrosSinUnidad']) as $person) {
+            $participantHeadings[\App\Support\DatosGeneralesInforme\summary_role_heading_doc($person)] = true;
+        }
+        ?>
+        <dl class="dgi-fields dgi-situation-fields">
         <?php foreach ($report['generalPairs'] as $label=>$value): ?>
-          <div><dt><?= $esc($label) ?></dt><dd><?php if (is_array($value)): ?><?= $esc(implode("\n", $value)) ?><?php else: ?><?= $value === '-' ? '<span class="dgi-missing">Sin registrar</span>' : $esc($value) ?><?php endif; ?></dd></div>
+          <div><dt><?= $esc($label) ?></dt><dd><?php if (is_array($value)): ?><?php foreach ($value as $line): ?><div class="dgi-situation-line"><?php if (isset($participantHeadings[$line])): ?><strong><?= $esc($line) ?></strong><?php else: ?><?= $esc($line) ?><?php endif; ?></div><?php endforeach; ?><?php else: ?><?= $value === '-' ? '<span class="dgi-missing">Sin registrar</span>' : $esc($value) ?><?php endif; ?></dd></div>
         <?php endforeach; ?>
         </dl>
       </article>

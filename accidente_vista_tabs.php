@@ -8168,6 +8168,7 @@ $resumenInterventionRows = [
             ['id' => 'documentos-actas', 'label' => 'Actas', 'count' => count($actas) + count($actasVisualizacion) + count($actasRecepcionVideo)],
             ['id' => 'diligencias-pendientes', 'label' => 'Diligencias pendientes', 'count' => count($diligencias)],
             ['id' => 'datos-generales-informe', 'label' => 'Datos Generales Informe', 'sub' => 'Datos de la intervención'],
+            ['id' => 'unidades-informe', 'label' => 'Unidades participantes', 'sub' => 'Informe por unidad'],
             ['id' => 'analisis', 'label' => 'Análisis', 'count' => $analysisTabCount],
             ['id' => 'componentes-informe', 'label' => 'Componentes Informe', 'sub' => 'Descargos Word'],
             ['id' => 'estado', 'label' => 'ESTADO', 'sub' => 'Gestión del expediente'],
@@ -8182,6 +8183,7 @@ $resumenInterventionRows = [
             'documentos-actas' => 'M3 7h7l2 2h9v11H3z M3 7V4h7l2 3',
             'diligencias-pendientes' => 'M9 5h11 M9 12h11 M9 19h11 M3 5l1 1 2-3 M3 12l1 1 2-3 M3 19l1 1 2-3',
             'datos-generales-informe' => 'M5 3h14v18H5z M9 7h6 M9 11h6 M9 15h4',
+            'unidades-informe' => 'M3 16V9l2-5h14l2 5v7 M3 9h18 M5 16v4 M19 16v4 M6 12h2 M16 12h2',
             'analisis' => 'M4 3v18h17 M8 16v-5 M13 16V7 M18 16v-8',
             'componentes-informe' => 'M5 3h14v18H5z M9 7h6 M9 11h6 M9 15h4',
             'resumen-integral' => 'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
@@ -8200,6 +8202,9 @@ $resumenInterventionRows = [
     <div class="tab-content mt-2">
       <div class="tab-pane fade" id="datos-generales-informe" role="tabpanel" aria-labelledby="datos-generales-informe-tab">
         <?php require __DIR__ . '/partials/accidente_datos_generales_informe.php'; ?>
+      </div>
+      <div class="tab-pane fade" id="unidades-informe" role="tabpanel" aria-labelledby="unidades-informe-tab">
+        <?php require __DIR__ . '/partials/accidente_unidades_informe.php'; ?>
       </div>
       <div class="tab-pane fade" id="estado" role="tabpanel">
         <div class="expediente-state">

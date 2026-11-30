@@ -61,24 +61,12 @@ checkDgi(count($report['generalPairs']) === 12, 'Missing intervention fields.');
 checkDgi(array_keys($report['summaryUnits']) === ['UT-1', 'UT-2'], 'Units must follow UT order.');
 checkDgi(count($report['summaryUnits']['UT-1']['vehiculos']) === 2, 'Combined vehicle must retain both plates.');
 checkDgi(ordered_unit_people($report['summaryUnits']['UT-1'])[0]['rol_nombre'] === 'Conductor', 'Driver must precede passengers.');
-checkDgi(count($report['summaryPeatones']) === 1 && count($report['summaryOtrosSinUnidad']) === 1, 'Unlinked participants must be retained.');
+checkDgi(count($report['summaryPeatones']) === 1 && count($report['summaryOtrosSinUnidad']) === 0, 'Unlinked participants must be retained.');
 checkDgi(str_contains($report['markers']['acc_unidades_participantes'], 'OCCISO'), 'Deceased participant label missing.');
 checkDgi(str_contains($report['markers']['acc_unidades_participantes_relato'], 'sin conductor registrado'), 'Missing driver must be explicit.');
 checkDgi(str_contains($report['markers']['acc_unidades_participantes'], 'SIN PLACA'), 'Missing plate must follow Word rules.');
 checkDgi($report['markers']['itp_punto_referencia'] === 'Referencia compartida', 'Shared scene overlay was lost.');
 
-// Compare participant formatting to the pre-refactor implementation retained in Git.
-$legacy = shell_exec('git show HEAD:word_informe_datos_generales.php');
-if (is_string($legacy) && str_contains($legacy, 'function fetch_one_doc')) {
-    $start = strpos($legacy, 'function fetch_one_doc');
-    $end = strpos($legacy, '$accidente = fetch_one_doc');
-    eval('namespace DgiLegacy; use \\PDO; use \\Throwable; ' . substr($legacy, $start, $end - $start));
-    $args = [$report['summaryUnits'], $report['summaryPeatones'], $report['summaryOtrosSinUnidad']];
-    checkDgi(summary_lines_doc(...$args) === \DgiLegacy\summary_lines_doc(...$args), 'Participant list changed from the existing Word.');
-    // Subject intentionally excludes witnesses and people without injuries.
-    $args[2] = [];
-    checkDgi(summary_relato_doc(...$args) === \DgiLegacy\summary_relato_doc(...$args), 'Eligible victim narrative changed.');
-}
 // Victim classification applies to both the Word marker and the screen subject.
 foreach (['Herido', 'Lesionado', 'Lesionada', 'Fallecido', 'Occiso', 'Occisa'] as $condition) {
     $victim = $person(30, 'Peatón', null, '', $condition);
@@ -92,7 +80,78 @@ foreach (['Ileso', '', null] as $condition) {
     checkDgi(summary_relato_doc([], [$uninjured], []) === '-', 'Person without injury must not be named as victim.');
 }
 checkDgi(!str_contains($report['markers']['acc_unidades_participantes_relato'], 'Persona 4'), 'Witness leaked into the subject.');
-checkDgi(str_contains($report['markers']['acc_unidades_participantes'], 'Persona 4'), 'Witness must remain in the participant list.');
+checkDgi(!str_contains($report['markers']['acc_unidades_participantes'], 'Persona 4'), 'Witness must not appear in report units.');
+// Multiple vehicles retain their own drivers, passengers and occupants.
+$groupedDb = new DgiConnection($fixtures);
+$groupedDb->fixtures['involucrados_vehiculos_activos'] = [$fixtures['involucrados_vehiculos_activos'][1], $fixtures['involucrados_vehiculos_activos'][0]];
+$groupedDb->fixtures['involucrados_personas_activos'][] = $person(5, 'Conductor', 8, 'UT-2', 'Lesionado');
+$groupedDb->fixtures['involucrados_personas_activos'][] = $person(6, 'Ocupante', 8, 'UT-2', 'Occiso');
+$groupedDb->fixtures['involucrados_personas_activos'][] = $person(7, 'Pasajero', 8, 'UT-2', 'Herido');
+$groupedDb->fixtures['involucrados_personas_activos'][] = $person(8, 'Testigo', 8, 'UT-2', 'Herido');
+$grouped = load($groupedDb, 50);
+checkDgi(array_column(ordered_unit_people($grouped['summaryUnits']['UT-1']), 'involucrado_id') === [2, 1], 'UT-1 lost its own driver or passenger.');
+checkDgi(array_column(ordered_unit_people($grouped['summaryUnits']['UT-2']), 'involucrado_id') === [5, 6, 7], 'UT-2 must retain only its linked driver, occupant and passenger.');
+$unitText = $grouped['markers']['acc_unidades_participantes'];
+foreach (['Conductor: Ileso', 'Conductor: Lesionado', 'Ocupante: OCCISO (Fallecido)', 'Pasajero: Lesionado', 'Peatón: OCCISO (Fallecido)'] as $label) {
+    checkDgi(str_contains($unitText, $label), 'Missing participant role and condition: ' . $label);
+}
+checkDgi(!str_contains($unitText, 'Testigo'), 'Linked witnesses must also be excluded.');
+// Reported case: four deceased occupants and one injured occupant in one vehicle.
+$occupantDb = new DgiConnection($fixtures);
+$occupantDb->fixtures['involucrados_vehiculos_activos'] = [$fixtures['involucrados_vehiculos_activos'][1]];
+$occupantDb->fixtures['involucrados_personas_activos'] = [$person(2, 'Conductor', 7, 'UT-1')];
+foreach ([40=>'Fallecido', 41=>'Fallecido', 42=>'Occiso', 43=>'Fallecida', 44=>'Lesionado'] as $id=>$condition) {
+    $occupantDb->fixtures['involucrados_personas_activos'][] = $person($id, 'Ocupante', 7, 'UT-1', $condition);
+}
+$occupantDb->fixtures['involucrados_personas_activos'][] = $person(45, 'Testigo presencial', 7, 'UT-1', 'Herido');
+$occupantDb->fixtures['involucrados_personas_activos'][] = $person(46, 'Pasajero', 7, 'UT-1', 'Ileso');
+$occupantReport = load($occupantDb, 50);
+$subject = $occupantReport['markers']['acc_unidades_participantes_relato'];
+foreach ([40,41,42,43,44] as $id) checkDgi(substr_count($subject, 'Persona ' . $id . ' ') === 1, 'Linked occupant must appear once: ' . $id);
+checkDgi(substr_count($subject, ', fallecido') === 4 && substr_count($subject, ', lesionado') === 1, 'All four deceased and one injured occupant must appear.');
+checkDgi(!str_contains($subject, 'Persona 45 ') && !str_contains($subject, 'Persona 46 '), 'Witnesses and uninjured passengers must not appear as victims.');
+checkDgi(str_contains($subject, 'conducido por Persona 2 '), 'Driver must remain in the subject.');
+checkDgi(substr_count($subject, 'en agravio de ') === 1, 'Victim introduction must appear only once.');
+checkDgi(substr_count($subject, 'de los ocupantes ') === 1, 'Occupant role must introduce the group only once.');
+checkDgi(!str_contains($subject, 'Ocupante Q.E.V.F.'), 'Role must not be repeated before each victim.');
+$mixedRoles = summary_relato_doc([], [$person(60, 'Peatón', null, '', 'Herido')], [
+    $person(61, 'Ocupante', null, '', 'Fallecido'), $person(62, 'Ocupante', null, '', 'Herido'),
+    $person(63, 'Pasajero', null, '', 'Lesionado'),
+]);
+checkDgi(substr_count($mixedRoles, 'en agravio ') === 1, 'Mixed roles must share one victim introduction.');
+foreach (['del peatón ', 'de los ocupantes ', 'del pasajero '] as $label) checkDgi(str_contains($mixedRoles, $label), 'Missing singular/plural role group: ' . $label);
+$presentation = \App\Support\DatosGeneralesInforme\presentation($occupantReport['markers']);
+checkDgi(str_contains($presentation['asunto'], ', hecho ocurrido el '), 'Missing subject transition.');
+checkDgi(str_contains($presentation['asunto'], 'hecho ocurrido el 15JUN2026 a las 05:15 horas aproximadamente,'), 'Subject date and time must use a las and aproximadamente.');
+checkDgi(!str_contains($presentation['asunto'], 'aprox.'), 'Subject must not contain the abbreviated approximation.');
+checkDgi(substr_count($presentation['asunto'], 'aproximadamente') === 1, 'Approximation must appear only once.');
+checkDgi(\App\Support\DatosGeneralesInforme\fecha_hora_asunto_doc('2026-01-31 02:20:00') === '31ENE2026 a las 02:20 horas', 'Reported date formatting failed.');
+$wordTemplate = new ZipArchive();
+checkDgi($wordTemplate->open(dirname(__DIR__) . '/plantillas/word_informe_datos_generales.docx') === true, 'Word template cannot be read.');
+checkDgi(str_contains($wordTemplate->getFromName('word/document.xml'), ', hecho ocurrido el '), 'Word must use the same subject transition.');
+$wordTemplate->close();
+// Duplicated associations must not duplicate a victim in the subject.
+$unit = $occupantReport['summaryUnits']['UT-1'];
+$duplicateSubject = summary_relato_doc([$unit, $unit], [], []);
+checkDgi(substr_count($duplicateSubject, 'Persona 40 ') === 1, 'Victim repeated across associations.');
+// Vehicles use an article and conjunction; a combined unit has one driver mention.
+$twoVehicleSubject = $grouped['markers']['acc_unidades_participantes_relato'];
+checkDgi(str_contains($twoVehicleSubject, ' y la Motocicleta'), 'Second vehicle must use y la.');
+$combinedUnit = [
+    'vehiculos'=>[
+        ['veh_tipo'=>'Remolcador', 'veh_placa'=>'TRACTOR-01', 'veh_participacion'=>'Combinado vehicular 1'],
+        ['veh_tipo'=>'Semirremolque', 'veh_placa'=>'TRAILER-02', 'veh_participacion'=>'Combinado vehicular 2'],
+    ],
+    'personas'=>[$person(70, 'Conductor', 10, 'UT-2')],
+];
+$combinedSubject = summary_relato_doc([$grouped['summaryUnits']['UT-1'], $combinedUnit], [], []);
+checkDgi(str_contains($combinedSubject, ' y el combinado vehicular, con remolcador de placa TRACTOR-01 y semirremolque de placa TRAILER-02, conducido por Persona 70 '), 'Combined unit must describe both components and its driver together.');
+checkDgi(substr_count($combinedSubject, 'conducido por Persona 70 ') === 1, 'Combined driver must appear once.');
+$onlyMotorcycle = summary_relato_doc([$grouped['summaryUnits']['UT-2']], [], []);
+checkDgi(str_starts_with($onlyMotorcycle, 'la Motocicleta'), 'First vehicle must also use its correct article.');
+$motorcycleMarkers = $occupantReport['markers'];
+$motorcycleMarkers['acc_unidades_participantes_relato'] = $onlyMotorcycle;
+checkDgi(str_contains(\App\Support\DatosGeneralesInforme\presentation($motorcycleMarkers)['asunto'], 'participó la Motocicleta'), 'Presentation must not prepend an extra article.');
 $render = static function (array $report, bool $editable): string {
     $case = 50;
     ob_start();
@@ -100,6 +159,7 @@ $render = static function (array $report, bool $editable): string {
     return ob_get_clean();
 };
 $html = $render($report, true);
+checkDgi(!str_contains($html, 'Persona 4'), 'Witness must not appear in the report view.');
 checkDgi(substr_count($html, 'role="tabpanel"') === 4, 'Expected four report tabs.');
 checkDgi(str_contains($html, 'TEST-001/TEST-002'), 'Combined vehicle missing from view.');
 checkDgi(!str_contains($html, '<script>alert(1)</script>') && str_contains($html, '&lt;script&gt;'), 'Report content must be escaped.');

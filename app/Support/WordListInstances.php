@@ -119,8 +119,44 @@ final class WordListInstances
         $id->setAttributeNS(self::W, 'w:val', (string) $this->instances[$key]);
     }
 
+    /** One list instance shared across all heading levels, retaining native parent/child restarts. */
+    public function bindSequence(DOMElement $paragraph, string $group): void
+    {
+        $source=$this->resolve($paragraph);
+        if(!$source)throw new RuntimeException('El patrón no tiene una lista multinivel nativa.');
+        $key='sequence:'.$source['id'].':'.$group;
+        if(!isset($this->instances[$key])){
+            $original=$this->numbers->query('/w:numbering/w:num[@w:numId="'.$source['id'].'"]')->item(0);
+            if(!$original)throw new RuntimeException('No se encontró la lista del modelo.');
+            $copy=$original->cloneNode(true);$id=$this->nextId++;$copy->setAttributeNS(self::W,'w:numId',(string)$id);
+            foreach(iterator_to_array($copy->attributes) as $attribute)if($attribute->localName==='durableId')$copy->removeAttributeNode($attribute);
+            $this->numbering->documentElement->appendChild($copy);$this->instances[$key]=$id;$this->changed=true;
+        }
+        $xpath=new DOMXPath($paragraph->ownerDocument);$xpath->registerNamespace('w',self::W);
+        $pPr=$xpath->query('w:pPr',$paragraph)->item(0);
+        if(!$pPr){$pPr=$paragraph->ownerDocument->createElementNS(self::W,'w:pPr');$paragraph->insertBefore($pPr,$paragraph->firstChild);}
+        $num=$xpath->query('w:numPr',$pPr)->item(0);
+        if(!$num){
+            $num=$paragraph->ownerDocument->createElementNS(self::W,'w:numPr');$before=null;
+            foreach($pPr->childNodes as $node)if($node instanceof DOMElement&&!in_array($node->localName,['pStyle','keepNext','keepLines','pageBreakBefore','framePr','widowControl'],true)){$before=$node;break;}
+            $pPr->insertBefore($num,$before);
+        }
+        $level=$xpath->query('w:ilvl',$num)->item(0);
+        if(!$level){$level=$paragraph->ownerDocument->createElementNS(self::W,'w:ilvl');$num->insertBefore($level,$num->firstChild);}
+        $level->setAttributeNS(self::W,'w:val',(string)$source['level']);
+        $id=$xpath->query('w:numId',$num)->item(0);
+        if(!$id){$id=$paragraph->ownerDocument->createElementNS(self::W,'w:numId');$num->appendChild($id);}
+        $id->setAttributeNS(self::W,'w:val',(string)$this->instances[$key]);
+    }
+
     public function save(ZipArchive $zip): void
     {
-        if ($this->changed) $zip->addFromString('word/numbering.xml', $this->numbering->saveXML());
+        if ($this->changed) {
+            // OOXML requires this optional cleanup marker AFTER every w:num.
+            foreach(iterator_to_array($this->numbers->query('/w:numbering/w:numIdMacAtCleanup')) as $marker){
+                $marker->parentNode->removeChild($marker);$this->numbering->documentElement->appendChild($marker);
+            }
+            $zip->addFromString('word/numbering.xml', $this->numbering->saveXML());
+        }
     }
 }

@@ -165,6 +165,15 @@ function fecha_hora_aprox_doc($value): string
     return fecha_doc($text) . '; ' . date('H:i', $time) . ' horas, aprox.';
 }
 
+function fecha_hora_asunto_doc($value): string
+{
+    $text = trim((string) ($value ?? ''));
+    if ($text === '') return '-';
+    $time = strtotime($text);
+    if ($time === false) return $text;
+    return fecha_doc($text) . ' a las ' . date('H:i', $time) . ' horas';
+}
+
 function vehiculo_placa_visible_doc($placa): string
 {
     $placa = compact_text_doc($placa);
@@ -191,6 +200,11 @@ function role_key_doc(array $row): string
     return mb_strtolower(compact_text_doc($row['rol_nombre'] ?? ''), 'UTF-8');
 }
 
+function is_testigo_doc(array $row): bool
+{
+    return str_contains(role_key_doc($row), 'testig');
+}
+
 function is_conductor_doc(array $row): bool
 {
     $role = role_key_doc($row);
@@ -199,7 +213,7 @@ function is_conductor_doc(array $row): bool
 
 function needs_occ_doc(array $row): bool
 {
-    return mb_strtolower(compact_text_doc($row['lesion'] ?? ''), 'UTF-8') === 'fallecido';
+    return \App\Support\CondicionPersona::esFallecido($row['lesion'] ?? null);
 }
 
 function person_summary_priority_doc(array $row): int
@@ -283,6 +297,34 @@ function vehicle_relato_doc(array $vehicle): string
     return $type . ' con placa de rodaje ' . $plate;
 }
 
+/** One phrase per traffic unit, including both components of a combined vehicle. */
+function unit_relato_doc(array $vehicles): string
+{
+    if (count($vehicles) > 1) {
+        $components = [];
+        foreach ($vehicles as $index => $vehicle) {
+            $type = mb_strtolower(compact_text_doc($vehicle['veh_tipo'] ?? ''), 'UTF-8');
+            $participation = $vehicle['veh_participacion'] ?? '';
+            $name = match (true) {
+                str_contains($type, 'semirremol'), str_contains($type, 'semi remol') => 'semirremolque',
+                str_contains($type, 'remolcador'), str_contains($type, 'tracto') => 'remolcador',
+                str_contains($type, 'remolque') => 'remolque',
+                $participation === 'Combinado vehicular 2' => 'semirremolque',
+                $participation === 'Combinado vehicular 1', $index === 0 => 'remolcador',
+                default => $type ?: 'semirremolque',
+            };
+            $plate = compact_text_doc($vehicle['veh_placa'] ?? '');
+            $components[] = $name . ($plate !== '' ? ' de placa ' . $plate : ' sin placa registrada');
+        }
+        $last = array_pop($components);
+        return 'el combinado vehicular, con ' . implode(', ', $components) . ' y ' . $last;
+    }
+    $vehicle = $vehicles[0];
+    $type = mb_strtolower(compact_text_doc($vehicle['veh_tipo'] ?? ''), 'UTF-8');
+    $feminine = preg_match('/^(?:motocicleta|moto(?:taxi)?|camioneta|bicicleta|trimoto|cuatrimoto|mototaxi|maquinaria|ambulancia|combi|van)\b/u', $type) === 1;
+    return ($feminine ? 'la ' : 'el ') . vehicle_relato_doc($vehicle);
+}
+
 function summary_unit_heading_doc(array $summaryUnit): string
 {
     $ut = compact_text_doc($summaryUnit['ut'] ?? 'UT');
@@ -310,16 +352,17 @@ function summary_unit_heading_doc(array $summaryUnit): string
 function summary_role_heading_doc(array $row): string
 {
     $role = title_text_doc($row['rol_nombre'] ?? 'Participante');
-    $lesion = mb_strtolower(compact_text_doc($row['lesion'] ?? ''), 'UTF-8');
-
-    if (str_contains($lesion, 'fall') && str_contains(mb_strtolower($role, 'UTF-8'), 'peat')) {
-        return 'Peaton: OCCISO';
+    $condition = $row['lesion'] ?? null;
+    if (\App\Support\CondicionPersona::esFallecido($condition)) {
+        return rtrim($role, ':') . ': OCCISO (Fallecido)';
     }
-    if (str_contains($lesion, 'fall') && !str_contains(mb_strtolower($role, 'UTF-8'), 'occiso')) {
-        return $role . ': OCCISO';
+    if (\App\Support\CondicionPersona::esHerido($condition)) {
+        return rtrim($role, ':') . ': Lesionado';
     }
-
-    return rtrim($role, ':') . ':';
+    if (\App\Support\CondicionPersona::esIleso($condition)) {
+        return rtrim($role, ':') . ': Ileso';
+    }
+    return rtrim($role, ':') . ': Sin condición registrada';
 }
 
 function ut_sort_index_doc($value): int
@@ -334,7 +377,7 @@ function ut_sort_index_doc($value): int
 
 function ordered_unit_people(array $summaryUnit): array
 {
-    $unitPeople = array_values($summaryUnit['personas'] ?? []);
+    $unitPeople = array_values(array_filter($summaryUnit['personas'] ?? [], static fn(array $person): bool => !is_testigo_doc($person)));
     usort($unitPeople, static function (array $a, array $b): int {
         $aDriver = is_conductor_doc($a) ? 0 : 1;
         $bDriver = is_conductor_doc($b) ? 0 : 1;
@@ -368,12 +411,14 @@ function summary_lines_doc(array $summaryUnits, array $summaryPeatones, array $s
     }
 
     foreach ($summaryPeatones as $person) {
+        if (is_testigo_doc($person)) continue;
         $lines[] = summary_role_heading_doc($person);
         $lines[] = participant_intervention_text_doc($person);
         $lines[] = '';
     }
 
     foreach ($summaryOtrosSinUnidad as $person) {
+        if (is_testigo_doc($person)) continue;
         $lines[] = summary_role_heading_doc($person);
         $lines[] = participant_intervention_text_doc($person);
         $lines[] = '';
@@ -386,7 +431,7 @@ function summary_lines_doc(array $summaryUnits, array $summaryPeatones, array $s
 /** Only injured or deceased participants qualify as victims in the subject. */
 function is_agraviado_doc(array $person): bool
 {
-    if (str_contains(role_key_doc($person), 'testig')) return false;
+    if (is_testigo_doc($person)) return false;
     $condition = $person['lesion'] ?? null;
     return \App\Support\CondicionPersona::esHerido($condition)
         || \App\Support\CondicionPersona::esFallecido($condition);
@@ -395,6 +440,18 @@ function is_agraviado_doc(array $person): bool
 function summary_relato_doc(array $summaryUnits, array $summaryPeatones, array $summaryOtrosSinUnidad): string
 {
     $parts = [];
+    $seenVictims = [];
+    $victims = [];
+    $appendVictim = static function (array $person) use (&$victims, &$seenVictims): void {
+        if (!is_agraviado_doc($person)) return;
+        $key = (string) ($person['involucrado_id'] ?? $person['persona_id'] ?? hash('sha256', json_encode($person)));
+        if (isset($seenVictims[$key])) return;
+        $seenVictims[$key] = true;
+        $condition = needs_occ_doc($person) ? 'fallecido' : 'lesionado';
+        $role = role_key_doc($person);
+        $victims[$role]['role'] = title_text_doc($person['rol_nombre'] ?? '') ?: 'Participante';
+        $victims[$role]['people'][] = person_relato_doc($person) . ', ' . $condition;
+    };
 
     foreach ($summaryUnits as $summaryUnit) {
         $vehicles = array_values($summaryUnit['vehiculos'] ?? []);
@@ -408,8 +465,8 @@ function summary_relato_doc(array $summaryUnits, array $summaryPeatones, array $
             }
         }
 
-        foreach ($vehicles as $vehicle) {
-            $phrase = vehicle_relato_doc($vehicle);
+        if ($vehicles !== []) {
+            $phrase = unit_relato_doc($vehicles);
             if ($driver !== null) {
                 $phrase .= ', conducido por ' . person_relato_doc($driver);
             } else {
@@ -417,18 +474,41 @@ function summary_relato_doc(array $summaryUnits, array $summaryPeatones, array $
             }
             $parts[] = $phrase;
         }
+        foreach ($unitPeople as $person) {
+            $appendVictim($person);
+        }
     }
 
     foreach ($summaryPeatones as $person) {
-        if (!is_agraviado_doc($person)) continue;
-        $parts[] = 'en agravio del peaton ' . person_relato_doc($person);
+        $appendVictim($person);
     }
 
     foreach ($summaryOtrosSinUnidad as $person) {
-        if (!is_agraviado_doc($person)) continue;
-        $parts[] = 'en agravio de ' . person_relato_doc($person, true);
+        $appendVictim($person);
     }
 
+    if (count($parts) > 1) {
+        $lastVehicle = array_pop($parts);
+        $parts = [implode(', ', $parts) . ' y ' . $lastVehicle];
+    }
+    if ($victims !== []) {
+        $groups = [];
+        foreach ($victims as $role => $group) {
+            $people = $group['people'];
+            $plural = count($people) > 1;
+            $label = match (true) {
+                str_contains($role, 'ocup') => $plural ? 'de los ocupantes' : 'del ocupante',
+                str_contains($role, 'pasaj') => $plural ? 'de los pasajeros' : 'del pasajero',
+                str_contains($role, 'peat') => $plural ? 'de los peatones' : 'del peatón',
+                str_contains($role, 'conductor'), str_contains($role, 'chofer') => $plural ? 'de los conductores' : 'del conductor',
+                default => ($plural ? 'de los participantes' : 'del participante') . ' con rol ' . $group['role'],
+            };
+            $last = array_pop($people);
+            $list = $people === [] ? $last : implode('; ', $people) . ' y ' . $last;
+            $groups[] = $label . ' ' . $list;
+        }
+        $parts[] = 'en agravio ' . implode('; y ', $groups);
+    }
     return $parts !== [] ? implode(', ', $parts) : '-';
 }
 
@@ -639,6 +719,7 @@ function load(PDO $pdo, int $accidenteId): array
     }
 
     foreach ($personas as $persona) {
+        if (is_testigo_doc($persona)) continue;
         $ut = compact_text_doc($persona['orden_participacion'] ?? '');
         $hasVehicle = (int) ($persona['vehiculo_id'] ?? 0) > 0;
         if ($ut !== '' && $hasVehicle) {
@@ -664,6 +745,7 @@ function load(PDO $pdo, int $accidenteId): array
     $summaryPeatones = [];
     $summaryOtrosSinUnidad = [];
     foreach ($personas as $persona) {
+        if (is_testigo_doc($persona)) continue;
         $ut = compact_text_doc($persona['orden_participacion'] ?? '');
         $hasVehicle = (int) ($persona['vehiculo_id'] ?? 0) > 0;
         if ($ut !== '' && $hasVehicle) {
@@ -744,6 +826,7 @@ function load(PDO $pdo, int $accidenteId): array
         'acc_clase_accidente' => $generalPairs['1. Clase de accidente'],
         'acc_consecuencia' => $generalPairs['2. Consecuencia'],
         'acc_lugar_jurisdiccion_policial' => $generalPairs['3. Lugar y jurisdiccion policial'],
+        'acc_fecha_hora_asunto' => fecha_hora_asunto_doc($accidente['fecha_accidente'] ?? ''),
         'acc_fecha_hora_accidente' => $generalPairs['4. Fecha y hora del accidente'],
         'acc_fecha_hora_comunicacion' => $generalPairs['5. Fecha y hora de comunicacion'],
         'acc_fecha_hora_intervencion' => $generalPairs['6. Fecha y hora de intervencion'],
@@ -801,7 +884,7 @@ function presentation(array $markers): array
     $m = static fn(string $key): string => (string) ($markers[$key] ?? '-');
     return [
         'titulo' => 'INFORME POLICIAL Nº ' . $m('acc_nro_informe_policial') . '-UIAT-NORTE',
-        'asunto' => 'Resultado de las investigaciones con relación al accidente de tránsito (' . $m('acc_clase_accidente') . ' de consecuencia ' . $m('acc_consecuencia') . '); evento donde participó el ' . $m('acc_unidades_participantes_relato') . ', ocurrido el ' . $m('acc_fecha_hora_accidente') . ' aproximadamente, en la ' . $m('acc_lugar_jurisdiccion_policial') . '.',
+        'asunto' => 'Resultado de las investigaciones con relación al accidente de tránsito (' . $m('acc_clase_accidente') . ' de consecuencia ' . $m('acc_consecuencia') . '); evento donde participó ' . $m('acc_unidades_participantes_relato') . ', hecho ocurrido el ' . $m('acc_fecha_hora_asunto') . ' aproximadamente, en la ' . $m('acc_lugar_jurisdiccion_policial') . '.',
         'competencia' => $m('acc_fiscalia'),
     ];
 }

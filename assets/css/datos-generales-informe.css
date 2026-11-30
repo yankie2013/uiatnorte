@@ -13,3 +13,24 @@
 .dgi-unit{border:1px solid #dce7f4;border-radius:12px;padding:18px;background:#fbfdff;min-width:0}.dgi-unit h4{font-size:14px;margin:0 0 16px;color:#24568d;line-height:1.5}
 .dgi-person+.dgi-person{border-top:1px solid #e4edf7;padding-top:12px;margin-top:12px}.dgi-person h5{font-size:12px;margin:0 0 5px;color:#61748d}.dgi-person p{font-size:14px;margin:0;line-height:1.65;overflow-wrap:anywhere}
 @media(max-width:650px){.dgi-paper{padding:16px}.dgi-fields>div{grid-template-columns:1fr;gap:5px}.dgi-toolbar{align-items:flex-start}.dgi-report-title{text-align:left;font-size:15px}}
+
+/* Situation follows the compact label : value layout of the Word report. */
+.dgi-report .dgi-situation-paper{padding:20px 24px;color:#111;font-family:Arial,sans-serif}
+.dgi-report .dgi-situation-paper .dgi-section-head{margin-bottom:12px;align-items:flex-start}
+.dgi-report .dgi-situation-heading h3,.dgi-report .dgi-situation-heading h4{font-size:15px;line-height:1.3;font-weight:700;color:#111;margin:0;text-decoration:underline}
+.dgi-report .dgi-situation-heading h4{margin-left:22px}
+.dgi-report .dgi-situation-fields{max-width:1000px;margin:0 0 0 22px}
+.dgi-report .dgi-situation-fields>div{grid-template-columns:minmax(220px,310px) minmax(0,1fr);gap:0;padding:1px 0;border:0;align-items:start}
+.dgi-report .dgi-situation-fields dt{position:relative;padding:0 18px 0 0;margin:0;font-size:14px;font-weight:400;line-height:1.3;color:#111}
+.dgi-report .dgi-situation-fields dt::after{content:':';position:absolute;right:8px;top:0}
+.dgi-report .dgi-situation-fields dd{font-size:14px;font-weight:400;line-height:1.3;color:#111;white-space:normal;padding:0;margin:0}
+.dgi-report .dgi-situation-fields dd:not(:has(.dgi-situation-line)){white-space:pre-wrap}
+.dgi-report .dgi-situation-line{margin:0;padding:0;white-space:pre-wrap;line-height:1.3}
+.dgi-report .dgi-situation-line strong{font-weight:700}
+@media(max-width:650px){
+ .dgi-report .dgi-situation-paper{padding:16px 12px}
+ .dgi-report .dgi-situation-fields{margin-left:0}
+ .dgi-report .dgi-situation-fields>div{grid-template-columns:minmax(0,43%) minmax(0,57%);gap:0;padding:2px 0}
+ .dgi-report .dgi-situation-fields dt,.dgi-report .dgi-situation-fields dd{font-size:12px;line-height:1.35}
+ .dgi-report .dgi-situation-heading h3,.dgi-report .dgi-situation-heading h4{font-size:14px}
+}
