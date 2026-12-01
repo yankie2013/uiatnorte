@@ -1,0 +1,44 @@
+<?php
+declare(strict_types=1);
+require dirname(__DIR__).'/bootstrap/app.php';
+require dirname(__DIR__).'/vendor/autoload.php';
+use App\Repositories\DocumentoOccisoRepository;
+use App\Services\DocumentoOccisoService;
+use App\Services\UnidadesInformeService;
+use App\Services\UnidadesInformeOutline;
+use App\Services\UnidadesInformeWordService;
+function assertDocument(bool $ok,string $message):void{if(!$ok)throw new RuntimeException($message);}
+// An isolated database: no production record is touched during save verification.
+// SQLite lacks MySQL's UPDATE ... LIMIT; the fixture's primary-key predicate is unique.
+final class ParticipantFixtureConnection extends PDO {
+    public function prepare(string $query,array $options=[]): PDOStatement|false {
+        if(str_starts_with($query,'UPDATE documento_occiso SET'))$query=preg_replace('/ LIMIT 1$/','',$query);
+        return parent::prepare($query,$options);
+    }
+}
+$connection=new ParticipantFixtureConnection('sqlite::memory:');$connection->setAttribute(PDO::ATTR_ERRMODE,PDO::ERRMODE_EXCEPTION);
+$connection->exec('CREATE TABLE personas(id INTEGER PRIMARY KEY,nombres TEXT,apellido_paterno TEXT,apellido_materno TEXT)');
+$connection->exec("INSERT INTO personas VALUES(71,'Persona','Prueba','')");
+$connection->exec('CREATE TABLE accidentes_activos(id INTEGER PRIMARY KEY,fecha_accidente TEXT,lugar TEXT,registro_sidpol TEXT)');
+$connection->exec("INSERT INTO accidentes_activos VALUES(50,'2026-11-30','Lugar de prueba','PRUEBA')");
+$fields=(new ReflectionClass(DocumentoOccisoRepository::class))->getConstant('FIELDS');
+$connection->exec('CREATE TABLE documento_occiso(id INTEGER PRIMARY KEY AUTOINCREMENT,persona_id INTEGER,accidente_id INTEGER,'.implode(',',array_map(static fn($field)=>$field.' TEXT',$fields)).')');
+$connection->exec('CREATE VIEW documento_occiso_activos AS SELECT * FROM documento_occiso');
+$service=new DocumentoOccisoService(new DocumentoOccisoRepository($connection));
+$id=$service->crear(['persona_id'=>71,'accidente_id'=>50,'fecha_levantamiento'=>'2026-11-30','hora_levantamiento'=>'10:00','lesiones_levantamiento'=>"Lesión original\nSegunda lesión",'presuntivo_levantamiento'=>'Diagnóstico original','numero_pericial'=>'PERICIAL-ORIGINAL','fecha_pericial'=>'2026-11-30','numero_protocolo'=>'PROTOCOLO-ORIGINAL','tratamiento_epicrisis'=>'Tratamiento conservado']);
+$loaded=$service->detalle($id);
+$submitted=array_intersect_key($loaded,array_flip($fields));$submitted['lesiones_levantamiento']="Lesión corregida\nSegunda lesión";$submitted['presuntivo_levantamiento']='Diagnóstico corregido';
+$service->actualizar($id,$submitted);$updated=$service->detalle($id);
+assertDocument((int)$connection->query('SELECT COUNT(*) FROM documento_occiso')->fetchColumn()===1,'Editing must update the original document, not create another copy.');
+foreach(['numero_pericial'=>'PERICIAL-ORIGINAL','numero_protocolo'=>'PROTOCOLO-ORIGINAL','tratamiento_epicrisis'=>'Tratamiento conservado'] as $field=>$value)assertDocument($updated[$field]===$value,'Editing one tab must preserve '.$field);
+$report=UnidadesInformeService::assemble(['id'=>50],[],[['id'=>71,'persona_id'=>71,'involucrado_id'=>12,'nombres'=>'Persona','apellido_paterno'=>'Prueba','rol_nombre'=>'Peatón','lesion'=>'Fallecido']],['occiso'=>[$updated]],[],[],[],['version'=>0,'data'=>[]]);
+$unit=$report['units'][0];$outline=UnidadesInformeOutline::build($unit);
+$acta=array_values(array_filter($outline,static fn($block)=>$block['title']==='Acta de levantamiento de cadáver'))[0];
+assertDocument(str_contains($acta['text'],'Lesión corregida')&&str_contains($acta['text'],'Diagnóstico corregido'),'Report must immediately use the saved source data.');
+assertDocument($acta['source_edit']['id']===$id,'Report edit action must reopen the same source record.');
+$file=tempnam(sys_get_temp_dir(),'participant-save-');
+try{
+    (new UnidadesInformeWordService())->generate($report,$unit,$file);$zip=new ZipArchive();$zip->open($file);$xml=$zip->getFromName('word/document.xml');$zip->close();
+    assertDocument(str_contains($xml,'Lesión corregida')&&str_contains($xml,'Diagnóstico corregido')&&str_contains($xml,'PERICIAL-ORIGINAL'),'Word download must reuse the edited record and preserve other sections.');
+}finally{unlink($file);}
+echo "PASS: source update, no duplicate record, preserved hidden tabs, refreshed report and Word download use the same saved data.\n";

@@ -27,6 +27,23 @@ final class ResponsibleTemplateProcessor extends TemplateProcessor
                 foreach($xp->query('//w:p') as $paragraph) {
                     $nodes=iterator_to_array($xp->query('.//w:t',$paragraph));
                     $text=implode('',array_map(fn($n)=>$n->textContent,$nodes));
+                    // Los saltos de línea del resumen no deben estirar los espacios
+                    // al heredar la justificación de la plantilla.
+                    if (strpos($text, '${acc_unidades_participantes}') !== false) {
+                        $namespace = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+                        $properties = $xp->query('./w:pPr', $paragraph)->item(0);
+                        if (!$properties) {
+                            $properties = $dom->createElementNS($namespace, 'w:pPr');
+                            $paragraph->insertBefore($properties, $paragraph->firstChild);
+                        }
+                        $alignment = $xp->query('./w:jc', $properties)->item(0);
+                        if (!$alignment) {
+                            $alignment = $dom->createElementNS($namespace, 'w:jc');
+                            $properties->appendChild($alignment);
+                        }
+                        $alignment->setAttributeNS($namespace, 'w:val', 'left');
+                        $changed = true;
+                    }
                     $namePattern='/Giancarlo\s+(?:(?:Jorge|J\.)\s+)?MERINO\s+SANCHO/iu';
                     $hasName=(bool)preg_match($namePattern,$text);
                     $replacements=[];
@@ -62,9 +79,59 @@ final class ResponsibleTemplateProcessor extends TemplateProcessor
                 }
                 if($changed)$zip->addFromString($name,$dom->saveXML());
             }
+            WordPackageCompatibility::normalize($zip, false);
             $zip->close();parent::__construct($copy);
         } finally {if(is_file($copy))unlink($copy);}
     }
+    /** Cada línea es un párrafo: solo los datos personales se justifican. */
+    public function setParticipantSummary(string $value): void
+    {
+        $dom = new DOMDocument();
+        $dom->preserveWhiteSpace = true;
+        $dom->loadXML($this->tempDocumentMainPart, LIBXML_NONET);
+        $namespace = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+        $xp = new DOMXPath($dom);
+        $xp->registerNamespace('w', $namespace);
+        foreach ($xp->query('//w:p') as $paragraph) {
+            $text = '';
+            foreach ($xp->query('.//w:t', $paragraph) as $node) $text .= $node->textContent;
+            if (trim($text) !== '${acc_unidades_participantes}') continue;
+            $personal = false;
+            foreach (preg_split('/\r?\n/', $value) as $line) {
+                if (trim($line) === '') continue;
+                $copy = $paragraph->cloneNode(true);
+                $properties = $xp->query('./w:pPr', $copy)->item(0);
+                $runProperties = $xp->query('.//w:rPr', $copy)->item(0);
+                $runProperties = $runProperties ? $runProperties->cloneNode(true) : null;
+                foreach (iterator_to_array($copy->childNodes) as $child) {
+                    if ($child !== $properties) $copy->removeChild($child);
+                }
+                if (!$properties) {
+                    $properties = $dom->createElementNS($namespace, 'w:pPr');
+                    $copy->appendChild($properties);
+                }
+                $alignment = $xp->query('./w:jc', $properties)->item(0);
+                if (!$alignment) {
+                    $alignment = $dom->createElementNS($namespace, 'w:jc');
+                    $properties->appendChild($alignment);
+                }
+                $alignment->setAttributeNS($namespace, 'w:val', $personal ? 'both' : 'left');
+                $run = $dom->createElementNS($namespace, 'w:r');
+                if ($runProperties) $run->appendChild($runProperties);
+                $content = $dom->createElementNS($namespace, 'w:t');
+                $content->appendChild($dom->createTextNode($line));
+                $run->appendChild($content);
+                $copy->appendChild($run);
+                $paragraph->parentNode->insertBefore($copy, $paragraph);
+                // Los encabezados de rol preceden siempre a los datos personales.
+                $personal = !$personal && !preg_match('/^UT-\d+\b/u', $line) && $line !== '-';
+            }
+            $paragraph->parentNode->removeChild($paragraph);
+        }
+        $this->tempDocumentMainPart = $dom->saveXML();
+        $this->setValue('acc_unidades_participantes', $value);
+    }
+
     private static function contextProfile(): ?array {
         if (is_array($GLOBALS['data']['responsable_documento'] ?? null)) return $GLOBALS['data']['responsable_documento'];
         foreach(['oficio','of','row','acta','manifestacion','registro'] as $key) {

@@ -2,6 +2,12 @@
 require __DIR__.'/auth.php';
 require_login();
 require __DIR__.'/db.php';
+if (\App\Support\CaseParticipantEmbed::active()) {
+    $modalCase=(int)($_GET['accidente_id']??$_POST['accidente_id']??0);
+    if($modalCase>0)\App\Support\Access::requireEdit($modalCase);
+    if($_SERVER['REQUEST_METHOD']==='POST')\App\Support\Access::checkCsrf();
+}
+
 
 use App\Repositories\DocumentoDosajeRepository;
 use App\Services\DocumentoDosajeService;
@@ -25,6 +31,7 @@ $ok=''; $err='';
 if($_SERVER['REQUEST_METHOD']==='POST'){
   try {
     $service->crear($_POST);
+        \App\Support\CaseParticipantEmbed::saved();
     $ok='Guardado.';
     if($embed){
       echo '<!doctype html><meta charset="utf-8"><script>
@@ -56,9 +63,10 @@ if($_SERVER['REQUEST_METHOD']==='POST'){
   .msg.err{background:#3f1012;color:#ffd6d6;border:1px solid #7a1616;padding:8px 10px;border-radius:10px;margin-bottom:10px}
   .msg.warn{background:#3c2a0d;color:#ffe3aa;border:1px solid #8a6a25;padding:8px 10px;border-radius:10px;margin-bottom:10px}
 </style>
+<?php require __DIR__.'/partials/participant_document_form_assets.php'; ?>
 </head>
 <body>
-<?php require_once __DIR__ . '/sidebar.php'; ?>
+<?php if(!\App\Support\CaseParticipantEmbed::active())require_once __DIR__ . '/sidebar.php'; ?>
 
 <div class="wrap">
   <div class="hdr">

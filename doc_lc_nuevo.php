@@ -2,6 +2,12 @@
 require __DIR__ . '/auth.php';
 require_login();
 require __DIR__ . '/db.php';
+if (\App\Support\CaseParticipantEmbed::active()) {
+    $modalCase=(int)($_GET['accidente_id']??$_POST['accidente_id']??0);
+    if($modalCase>0)\App\Support\Access::requireEdit($modalCase);
+    if($_SERVER['REQUEST_METHOD']==='POST')\App\Support\Access::checkCsrf();
+}
+
 require __DIR__.'/partials/guardia_documento_acceso.php';
 
 use App\Repositories\DocumentoLcRepository;
@@ -18,6 +24,7 @@ if (!function_exists('h')) {
 
 function lc_emit_saved_and_exit(string $message, int $personaId): void
 {
+    \App\Support\CaseParticipantEmbed::saved();
     ?>
     <!doctype html>
     <html lang="es"><head><meta charset="utf-8"><title>Licencia guardada</title></head><body>
@@ -138,6 +145,7 @@ if (!$embed) {
 @keyframes license-led-dot{0%,100%{opacity:.65;box-shadow:0 0 4px #a7ffbd,0 0 7px #74ff96}50%{opacity:1;box-shadow:0 0 7px #a7ffbd,0 0 15px #74ff96}}
 @media(prefers-reduced-motion:reduce){.license-consult,.license-consult::before{animation:none}.license-consult{transition:none}.license-consult:hover{transform:none}}
 </style>
+<?php require __DIR__.'/partials/participant_document_form_assets.php'; ?>
 </head>
 <body>
 <div class="wrap">

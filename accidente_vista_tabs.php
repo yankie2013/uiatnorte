@@ -2331,6 +2331,12 @@ function render_participant_manifestation_section(
 
     $html = '<div class="section-block">';
     $html .= '<h3>Manifestaciones</h3>';
+    $returnParam=rawurlencode($returnTo);
+    if(\App\Support\Access::canEdit($accidenteId)){
+        $createUrl='documento_manifestacion_nuevo.php?'.http_build_query(['persona_id'=>$personaId,'accidente_id'=>$accidenteId]);
+        $html.='<div class="record-actions"><a class="btn-shell" data-participant-document data-document-title="Nueva manifestación" href="'.h($createUrl).'">+ Nueva manifestación</a></div>';
+    }
+
     if ($downloadUrl !== '') {
         $html .= '<div class="record-actions" style="margin-top:0;margin-bottom:8px">';
         $html .= '<a class="btn-shell btn-docx" href="' . h($downloadUrl) . '">DOCX</a>';
@@ -9442,6 +9448,9 @@ $resumenInterventionRows = [
               <?php if ($extras['show_man']): ?>
                 <div class="tab-pane fade" id="<?= h($personPaneId) ?>-man" role="tabpanel">
                   <div class="inner-panel">
+                    <?php if(\App\Support\Access::canEdit((int)$accidente_id)): ?>
+                    <div class="record-actions" style="margin-top:0"><a class="btn-shell" data-participant-document data-document-title="Nueva manifestación" href="documento_manifestacion_nuevo.php?persona_id=<?= (int)$persona['persona_id'] ?>&amp;accidente_id=<?= (int)$accidente_id ?>">+ Nueva manifestación</a></div>
+                    <?php endif; ?>
                     <?php if ($manifestDownloadUrl !== ''): ?>
                       <div class="record-actions" style="margin-top:0">
                         <a class="btn-shell btn-docx" href="<?= h($manifestDownloadUrl) ?>">DOCX</a>
@@ -13696,6 +13705,8 @@ if ($officeDownloadUrl !== '') {
 <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px"><strong id="case-participant-dialog-title">Nuevo registro</strong><button type="button" class="btn-shell" id="case-participant-dialog-close">Cerrar</button></div>
 <iframe id="case-participant-create-frame" title="Nuevo participante" style="width:100%;height:75vh;border:0"></iframe>
 </dialog>
+<link rel="stylesheet" href="assets/css/participant-document-form.css?v=<?= filemtime(__DIR__.'/assets/css/participant-document-form.css') ?>">
+<script src="assets/js/participant-document-modal.js?v=<?= filemtime(__DIR__.'/assets/js/participant-document-modal.js') ?>"></script>
 <script src="assets/js/case-participants.js?v=<?= filemtime(__DIR__ . '/assets/js/case-participants.js') ?>"></script>
 </body>
 </html>

@@ -1,7 +1,13 @@
-﻿<?php
+<?php
 require __DIR__.'/auth.php';
 require_login();
 require __DIR__.'/db.php';
+if (\App\Support\CaseParticipantEmbed::active()) {
+    $modalCase=(int)($_GET['accidente_id']??$_POST['accidente_id']??0);
+    if($modalCase>0)\App\Support\Access::requireEdit($modalCase);
+    if($_SERVER['REQUEST_METHOD']==='POST')\App\Support\Access::checkCsrf();
+}
+
 
 use App\Repositories\DocumentoManifestacionRepository;
 use App\Services\DocumentoManifestacionService;
@@ -35,6 +41,7 @@ $ok = '';
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     try {
         $service->actualizar($id, $_POST);
+        \App\Support\CaseParticipantEmbed::saved();
         $ok = 'Manifestacion actualizada';
         if ($embed) {
             echo "<script>try{parent.postMessage({type:'manifestacion.saved'}, '*'); parent.location.reload();}catch(e){}</script>";
@@ -62,9 +69,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <title>Editar Manifestacion</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" href="style_mushu.css">
+<?php require __DIR__.'/partials/participant_document_form_assets.php'; ?>
 </head>
 <body>
-<?php require_once __DIR__ . '/sidebar.php'; ?>
+<?php if(!\App\Support\CaseParticipantEmbed::active())require_once __DIR__ . '/sidebar.php'; ?>
 
 <div class="wrap">
   <div class="bar">

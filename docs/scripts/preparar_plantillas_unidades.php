@@ -53,6 +53,13 @@ foreach($config as $model=>[$name,$roles]){
  $z->addFromString('word/_rels/document.xml.rels',$rels->saveXML());$furniture='';
  for($i=0;$i<$z->numFiles;$i++){ $n=$z->getNameIndex($i);if(preg_match('~word/_rels/(header|footer).*\.rels$~',$n))$furniture.=$z->getFromIndex($i);}
  foreach($remove as $n)if(!str_contains($furniture,basename($n)))$z->deleteName($n);
+ // Remove separator references together with the discarded note parts.
+ $settings=new DOMDocument();$settings->loadXML($z->getFromName('word/settings.xml'),LIBXML_NONET);
+ $settingsPath=new DOMXPath($settings);$settingsPath->registerNamespace('w',$w);
+ foreach(['footnote','endnote'] as $note)if($z->locateName('word/'.$note.'s.xml')===false){
+  foreach(iterator_to_array($settingsPath->query('/w:settings/w:'.$note.'Pr/w:'.$note)) as $reference)$reference->parentNode->removeChild($reference);
+ }
+ $z->addFromString('word/settings.xml',$settings->saveXML());
  $z->addFromString('docProps/core.xml','<?xml version="1.0"?><cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title>Unidades de tránsito</dc:title><dc:creator>UIAT Norte</dc:creator></cp:coreProperties>');
  if($z->locateName('docProps/thumbnail.jpeg')!==false)$z->deleteName('docProps/thumbnail.jpeg');
  foreach(['_rels/.rels','[Content_Types].xml'] as $part){$d=new DOMDocument();$d->loadXML($z->getFromName($part),LIBXML_NONET);foreach(iterator_to_array($d->documentElement->childNodes) as $entry)if($entry instanceof DOMElement){$path=ltrim($entry->getAttribute($part==='_rels/.rels'?'Target':'PartName'),'/');if($path!==''&&$z->locateName($path)===false)$d->documentElement->removeChild($entry);}$z->addFromString($part,$d->saveXML());}

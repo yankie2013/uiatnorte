@@ -95,7 +95,7 @@
     } else {
       empty = !value; const p = document.createElement('p'); p.className = 'uri-report-text' + (empty ? ' uri-missing' : ''); p.textContent = value || 'Pendiente de completar.'; content.append(p);
     }
-    section.querySelector('[data-edit-block]').textContent = empty ? 'Completar' : 'Editar';
+    section.querySelector('[data-edit-block]').textContent = section.querySelector('[data-participant-document]') ? 'Ajustar texto' : (empty ? 'Completar' : 'Editar');
   };
   form.addEventListener('submit', async event => {
     event.preventDefault(); if (busy || !current) return;

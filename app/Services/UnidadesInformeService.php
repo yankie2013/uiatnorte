@@ -21,8 +21,12 @@ final class UnidadesInformeService
     }
     public function load(int $case): array
     {
-        $accident=$this->rows('SELECT * FROM accidentes_activos WHERE id=?',[$case])[0]??null;
+        $accident=$this->rows("SELECT a.*, fa.nombre AS fiscalia_nombre,
+            CONCAT(fi.nombres,' ',fi.apellido_paterno,' ',fi.apellido_materno) AS fiscal_nombre, fi.cargo AS fiscal_cargo
+            FROM accidentes_activos a LEFT JOIN fiscalia fa ON fa.id=a.fiscalia_id
+            LEFT JOIN fiscales fi ON fi.id=a.fiscal_id WHERE a.id=?",[$case])[0]??null;
         if (!$accident) throw new RuntimeException('Expediente no disponible.');
+        $accident['responsable_documento']=\App\Support\Access::profile($case);
         $vehicles=$this->rows("SELECT iv.id AS involucrado_id,iv.vehiculo_id,iv.orden_participacion,iv.tipo AS participacion_tipo,iv.observaciones AS participacion_observaciones,
             v.*,tv.nombre AS tipo_nombre,cv.descripcion AS categoria_nombre,cv.codigo AS categoria_codigo,
             car.nombre AS carroceria_nombre,mar.nombre AS marca_nombre,mo.nombre AS modelo_nombre
@@ -56,6 +60,10 @@ final class UnidadesInformeService
         $data=json_decode((string)($row['contenido']??'{}'),true,32,JSON_THROW_ON_ERROR);
         return ['version'=>(int)($row['version']??0),'data'=>is_array($data)?$data:[]];
     }
+    public static function dashLines(string $text): array {
+        $lines=array_map(static fn($line)=>trim(preg_replace('/^\s*[-–—•]\s*/u','',$line)),preg_split('/\R/',$text));
+        return array_values(array_filter($lines,static fn($line)=>$line!==''));
+    }
     public static function name(array $p, string $prefix=''): string {
         return trim(implode(' ',array_filter([$p[$prefix.'nombres']??'', $p[$prefix.'apellido_paterno']??'', $p[$prefix.'apellido_materno']??''])));
     }
@@ -75,6 +83,7 @@ final class UnidadesInformeService
             $units[$key]['vehicles'][]=$v;
             $vehicleUnits[(int)$v['vehiculo_id']]=$key;
             foreach ($owners as $o) if ((int)($o['vehiculo_inv_id']??0)===(int)$v['involucrado_id']) {
+                $o['report_context']=$accident;
                 $o['vehicle_plate']=$v['placa']??'';
                 $o['narrative']=$saved['data']['propietario'][(string)($o['id']??0)]??[];
                 $o['manifestaciones']=array_values(array_filter($docs['manifestacion']??[],static fn($d)=>in_array((int)($d['persona_id']??0),array_filter([(int)($o['propietario_persona_id']??0),(int)($o['representante_persona_id']??0)]),true)));
@@ -83,11 +92,16 @@ final class UnidadesInformeService
             }
         }
         foreach ($people as $p) {
+            $p['report_context']=$accident;
             $role=self::role($p); if (str_contains($role,'testig')) continue;
             if (!empty($p['snapshot_guardado'])) foreach ($p as $field=>$value) if (str_ends_with((string)$field,'_snapshot')) $p[substr($field,0,-9)]=$value;
             foreach ($docs as $kind=>$records) $p['docs'][$kind]=array_values(array_filter($records,static fn($d)=>(int)($d['persona_id']??0)===(int)$p['persona_id']));
             $p['families']=array_values(array_filter($families,static fn($f)=>(int)($f['fallecido_inv_id']??0)===(int)$p['involucrado_id']));
-            foreach ($p['families'] as &$family) $family['manifestaciones']=array_values(array_filter($docs['manifestacion']??[],static fn($d)=>(int)($d['persona_id']??0)===(int)$family['familiar_persona_id']));
+            foreach ($p['families'] as &$family) {
+                $family['report_context']=$accident;
+                $family['manifestaciones']=array_values(array_filter($docs['manifestacion']??[],static fn($d)=>(int)($d['persona_id']??0)===(int)$family['familiar_persona_id']));
+                $family['abogados']=array_values(array_filter($docs['abogados']??[],static fn($d)=>(int)($d['persona_id']??0)===(int)$family['familiar_persona_id']));
+            }
             unset($family);
             $p['narrative']=$saved['data']['persona'][(string)$p['involucrado_id']]??[];
             $key=$vehicleUnits[(int)($p['vehiculo_id']??0)]??'persona-'.$p['involucrado_id'];
@@ -108,7 +122,7 @@ final class UnidadesInformeService
     }
     public static function pairs(string $title,array $row,array $fields): array {
         $pairs=[];foreach ($fields as $label=>$key) $pairs[$label]=is_callable($key)?$key($row):($row[$key]??'');
-        return ['type'=>'pairs','title'=>$title,'pairs'=>$pairs,'source'=>(string)($row['id']??'base')];
+        return ['type'=>'pairs','title'=>$title,'pairs'=>$pairs,'source'=>(string)($row['id']??'base'),'source_person_id'=>(int)($row['persona_id']??0)];
     }
     private static function text(string $title,string $text): array {return ['type'=>'text','title'=>$title,'text'=>$text];}
     public static function vehicleSections(array $v): array {
@@ -124,15 +138,20 @@ final class UnidadesInformeService
     public static function lawSection(array $p,string $title='Generales de ley'): array {
         return self::pairs($title,$p,['Nombres y apellidos'=>static fn($r)=>self::name($r),'Documento'=>static fn($r)=>trim(($r['tipo_doc']??'').' '.($r['num_doc']??'')),'Edad'=>'edad','Fecha de nacimiento'=>'fecha_nacimiento','Natural de'=>static fn($r)=>implode(' / ',array_filter([$r['departamento_nac']??'',$r['provincia_nac']??'',$r['distrito_nac']??''])),'Nacionalidad'=>'nacionalidad','Estado civil'=>'estado_civil','Ocupación'=>'ocupacion','Grado de instrucción'=>'grado_instruccion','Domicilio'=>'domicilio','Celular'=>'celular','Correo electrónico'=>'email']);
     }
-    public static function manifestation(array $rows): array {
+    public static function manifestation(array $rows,array $lawyers=[],array $context=[]): array {
         if (!$rows) return [self::text('Manifestación','')];
-        return array_map(static fn($r)=>self::pairs('Manifestación',$r,['Fecha'=>'fecha','Hora de inicio'=>'horario_inicio','Hora de término'=>'hora_termino','Modalidad'=>'modalidad']),$rows);
+        return array_map(static function($row)use($lawyers,$context){
+            $block=self::pairs('Manifestación',$row,['Fecha'=>'fecha','Hora de inicio'=>'horario_inicio','Hora de término'=>'hora_termino','Modalidad'=>'modalidad']);
+            $block['context']=$context;
+            $block['lawyers']=array_values(array_filter($lawyers,static fn($lawyer)=>(int)($lawyer['persona_id']??0)===(int)($row['persona_id']??0)));
+            return $block;
+        },$rows);
     }
     public static function personSections(array $p): array {
         $sections=[self::lawSection($p)]; $driver=str_contains(self::role($p),'conduc')||str_contains(self::role($p),'chofer');
         $passenger=str_contains(self::role($p),'pasaj')||str_contains(self::role($p),'ocup');
         if($passenger&&!CondicionPersona::esFallecido($p['lesion']??null)){
-            $sections=array_merge($sections,self::manifestation($p['docs']['manifestacion']??[]));
+            $sections=array_merge($sections,self::manifestation($p['docs']['manifestacion']??[],$p['docs']['abogados']??[],$p['report_context']??[]));
             if(CondicionPersona::esHerido($p['lesion']??null)){
                 foreach(($p['docs']['rml']??[]) ?: [[]] as $r){
                     $medical=self::pairs('Informe de Medicina Legal',$r,[
@@ -149,8 +168,12 @@ final class UnidadesInformeService
         }
 
         if (str_contains(self::role($p),'peat')) foreach (['desplazamiento','actividad'] as $key) $sections[]=self::text(self::NARRATIVES['persona'][$key],(string)($p['narrative'][$key]??''));
-        if (!CondicionPersona::esFallecido($p['lesion']??null)) $sections=array_merge($sections,self::manifestation($p['docs']['manifestacion']??[]));
-        foreach ($p['docs']['abogados']??[] as $lawyer) $sections[]=self::pairs('Abogado defensor',$lawyer,['Nombre'=>static fn($r)=>self::name($r),'Colegiatura'=>'colegiatura','Registro'=>'registro','Domicilio procesal'=>'domicilio_procesal','Celular'=>'celular','Correo'=>'email']);
+        if (!CondicionPersona::esFallecido($p['lesion']??null)) $sections=array_merge($sections,self::manifestation($p['docs']['manifestacion']??[],$p['docs']['abogados']??[],$p['report_context']??[]));
+        foreach ($p['docs']['abogados']??[] as $lawyer) {
+            $included=!CondicionPersona::esFallecido($p['lesion']??null)&&array_filter($p['docs']['manifestacion']??[],static fn($row)=>(int)($row['persona_id']??0)===(int)($lawyer['persona_id']??0));
+            if($included)continue;
+            $sections[]=self::pairs('Abogado defensor',$lawyer,['Nombre'=>static fn($r)=>self::name($r),'Colegiatura'=>'colegiatura','Registro'=>'registro','Domicilio procesal'=>'domicilio_procesal','Celular'=>'celular','Correo'=>'email']);
+        }
         if ($driver) {
             if (empty($p['docs']['lc'])) $sections[]=self::text('Licencia de conducir','');
             foreach ($p['docs']['lc']??[] as $lc) $sections[]=self::pairs('Licencia de conducir',$lc,['Número'=>'numero','Clase'=>'clase','Categoría'=>'categoria','Expedido por'=>'expedido_por','Vigente desde'=>'vigente_desde','Vigente hasta'=>'vigente_hasta','Restricciones'=>'restricciones']);
@@ -163,12 +186,14 @@ final class UnidadesInformeService
         } else {
             foreach ($p['families']??[] as $f) {
                 $sections[]=self::lawSection($f,'Familiar más cercano · '.($f['parentesco']??''));
-                foreach(self::manifestation($f['manifestaciones']??[]) as $manifest){$manifest['title']='Manifestación del familiar';$sections[]=$manifest;}
+                foreach(self::manifestation($f['manifestaciones']??[],$f['abogados']??[],$f['report_context']??[]) as $manifest){$manifest['title']='Manifestación del familiar';$manifest['source_person_id']=(int)($f['familiar_persona_id']??0);$sections[]=$manifest;}
             }
             if (empty($p['families'])) $sections[]=self::text('Familiar más cercano','');
             foreach (($p['docs']['occiso']??[]) ?: [[]] as $o) {
                 $sections[]=self::pairs('Acta de levantamiento de cadáver',$o,['Fecha'=>'fecha_levantamiento','Hora'=>'hora_levantamiento','Lugar'=>'lugar_levantamiento','Posición del cuerpo'=>'posicion_cuerpo_levantamiento','Médico legista'=>'legista_levantamiento','CMP'=>'cmp_legista','Descripción de lesiones'=>'lesiones_levantamiento','Diagnóstico presuntivo de muerte'=>'presuntivo_levantamiento','Observaciones'=>'observaciones_levantamiento']);
+                $sections[array_key_last($sections)]['context']=$p['report_context']??[];
                 $sections[]=self::pairs('Informe pericial de recepción de cadáver',$o,['Número'=>'numero_pericial','Fecha'=>'fecha_pericial','Observaciones'=>'observaciones_pericial']);
+                $sections[array_key_last($sections)]['deceased_name']=self::name($p);
                 $sections[]=self::pairs('Protocolo de necropsia',$o,['Número'=>'numero_protocolo','Fecha'=>'fecha_protocolo','Lesiones'=>'lesiones_protocolo','Diagnóstico'=>'presuntivo_protocolo','Dosaje'=>'dosaje_protocolo','Toxicológico'=>'toxicologico_protocolo']);
                 $sections[]=self::pairs('Epicrisis',$o,['Nosocomio'=>'nosocomio_epicrisis','Historia clínica'=>'numero_historia_epicrisis','Tratamiento'=>'tratamiento_epicrisis','Hora de alta'=>'hora_alta_epicrisis']);
             }
@@ -179,8 +204,11 @@ final class UnidadesInformeService
     }
     public static function ownerSections(array $o): array {
         $sections=[self::pairs('Propietario del vehículo · '.($o['vehicle_plate']??''),$o,['Tipo de propietario'=>'tipo_propietario','Nombre'=>static fn($r)=>($r['tipo_propietario']??'')==='JURIDICA'?($r['razon_social']??''):self::name($r,'nat_'),'Documento'=>static fn($r)=>($r['tipo_propietario']??'')==='JURIDICA'?($r['ruc']??''):trim(($r['nat_tipo_doc']??'').' '.($r['nat_num_doc']??'')),'Domicilio'=>static fn($r)=>($r['tipo_propietario']??'')==='JURIDICA'?($r['domicilio_fiscal']??''):($r['nat_domicilio']??''),'Celular'=>'nat_celular','Correo'=>'nat_email','Representante legal'=>static fn($r)=>self::name($r,'rep_'),'Documento del representante'=>static fn($r)=>trim(($r['rep_tipo_doc']??'').' '.($r['rep_num_doc']??'')),'Domicilio del representante'=>'rep_domicilio','Celular del representante'=>'rep_celular','Correo del representante'=>'rep_email'])];
-        $sections=array_merge($sections,self::manifestation($o['manifestaciones']??[]));
-        foreach ($o['abogados']??[] as $a) $sections[]=self::pairs('Abogado del propietario o representante',$a,['Nombre'=>static fn($r)=>self::name($r),'Colegiatura'=>'colegiatura','Registro'=>'registro','Domicilio procesal'=>'domicilio_procesal','Celular'=>'celular','Correo'=>'email']);
+        $sections=array_merge($sections,self::manifestation($o['manifestaciones']??[],$o['abogados']??[],$o['report_context']??[]));
+        foreach ($o['abogados']??[] as $a) {
+            if(array_filter($o['manifestaciones']??[],static fn($row)=>(int)($row['persona_id']??0)===(int)($a['persona_id']??0)))continue;
+            $sections[]=self::pairs('Abogado del propietario o representante',$a,['Nombre'=>static fn($r)=>self::name($r),'Colegiatura'=>'colegiatura','Registro'=>'registro','Domicilio procesal'=>'domicilio_procesal','Celular'=>'celular','Correo'=>'email']);
+        }
         return $sections;
     }
     public function save(int $case,string $kind,int $id,int $version,array $input): int {

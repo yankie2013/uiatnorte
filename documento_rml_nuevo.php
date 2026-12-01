@@ -2,6 +2,12 @@
 require __DIR__.'/auth.php';
 require_login();
 require __DIR__.'/db.php';
+if (\App\Support\CaseParticipantEmbed::active()) {
+    $modalCase=(int)($_GET['accidente_id']??$_POST['accidente_id']??0);
+    if($modalCase>0)\App\Support\Access::requireEdit($modalCase);
+    if($_SERVER['REQUEST_METHOD']==='POST')\App\Support\Access::checkCsrf();
+}
+
 
 use App\Repositories\DocumentoRmlRepository;
 use App\Services\DocumentoRmlService;
@@ -24,6 +30,7 @@ if($_SERVER['REQUEST_METHOD']==='POST'){
     $embed = (($_POST['embed'] ?? '0') === '1');
     $return_to = (string) ($_POST['return_to'] ?? $return_to);
     $service->crear($_POST);
+        \App\Support\CaseParticipantEmbed::saved();
     if($embed){
       echo '<!doctype html><meta charset="utf-8"><script>try{ window.parent.postMessage({type:"rml.saved"}, "*"); }catch(_){ }</script><body style="font:13px Inter, sans-serif">Guardado...</body>';
       exit;
@@ -90,8 +97,9 @@ textarea{min-height:84px; resize:vertical}
 .bar{display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px}
 </style>
 
+<?php require __DIR__.'/partials/participant_document_form_assets.php'; ?>
 </head><body>
-<?php require_once __DIR__ . '/sidebar.php'; ?>
+<?php if(!\App\Support\CaseParticipantEmbed::active())require_once __DIR__ . '/sidebar.php'; ?>
 <div class="wrap">
   <div class="bar">
     <h1>RML - Nuevo</h1>

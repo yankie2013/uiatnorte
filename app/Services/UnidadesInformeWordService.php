@@ -71,11 +71,13 @@ final class UnidadesInformeWordService
                 }elseif($block['type']==='table')$this->tickets($block['columns'],$block['rows']);
                 elseif($block['type']==='text'){
                     $text=$block['text']!==''?$block['text']:'Pendiente de completar.';
-                    if($block['title']==='Documentos')foreach(preg_split('/\R\s*\R/',$text) as $line)$this->paragraph('bullet',$line,true);
+                    if($block['title']==='Documentos')foreach(UnidadesInformeService::dashLines($text) as $line)$this->dashParagraph('texto'.min(5,max(2,$level)),$line,true);
                     else $this->bodyText('texto'.min(5,max(2,$level)),$text);
                 }
             }
-            $this->body->appendChild($properties);$this->zip->addFromString('word/document.xml',$this->dom->saveXML());$this->lists->save($this->zip);$this->settings();
+            $this->body->appendChild($properties);
+            \App\Support\WordPackageCompatibility::clearParagraphIds($this->dom);
+            $this->zip->addFromString('word/document.xml',$this->dom->saveXML());$this->lists->save($this->zip);$this->settings();
         } finally {$this->zip->close();}
     }
     private function nativeLevel(array $block): int {
@@ -97,12 +99,63 @@ final class UnidadesInformeWordService
         $source=$this->patterns[$role];$p=$this->dom->createElementNS(self::W,'w:p');$props=$this->xp->query('w:pPr',$source)->item(0);if($props)$p->appendChild($props->cloneNode(true));
         if($nativeList)$this->lists->bindSequence($p,'unidades');
         $r=$this->dom->createElementNS(self::W,'w:r');$props=$this->xp->query('w:r/w:rPr',$source)->item(0);if($props)$r->appendChild($props->cloneNode(true));
+        if(in_array($text,['Descripción de lesiones:','Diagnóstico presuntivo de muerte'],true)){
+            $runProperties=$this->xp->query('w:rPr',$r)->item(0);
+            if(!$runProperties){$runProperties=$this->dom->createElementNS(self::W,'w:rPr');$r->insertBefore($runProperties,$r->firstChild);}
+            $bold=$this->xp->query('w:b',$runProperties)->item(0);
+            if(!$bold){
+                $bold=$this->dom->createElementNS(self::W,'w:b');$before=null;
+                foreach($runProperties->childNodes as $child)if($child instanceof DOMElement&&!in_array($child->localName,['rStyle','rFonts'],true)){$before=$child;break;}
+                $runProperties->insertBefore($bold,$before);
+            }
+            $bold->setAttributeNS(self::W,'w:val','true');
+            $underline=$this->xp->query('w:u',$runProperties)->item(0);
+            if(!$underline){
+                $underline=$this->dom->createElementNS(self::W,'w:u');
+                $before=$this->xp->query('w:effect|w:bdr|w:shd|w:fitText|w:vertAlign|w:rtl|w:cs|w:em|w:lang|w:eastAsianLayout|w:specVanish|w:oMath',$runProperties)->item(0);
+                $runProperties->insertBefore($underline,$before);
+            }
+            $underline->setAttributeNS(self::W,'w:val','single');
+        }
         $this->appendText($r,$text);$p->appendChild($r);$this->body->appendChild($p);
         if($space)foreach($this->spacers[$role]??[] as $blank)$this->body->appendChild($blank->cloneNode(true));
     }
     private function bodyText(string $role,string $text):void {
         $parts=preg_split('/\R\s*\R/',$text);
-        foreach($parts as $i=>$part)$this->paragraph($role,$part,false,$i===count($parts)-1);
+        foreach($parts as $i=>$part){
+            $lines=explode("\n",$part,2);
+            if(count($lines)===2&&in_array($lines[0],['Descripción de lesiones:','Diagnóstico presuntivo de muerte'],true)){
+                $this->paragraph($role,$lines[0],false,false);
+                if($lines[0]==='Descripción de lesiones:'){
+                    $injuries=preg_split('/\R/',$lines[1]);
+                    foreach($injuries as $j=>$injury){
+                        $this->dashParagraph($role,preg_replace('/^\s*[-•]\s*/u','',$injury),$i===count($parts)-1&&$j===count($injuries)-1);
+                    }
+                }else $this->paragraph($role,$lines[1],false,$i===count($parts)-1);
+
+            }else $this->paragraph($role,$part,false,$i===count($parts)-1);
+        }
+    }
+    private function dashParagraph(string $role,string $text,bool $space): void {
+        $this->paragraph($role,"-\t".$text,false,false);
+        $paragraph=$this->body->lastChild;
+        $properties=$this->xp->query('w:pPr',$paragraph)->item(0);
+        if(!$properties){$properties=$this->dom->createElementNS(self::W,'w:pPr');$paragraph->insertBefore($properties,$paragraph->firstChild);}
+        $indent=$this->xp->query('w:ind',$properties)->item(0);
+        if(!$indent){
+            $indent=$this->dom->createElementNS(self::W,'w:ind');
+            $before=$this->xp->query('w:contextualSpacing|w:mirrorIndents|w:suppressOverlap|w:jc|w:textDirection|w:textAlignment|w:outlineLvl|w:rPr',$properties)->item(0);
+            $properties->insertBefore($indent,$before);
+        }
+        $left=(int)$indent->getAttributeNS(self::W,'left')+240;
+        foreach(['firstLine','firstLineChars','hangingChars','leftChars','start','startChars'] as $attribute)$indent->removeAttributeNS(self::W,$attribute);
+        $indent->setAttributeNS(self::W,'w:left',(string)$left);
+        $indent->setAttributeNS(self::W,'w:hanging','240');
+        $tabs=$this->xp->query('w:tabs',$properties)->item(0);
+        if(!$tabs){$tabs=$this->dom->createElementNS(self::W,'w:tabs');$properties->insertBefore($tabs,$indent);}
+        while($tabs->firstChild)$tabs->removeChild($tabs->firstChild);
+        $tab=$this->dom->createElementNS(self::W,'w:tab');$tab->setAttributeNS(self::W,'w:val','left');$tab->setAttributeNS(self::W,'w:pos',(string)$left);$tabs->appendChild($tab);
+        if($space)foreach($this->spacers[$role]??[] as $blank)$this->body->appendChild($blank->cloneNode(true));
     }
     private function appendText(DOMElement $run,string $text): void {
         $text=preg_replace('/[\x00-\x08\x0B\x0C\x0E-\x1F]/u','',$text)??$text;
@@ -123,7 +176,18 @@ final class UnidadesInformeWordService
         $table=$this->patterns['tabla_peritaje']->cloneNode(true);$rows=iterator_to_array($this->xp->query('w:tr',$table));
         $labels=['Sistema eléctrico','Sistema de frenos','Sistema de dirección','Sistema de transmisión','Sistema de suspensión','Planta motriz','Otros','Daños constatados'];
         foreach($labels as $i=>$label){$cells=iterator_to_array($this->xp->query('w:tc',$rows[$i]));foreach(['-',$label,':',$i===7?'':(trim((string)($pairs[$label]??''))!==''?$pairs[$label]:'Sin registrar')] as $n=>$text)$this->cell($cells[$n],$text);}
-        $last=iterator_to_array($this->xp->query('w:tc',$rows[8]));foreach($last as $i=>$cell)$this->cell($cell,$i===count($last)-1?(trim((string)($pairs['Daños constatados']??''))!==''?$pairs['Daños constatados']:'Sin registrar'):($i===count($last)-2?'-':''));
+        $damagePattern=$rows[8];$table->removeChild($damagePattern);
+        $damages=UnidadesInformeService::dashLines((string)($pairs['Daños constatados']??''));
+        foreach($damages?:['Sin registrar'] as $damage){
+            $row=$damagePattern->cloneNode(true);
+            foreach(iterator_to_array($row->attributes) as $attribute)if(in_array($attribute->localName,['paraId','textId'],true))$row->removeAttributeNode($attribute);
+            // Separate rows retain the template's dash and aligned damage columns.
+            foreach(iterator_to_array($this->xp->query('w:trPr/w:trHeight',$row)) as $height)$height->parentNode->removeChild($height);
+            $cells=iterator_to_array($this->xp->query('w:tc',$row));
+            foreach($cells as $i=>$cell)$this->cell($cell,$i===count($cells)-1?$damage:($i===count($cells)-2?'-':''));
+            $table->appendChild($row);
+        }
+
         $this->body->appendChild($table);
     }
     private function tickets(array $columns,array $data): void {
@@ -137,12 +201,6 @@ final class UnidadesInformeWordService
         $this->body->appendChild($table);
     }
     private function settings():void {
-        $d=new DOMDocument();if(!$d->loadXML($this->zip->getFromName('word/settings.xml'),LIBXML_NONET))throw new RuntimeException('Configuración Word no válida.');
-        $x=new DOMXPath($d);$x->registerNamespace('w',self::W);$x->registerNamespace('m','http://schemas.openxmlformats.org/officeDocument/2006/math');
-        foreach(iterator_to_array($x->query('//w:mailMerge')) as $merge)$merge->parentNode->removeChild($merge);
-        $update=$x->query('//w:updateFields')->item(0);if(!$update){$update=$d->createElementNS(self::W,'w:updateFields');$before=$x->query('//w:compat|//w:docVars|//w:rsids|//m:mathPr')->item(0);$d->documentElement->insertBefore($update,$before);}$update->setAttributeNS(self::W,'w:val','true');
-        $compat=$x->query('//w:compat')->item(0);if(!$compat){$compat=$d->createElementNS(self::W,'w:compat');$d->documentElement->appendChild($compat);}
-        if(!$x->query('w:doNotExpandShiftReturn',$compat)->length)$compat->appendChild($d->createElementNS(self::W,'w:doNotExpandShiftReturn'));
-        $this->zip->addFromString('word/settings.xml',$d->saveXML());
+        \App\Support\WordPackageCompatibility::normalize($this->zip);
     }
 }

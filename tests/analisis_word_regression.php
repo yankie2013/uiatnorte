@@ -31,6 +31,18 @@ function readWord(string $file):array {
     assertAnalysisWord(!str_contains($text,'${'),'Quedaron marcadores visibles.');
     foreach(['B5S-187','4709-JC','BDL-756','Giancarlo','Vicente POLICARPO'] as $sample)assertAnalysisWord(!str_contains($text,$sample),'Se filtró texto de ejemplo.');
     for($i=0;$i<$z->numFiles;$i++){ $name=$z->getNameIndex($i);if(str_ends_with($name,'.xml')||str_ends_with($name,'.rels')){ $xml=new DOMDocument();assertAnalysisWord($xml->loadXML($z->getFromIndex($i),LIBXML_NONET),'Parte XML no válida: '.$name); }}
+    $settings=new DOMDocument();$settings->loadXML($z->getFromName('word/settings.xml'));
+    $settingsPath=new DOMXPath($settings);$settingsPath->registerNamespace('w','http://schemas.openxmlformats.org/wordprocessingml/2006/main');
+    assertAnalysisWord($settingsPath->evaluate('string(/w:settings/w:updateFields/@w:val)')==='false','No debe solicitar actualización de campos al abrir.');
+    assertAnalysisWord($settingsPath->query('/w:settings/w:updateFields/preceding-sibling::w:footnotePr|/w:settings/w:updateFields/preceding-sibling::w:endnotePr|/w:settings/w:updateFields/preceding-sibling::w:hdrShapeDefaults')->length===0,'Orden inválido de updateFields.');
+    assertAnalysisWord($settingsPath->query('//w:doNotExpandShiftReturn/preceding-sibling::w:compatSetting')->length===0,'Orden inválido de compatibilidad.');
+    foreach(['footnote','endnote'] as $note)if($z->locateName('word/'.$note.'s.xml')===false){
+        assertAnalysisWord($settingsPath->query('/w:settings/w:'.$note.'Pr/w:'.$note)->length===0,'Referencia a notas inexistentes.');
+        assertAnalysisWord($x->query('//w:'.$note.'Reference')->length===0,'Contenido de nota inexistente.');
+    }
+    foreach($x->query('//w:p[starts-with(w:pPr/w:pStyle/@w:val,"Ttulo")]') as $heading)assertAnalysisWord((int)$x->evaluate('string(w:pPr/w:spacing/@w:before)',$heading)>=240,'Debe separar los apartados numerados.');
+    $x->registerNamespace('w14','http://schemas.microsoft.com/office/word/2010/wordml');
+    assertAnalysisWord($x->query('//w:body//w:p/@w14:paraId')->length===0,'Los patrones no deben repetir identificadores de párrafo.');
     $z->close();return [$text,$d];
 }
 foreach($fixtures as $section=>$data){

@@ -2,6 +2,12 @@
 require __DIR__.'/auth.php';
 require_login();
 require __DIR__.'/db.php';
+if (\App\Support\CaseParticipantEmbed::active()) {
+    $modalCase=(int)($_GET['accidente_id']??$_POST['accidente_id']??0);
+    if($modalCase>0)\App\Support\Access::requireEdit($modalCase);
+    if($_SERVER['REQUEST_METHOD']==='POST')\App\Support\Access::checkCsrf();
+}
+
 
 use App\Repositories\DocumentoOccisoRepository;
 use App\Services\DocumentoOccisoService;
@@ -30,6 +36,7 @@ $err = '';
 if($_SERVER['REQUEST_METHOD']==='POST'){
   try {
     $service->actualizar($id, $_POST);
+    \App\Support\CaseParticipantEmbed::saved();
     $ok = true;
     $it = $service->detalle($id) ?? $it;
   } catch (Throwable $e) {
@@ -40,7 +47,7 @@ if($_SERVER['REQUEST_METHOD']==='POST'){
 
 $persona_lbl = trim(($it['nombres']??'').' '.($it['apellido_paterno']??'').' '.($it['apellido_materno']??''));
 if($persona_lbl==='') $persona_lbl = 'ID '.$it['persona_id'];
-$acc_lbl = trim(implode(' � ', array_filter([
+$acc_lbl = trim(implode(' · ', array_filter([
   $it['registro_sidpol']??'',
   (!empty($it['fecha_accidente']) ? date('Y-m-d',strtotime($it['fecha_accidente'])) : 's/f'),
   \App\Support\AccidentPlace::fromRecord($it, 'lugar_accidente')
@@ -119,9 +126,10 @@ input:focus,select:focus,textarea:focus{ border-color:var(--primary); box-shadow
 .occiso-tab-panel[hidden]{display:none;}
 .occiso-tab-panel .card{box-shadow:var(--shadow);}
 </style>
+<?php require __DIR__.'/partials/participant_document_form_assets.php'; ?>
 </head>
 <body>
-<?php require_once __DIR__ . '/sidebar.php'; ?>
+<?php if(!\App\Support\CaseParticipantEmbed::active())require_once __DIR__ . '/sidebar.php'; ?>
 
 <div class="wrap">
   <div class="topbar">
@@ -270,82 +278,6 @@ input:focus,select:focus,textarea:focus{ border-color:var(--primary); box-shadow
 
 <script>
 const OCCISO_SECTION_LOCK = <?= json_encode($section, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?>;
-
-/* ===== Subpestañas del formulario de occiso ===== */
-(function(){
-  const form = document.querySelector('form');
-  const cols = form ? form.querySelector('.cols') : null;
-  if (!form || !cols || cols.dataset.tabsReady === '1') return;
-
-  const sections = [
-    ['levantamiento', 'Levantamiento', 'levantamiento'],
-    ['protocolo', 'Protocolo de necropsia', 'protocolo'],
-    ['epicrisis', 'Epicrisis', 'epicrisis'],
-    ['pericial', 'Pericial', 'pericial'],
-  ];
-  const cards = Array.from(cols.querySelectorAll('.card'));
-  const byKey = new Map();
-  cards.forEach((card) => {
-    const title = (card.querySelector('.card-h')?.textContent || '').toLowerCase();
-    const found = sections.find(([,, token]) => title.includes(token));
-    if (found) byKey.set(found[0], card);
-  });
-  if (byKey.size < 2) return;
-
-  if (OCCISO_SECTION_LOCK && byKey.has(OCCISO_SECTION_LOCK)) {
-    const visibleCard = byKey.get(OCCISO_SECTION_LOCK);
-    const panels = document.createElement('div');
-    panels.className = 'occiso-tabpanels';
-    const hiddenKeeper = document.createElement('div');
-    hiddenKeeper.hidden = true;
-    hiddenKeeper.setAttribute('aria-hidden', 'true');
-    cards.forEach((card) => {
-      if (card === visibleCard) return;
-      hiddenKeeper.appendChild(card);
-    });
-    panels.appendChild(visibleCard);
-    panels.appendChild(hiddenKeeper);
-    cols.replaceWith(panels);
-    cols.dataset.tabsReady = '1';
-    return;
-  }
-
-  const tabbar = document.createElement('div');
-  tabbar.className = 'occiso-tabbar';
-  const panels = document.createElement('div');
-  panels.className = 'occiso-tabpanels';
-
-  sections.forEach(([key, label], index) => {
-    const card = byKey.get(key);
-    if (!card) return;
-
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.className = 'occiso-tab' + (index === 0 ? ' is-active' : '');
-    button.dataset.target = key;
-    button.textContent = label;
-    tabbar.appendChild(button);
-
-    const panel = document.createElement('div');
-    panel.className = 'occiso-tab-panel';
-    panel.dataset.panel = key;
-    if (index !== 0) panel.hidden = true;
-    panel.appendChild(card);
-    panels.appendChild(panel);
-  });
-
-  cols.replaceWith(tabbar, panels);
-  cols.dataset.tabsReady = '1';
-
-  tabbar.addEventListener('click', (event) => {
-    const button = event.target.closest('.occiso-tab');
-    if (!button) return;
-    tabbar.querySelectorAll('.occiso-tab').forEach((item) => item.classList.toggle('is-active', item === button));
-    panels.querySelectorAll('.occiso-tab-panel').forEach((panel) => {
-      panel.hidden = panel.dataset.panel !== button.dataset.target;
-    });
-  });
-})();
 
 /* ===== MultiInput v2 ( + en última fila, × en llenos ) — mismo componente de “nuevo” ===== */
 (function(){

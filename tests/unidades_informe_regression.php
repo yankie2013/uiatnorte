@@ -67,6 +67,41 @@ try{$service->save(50,'vehiculo',10,2,['inventado'=>'Dato']);throw new Exception
 try{$service->save(50,'persona',1,2,['record'=>str_repeat('x',20001)]);throw new Exception('Oversized text accepted');}catch(InvalidArgumentException $e){}
 checkUnits(U::imagePath('../.env')===null && U::imagePath('https://example.com/image.jpg')===null,'Only local upload photos can be shown.');
 // Numbered outline is shared by the report and the Word; drafts override one section only.
+// All report variants use the same manifestation narrative and scoped lawyer.
+$manifestContext=['responsable_documento'=>['unidad'=>'Unidad de Investigación de Accidentes de Tránsito Norte'],'fiscal_nombre'=>'Fiscal de prueba','fiscal_cargo'=>'Fiscal adjunto','fiscalia_nombre'=>'Fiscalía de prueba'];
+$manifestRow=['id'=>7,'persona_id'=>1,'fecha'=>'2023-09-02','horario_inicio'=>'16:30:00'];
+$manifestLawyer=['persona_id'=>1,'nombres'=>'Abogado','apellido_paterno'=>'Prueba','registro'=>'63307','celular'=>'950609655','email'=>'abogado@example.test','domicilio_procesal'=>'Dirección procesal de prueba'];
+foreach(['Conductor','Ocupante','Peatón'] as $role){
+    $subject=$person(1,1,100,$role,'Ileso');$subject['report_context']=$manifestContext;
+    $subject['docs']=['manifestacion'=>[$manifestRow],'abogados'=>[$manifestLawyer,['persona_id'=>999,'nombres'=>'NO CORRESPONDE']]];
+    $unit=['vehicles'=>[],'people'=>[$subject],'owners'=>[]];
+    $manifestBlocks=\App\Services\UnidadesInformeOutline::build($unit);
+    $manifest=array_values(array_filter($manifestBlocks,static fn($b)=>$b['title']==='Manifestación'))[0];
+    checkUnits(str_starts_with($manifest['text'],'Recibida el 02SET2023 a las 16:30 horas, en la oficina de la Unidad'),'Manifestation must follow the requested opening for every role.');
+    foreach(['Abogado Prueba','registro 63307','950609655','abogado@example.test','Dirección procesal de prueba','Fiscal de prueba','Fiscal adjunto de Fiscalía de prueba'] as $expected)checkUnits(str_contains($manifest['text'],$expected),'Missing manifestation detail: '.$expected);
+    foreach($manifestBlocks as $candidate)if($candidate['title']==='Abogado defensor')checkUnits(!str_contains($candidate['text'],'Abogado Prueba'),'Lawyer details included in the manifestation must not repeat in a separate block.');
+    checkUnits(!str_contains($manifest['text'],'NO CORRESPONDE'),'Manifestation must exclude another person’s lawyer.');
+}
+$owner=['id'=>1,'manifestaciones'=>[$manifestRow],'abogados'=>[$manifestLawyer],'report_context'=>$manifestContext];
+$ownerOutline=\App\Services\UnidadesInformeOutline::build(['vehicles'=>[],'people'=>[],'owners'=>[$owner]]);
+checkUnits(!in_array('Abogado del propietario o representante',array_column($ownerOutline,'title'),true),'Owner lawyer details must not repeat after the manifestation.');
+$withoutManifest=$owner;$withoutManifest['manifestaciones']=[];
+checkUnits(in_array('Abogado del propietario o representante',array_column(\App\Services\UnidadesInformeOutline::build(['vehicles'=>[],'people'=>[],'owners'=>[$withoutManifest]]),'title'),true),'Lawyer details must remain available when no manifestation is recorded.');
+checkUnits(str_contains(array_values(array_filter($ownerOutline,static fn($b)=>$b['title']==='Manifestación'))[0]['text'],'Abogado Prueba'),'Owner manifestations must use the shared format.');
+$relative=$person(3,3,100,'Conductor','Fallecido');$relative['families']=[['familiar_persona_id'=>1,'manifestaciones'=>[$manifestRow],'abogados'=>[$manifestLawyer],'report_context'=>$manifestContext]];
+$relativeOutline=\App\Services\UnidadesInformeOutline::build(['vehicles'=>[],'people'=>[$relative],'owners'=>[]]);
+checkUnits(array_values(array_filter($relativeOutline,static fn($b)=>$b['title']==='Manifestación del familiar'))[0]['source_edit']['persona_id']===1,'Family manifestation must open the relative’s record, not the deceased participant.');
+checkUnits(str_contains(array_values(array_filter($relativeOutline,static fn($b)=>$b['title']==='Manifestación del familiar'))[0]['text'],'Abogado Prueba'),'Family manifestations must use the shared format.');
+$deathOutline=\App\Services\UnidadesInformeOutline::build($combined);
+$acta=array_values(array_filter($deathOutline,static fn($block)=>$block['title']==='Acta de levantamiento de cadáver'))[0];
+checkUnits($acta['source_edit']['page']==='documento_occiso_editar.php'&&$acta['source_edit']['id']===5&&$acta['source_edit']['section']==='levantamiento','Report must open the same deceased document in its requested section.');
+
+$reception=array_values(array_filter($deathOutline,static fn($block)=>$block['title']==='Informe pericial de recepción de cadáver'))[0];
+checkUnits(str_starts_with($reception['text'],'N.° PERICIAL-PRUEBA, de fecha '),'Reception report must use the supplied narrative format and saved number.');
+checkUnits(str_contains($reception['text'],'expedido por la DITANFOR-Lima')&&str_contains($reception['text'],'correspondiente a Q.E.V.F. '.U::name($combined['people'][0])),'Reception report must identify the deceased participant.');
+checkUnits(str_starts_with($acta['text'],'Diligencia llevada a cabo el '),'Levantamiento must use the supplied narrative format.');
+checkUnits(str_contains($acta['text'],"Descripción de lesiones:\n- Lesión 1\n- Lesión 2"),'Levantamiento injuries must appear as individual bullets.');
+checkUnits(str_contains($acta['text'],"Diagnóstico presuntivo de muerte\n“Diagnóstico registrado”"),'Levantamiento must use the saved diagnosis, never a sample diagnosis.');
 $outline=\App\Services\UnidadesInformeOutline::build($car);
 $numbered=[];foreach($outline as $b)$numbered[$b['title']]=$b['number'];
 checkUnits($numbered['Características']==='1.'&&$numbered['Medidas']==='2.'&&$numbered['Documentos']==='5.','Vehicle report numbering is missing.');
@@ -103,10 +138,12 @@ try{$service->save(50,'propietario',2,6,[]);throw new Exception('Cross-case owne
 $case=50;$editable=true;$csrf='fixture';ob_start();require dirname(__DIR__).'/partials/unidades_informe_vista.php';$html=ob_get_clean();
 checkUnits(!str_contains($html,'<script>alert(1)</script>')&&str_contains($html,'&lt;script&gt;'),'Narrative must be HTML escaped.');
 checkUnits(!str_contains($html,'Testigo presencial'),'Witnesses must not appear in unit report.');
+checkUnits(str_contains($html,'uri-document-list')&&str_contains($html,'<li>Certificado SOAT N.º SOAT-PRUEBA'),'Documents must display as a dash list in the report view.');
 checkUnits(substr_count($html,'data-unit-panel=')===3,'Expected one panel per actual unit/person.');
 $dir=dirname(__DIR__).'/tmp/unidades-informe-qa';if(!is_dir($dir))mkdir($dir,0775,true);
 file_put_contents($dir.'/fixture.html','<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><base href="../../"><style>body{font-family:Arial,sans-serif;padding:18px;background:#f3f7fc;max-width:1100px;margin:auto}.btn-shell{display:inline-flex;border:1px solid #cbdcf0;border-radius:9px;padding:9px 13px;text-decoration:none;color:#315d91;background:#fff;font:inherit;font-size:12px;cursor:pointer}button:disabled{opacity:.5}</style><body>'.$html.'</body></html>');
-$editable=false;ob_start();require dirname(__DIR__).'/partials/unidades_informe_vista.php';$readonly=ob_get_clean();checkUnits(!str_contains($readonly,'data-edit-block='),'Read-only viewers must not see editors.');
+$editable=false;ob_start();require dirname(__DIR__).'/partials/unidades_informe_vista.php';$readonly=ob_get_clean();checkUnits(!str_contains($readonly,'data-participant-document'),'Read-only viewers must not see source editors.');
+checkUnits(!str_contains($readonly,'data-edit-block='),'Read-only viewers must not see editors.');
 foreach($report['units'] as $i=>$unit){
     $path=$dir.'/unidad-'.($i+1).'.docx';(new UnidadesInformeWordService())->generate($report,$unit,$path);
     $zip=new ZipArchive();checkUnits($zip->open($path)===true,'Invalid generated Word.');
@@ -118,16 +155,51 @@ foreach($report['units'] as $i=>$unit){
     $model=new ZipArchive();$model->open(dirname(__DIR__).'/plantillas/unidades/'.UnidadesInformeWordService::model($unit).'.docx');
     foreach(['word/styles.xml','word/theme/theme1.xml','word/header1.xml','word/footer1.xml'] as $part)checkUnits($zip->getFromName($part)===$model->getFromName($part),'Source formatting changed: '.$part);
     $doc=new DOMDocument();$doc->loadXML($zip->getFromName('word/document.xml'));$x=new DOMXPath($doc);$x->registerNamespace('w','http://schemas.openxmlformats.org/wordprocessingml/2006/main');
+    if($i===0){
+        $documentParagraph=$x->query('//w:p[w:r/w:t[contains(.,"Certificado SOAT N.º SOAT-PRUEBA")]]')->item(0);
+        checkUnits($documentParagraph!==null,'Vehicle document paragraph missing.');
+        checkUnits($x->query('w:r/w:t[text()="-"]',$documentParagraph)->length===1&&$x->query('w:r/w:tab',$documentParagraph)->length===1,'Vehicle documents must use aligned dashes.');
+        checkUnits($x->evaluate('string(w:pPr/w:ind/@w:hanging)',$documentParagraph)==='240','Document continuation lines need hanging indentation.');
+    }
+    if($i===0){
+        $damageA=$x->query('//w:tr[w:tc/w:p/w:r/w:t="Daño A"]')->item(0);
+        $damageB=$x->query('//w:tr[w:tc/w:p/w:r/w:t="Daño B"]')->item(0);
+        checkUnits($damageA!==null&&$damageB!==null&&!$damageA->isSameNode($damageB),'Each damage must use a separate table row.');
+        foreach([$damageA,$damageB] as $row)checkUnits($x->query('w:tc/w:p/w:r/w:t[text()="-"]',$row)->length===1,'Each damage must have its own aligned dash.');
+    }
+    if($i===1){
+        foreach(['Lesión 1','Lesión 2'] as $injury){
+            $paragraph=$x->query('//w:p[w:r/w:t="'.$injury.'"]')->item(0);
+            checkUnits($paragraph!==null,'Each injury must have its own paragraph.');
+            checkUnits($x->evaluate('string(w:pPr/w:ind/@w:hanging)',$paragraph)==='240'&&$x->query('w:r/w:tab',$paragraph)->length===1,'Injury continuation lines must align using hanging indentation and a tab.');
+        }
+        foreach(['Descripción de lesiones:','Diagnóstico presuntivo de muerte'] as $subtitle){
+            checkUnits($x->query('//w:r[w:t="'.$subtitle.'"]/w:rPr/w:b[@w:val="true"]')->length>0,'Acta subtitles must be bold.');
+        }
+    }
     $source=new DOMDocument();$source->loadXML($model->getFromName('word/document.xml'));$sx=new DOMXPath($source);$sx->registerNamespace('w','http://schemas.openxmlformats.org/wordprocessingml/2006/main');
     checkUnits($x->query('//w:sectPr')->item(0)->C14N()===$sx->query('//w:sectPr')->item(0)->C14N(),'Page margins/header references must match the model.');
     $headingIds=[];
     foreach($x->query('//w:body/w:p[w:pPr/w:numPr]') as $paragraph){
         $style=$x->evaluate('string(w:pPr/w:pStyle/@w:val)',$paragraph);
-        if(str_starts_with($style,'Ttulo')){$headingIds[]=$x->evaluate('string(w:pPr/w:numPr/w:numId/@w:val)',$paragraph);checkUnits(!preg_match('/^(?:[IVX]+|[A-Z]|[0-9]+)[.)]\s/u',$paragraph->textContent),'Heading must use Word numbering, not typed prefixes.');}
+        if(str_starts_with($style,'Ttulo')){checkUnits((int)$x->evaluate('string(w:pPr/w:spacing/@w:before)',$paragraph)>=240,'Numbered headings need a visible gap from the preceding section.');$headingIds[]=$x->evaluate('string(w:pPr/w:numPr/w:numId/@w:val)',$paragraph);checkUnits(!preg_match('/^(?:[IVX]+|[A-Z]|[0-9]+)[.)]\s/u',$paragraph->textContent),'Heading must use Word numbering, not typed prefixes.');}
     }
     checkUnits(count(array_unique($headingIds))===1,'All heading levels must share a real multilevel list.');
     $nums=new DOMDocument();$nums->loadXML($zip->getFromName('word/numbering.xml'));
     checkUnits($nums->documentElement->lastChild->localName==='numIdMacAtCleanup','Numbering cleanup marker must follow all list instances.');
+    $x->registerNamespace('w14','http://schemas.microsoft.com/office/word/2010/wordml');
+    checkUnits($x->query('//w:body//w:p/@w14:paraId')->length===0,'Repeated patterns must not carry source paragraph IDs.');
+    $settings=new DOMDocument();$settings->loadXML($zip->getFromName('word/settings.xml'));
+    $settingsPath=new DOMXPath($settings);$settingsPath->registerNamespace('w','http://schemas.openxmlformats.org/wordprocessingml/2006/main');
+    checkUnits($settingsPath->evaluate('string(/w:settings/w:updateFields/@w:val)')==='false','Unit downloads must not request automatic field updates on open.');
+    foreach(['footnote','endnote'] as $note){
+        if($zip->locateName('word/'.$note.'s.xml')===false){
+            checkUnits($settingsPath->query('/w:settings/w:'.$note.'Pr/w:'.$note)->length===0,'Settings must not refer to missing '.$note.' separators.');
+            checkUnits($x->query('//w:'.$note.'Reference')->length===0,'Document must not refer to missing '.$note.' content.');
+        }
+    }
+    checkUnits($settingsPath->query('/w:settings/w:updateFields/preceding-sibling::w:hdrShapeDefaults|/w:settings/w:updateFields/preceding-sibling::w:footnotePr|/w:settings/w:updateFields/preceding-sibling::w:endnotePr')->length===0,'updateFields must precede shape defaults and note properties.');
+    checkUnits($settingsPath->query('//w:doNotExpandShiftReturn/preceding-sibling::w:compatSetting')->length===0,'Compatibility flags must precede compatSetting.');
     $model->close();
     $zip->close();
 }

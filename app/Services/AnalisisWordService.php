@@ -147,19 +147,10 @@ final class AnalisisWordService
                 case 'infracciones': $this->infractions($data); break;
             }
             $this->body->appendChild($properties);
+            \App\Support\WordPackageCompatibility::clearParagraphIds($this->dom);
             $this->zip->addFromString('word/document.xml',$this->dom->saveXML());
             $this->lists->save($this->zip);
-            $settings=new DOMDocument();
-            if ($settings->loadXML($this->zip->getFromName('word/settings.xml'),LIBXML_NONET)) {
-                $xpath=new DOMXPath($settings); $xpath->registerNamespace('w',self::W);
-                $node=$xpath->query('//w:updateFields')->item(0);
-                if (!$node) {$node=$settings->createElementNS(self::W,'w:updateFields');$settings->documentElement->appendChild($node);}
-                $node->setAttributeNS(self::W,'w:val','true');
-                $compat=$xpath->query('//w:compat')->item(0);
-                if (!$compat) {$compat=$settings->createElementNS(self::W,'w:compat');$settings->documentElement->appendChild($compat);}
-                if (!$xpath->query('w:doNotExpandShiftReturn',$compat)->length) $compat->appendChild($settings->createElementNS(self::W,'w:doNotExpandShiftReturn'));
-                $this->zip->addFromString('word/settings.xml',$settings->saveXML());
-            }
+            \App\Support\WordPackageCompatibility::normalize($this->zip);
         } finally { $this->zip->close(); }
     }
 

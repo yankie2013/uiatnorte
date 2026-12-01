@@ -568,7 +568,11 @@ function save_template_doc_da(string $templatePath, string $tmpPath, array $mark
 {
     $template = new TemplateProcessor($templatePath);
     foreach ($markers as $key => $value) {
+        if ($key === 'acc_unidades_participantes') {
+            $template->setParticipantSummary((string) $value);
+        } else {
         $template->setValue($key, (string) $value);
+        }
     }
     $template->saveAs($tmpPath);
 }

@@ -27,13 +27,56 @@ final class UnidadesInformeOutline
             return self::join([$get('Nombres y apellidos'),$item('Edad','de ').($get('Edad')!==''?' años':''),$get('Fecha de nacimiento')!==''?'fecha de nacimiento '.self::date($get('Fecha de nacimiento')):'',$item('Natural de','natural de '),$item('Estado civil','estado civil '),$item('Ocupación','ocupación '),$item('Grado de instrucción','grado de instrucción '),$item('Documento','identificado con '),$item('Domicilio','domiciliado en '),$item('Celular','celular N.º '),$item('Correo electrónico','correo electrónico ')]);
         }
         if(str_starts_with($title,'Propietario del vehículo'))return self::join([$get('Nombre'),$item('Documento','identificado con '),$item('Domicilio','domiciliado en '),$item('Celular','celular N.º '),$item('Correo','correo electrónico '),$item('Representante legal','representado por '),$item('Documento del representante','documento del representante '),$item('Domicilio del representante','domicilio del representante '),$item('Celular del representante','celular '),$item('Correo del representante','correo ')]);
-        if($title==='Manifestación')return self::join([$get('Fecha')!==''?'Recibida el '.self::date($get('Fecha')):'',$get('Hora de inicio')!==''?'a las '.substr($get('Hora de inicio'),0,5).' horas':'',$get('Hora de término')!==''?'concluida a las '.substr($get('Hora de término'),0,5).' horas':'',$item('Modalidad','modalidad ')]);
+        if(in_array($title,['Manifestación','Manifestación del familiar'],true)) {
+            $context=$block['context']??[];
+            $pending=static fn($value)=>trim((string)$value)!==''?trim((string)$value):'Sin registrar';
+            $unit=trim((string)($context['responsable_documento']['unidad']??''));
+            $text='Recibida el '.$pending(self::date($get('Fecha'))).' a las '
+                .$pending($get('Hora de inicio')!==''?substr($get('Hora de inicio'),0,5):'')
+                .' horas, en la oficina de la '.$pending($unit);
+            $lawyers=[];
+            foreach($block['lawyers']??[] as $lawyer){
+                $lawyers[]=$pending(UnidadesInformeService::name($lawyer)).', con registro '.$pending($lawyer['registro']??'')
+                    .', teléfono celular N.° '.$pending($lawyer['celular']??'').', correo electrónico '
+                    .$pending($lawyer['email']??'').', domicilio procesal en '.$pending($lawyer['domicilio_procesal']??'');
+            }
+            $text.=', en presencia de su abogado defensor '.($lawyers?implode(' y ',$lawyers):'Sin registrar')
+                .' y con la participación del representante del Ministerio Público, '.$pending($context['fiscal_nombre']??'')
+                .', '.$pending($context['fiscal_cargo']??'').' de '.$pending($context['fiscalia_nombre']??'').'.';
+            return $text;
+        }
         if($title==='Documentos') {
             $lines=[];
             if($get('Tarjeta de propiedad N.º')!==''||$get('Partida registral')!=='')$lines[]=self::join([$item('Tarjeta de propiedad N.º','Tarjeta de propiedad N.º '),$item('Oficina registral','oficina registral '),$item('Partida registral','partida registral N.º '),$item('Título','título N.º ')]);
             if($get('SOAT N.º')!==''||$get('Aseguradora')!=='')$lines[]=self::join([$item('SOAT N.º','Certificado SOAT N.º '),$item('Aseguradora','de la empresa aseguradora '),$get('Vigente desde')!==''?'vigente desde '.self::date($get('Vigente desde')):'',$get('Vigente hasta')!==''?'hasta el '.self::date($get('Vigente hasta')):'']);
             if($get('CITV N.º')!==''||$get('Certificadora')!=='')$lines[]=self::join([$item('CITV N.º','Certificado de inspección técnica vehicular N.º '),$item('Certificadora','expedido por '),$get('CITV desde')!==''?'vigente desde '.self::date($get('CITV desde')):'',$get('CITV hasta')!==''?'hasta el '.self::date($get('CITV hasta')):'']);
             return implode("\n\n",$lines);
+        }
+        if($title==='Informe pericial de recepción de cadáver') {
+            $pending=static fn($value)=>trim((string)$value)!==''?trim((string)$value):'Sin registrar';
+            $text='N.° '.$pending($get('Número')).', de fecha '.$pending(self::date($get('Fecha')))
+                .', expedido por la DITANFOR-Lima, el cual se adjunta al presente, correspondiente a Q.E.V.F. '
+                .rtrim($pending($block['deceased_name']??''),'.').'.';
+            if($get('Observaciones')!=='')$text.="\n\nObservaciones: ".$get('Observaciones');
+            return $text;
+        }
+        if($title==='Acta de levantamiento de cadáver') {
+            $context=$block['context']??[];$responsible=$context['responsable_documento']??[];
+            $pending=static fn($value)=>trim((string)$value)!==''?trim((string)$value):'Sin registrar';
+            $officer=trim(($responsible['grado']??'').' '.($responsible['nombre']??''));
+            $narrative='Diligencia llevada a cabo el '.$pending(self::date($get('Fecha')))
+                .', a las '.$pending($get('Hora')!==''?substr($get('Hora'),0,5):'').' horas, en '.$pending($get('Lugar'))
+                .', por el personal policial de la '.$pending($responsible['unidad']??'').': '.$pending($officer)
+                .', el médico legista del Instituto de Medicina Legal '.$pending($get('Médico legista'))
+                .', con CMP N.° '.$pending($get('CMP')).' y el representante del Ministerio Público, '
+                .$pending($context['fiscal_nombre']??'').', fiscal provincial de '.$pending($context['fiscalia_nombre']??'').'.';
+            $injuries=preg_split('/\R/',$get('Descripción de lesiones'));
+            $injuries=array_values(array_filter(array_map(static fn($line)=>trim(preg_replace('/^\s*[-•]\s*/u','',$line)), $injuries)));
+            $text=$narrative."\n\nDescripción de lesiones:\n- ".($injuries?implode("\n- ",$injuries):'Sin registrar')
+                ."\n\nDiagnóstico presuntivo de muerte\n“".$pending($get('Diagnóstico presuntivo de muerte')).'”';
+            if($get('Posición del cuerpo')!=='')$text.="\n\nPosición del cuerpo: ".$get('Posición del cuerpo');
+            if($get('Observaciones')!=='')$text.="\n\nObservaciones: ".$get('Observaciones');
+            return $text;
         }
         if($title==='Licencia de conducir')return self::join([$item('Número','Licencia de conducir N.º '),$item('Clase','clase '),$item('Categoría','categoría '),$item('Expedido por','expedida por '),$get('Vigente desde')!==''?'vigente desde '.self::date($get('Vigente desde')):'',$get('Vigente hasta')!==''?'hasta el '.self::date($get('Vigente hasta')):'',$item('Restricciones','restricciones ')]);
         if($title==='Dosaje etílico')return self::join([$item('Certificado N.º','Certificado de dosaje etílico N.º '),$item('Registro','registro N.º '),$get('Fecha de extracción')!==''?'extracción el '.self::date($get('Fecha de extracción')):'',$item('Resultado cualitativo','resultado cualitativo '),$item('Resultado cuantitativo','resultado cuantitativo '),$item('Lectura','lectura '),$item('Observaciones','observaciones ')]);
@@ -61,6 +104,7 @@ final class UnidadesInformeOutline
             elseif($block['type']==='text'&&isset($override['texto']))$block['text']=$override['texto'];
         }
         $block['edited']=$override!==null;
+        $block['source_edit']=\App\Support\ParticipantDocumentLink::forBlock($block,$record);
         return $block;
     }
     private static function heading(string $title,string $number,int $level): array {return ['type'=>'heading','title'=>$title,'number'=>$number,'level'=>$level];}

@@ -1,7 +1,13 @@
-﻿<?php
+<?php
 require __DIR__.'/auth.php';
 require_login();
 require __DIR__.'/db.php';
+if (\App\Support\CaseParticipantEmbed::active()) {
+    $modalCase=(int)($_GET['accidente_id']??$_POST['accidente_id']??0);
+    if($modalCase>0)\App\Support\Access::requireEdit($modalCase);
+    if($_SERVER['REQUEST_METHOD']==='POST')\App\Support\Access::checkCsrf();
+}
+
 
 use App\Repositories\DocumentoManifestacionRepository;
 use App\Services\DocumentoManifestacionService;
@@ -44,6 +50,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $per_pref = (int) ($_POST['persona_id'] ?? $per_pref);
     try {
         $service->crear($_POST);
+        \App\Support\CaseParticipantEmbed::saved();
         $ok = 'Manifestacion guardada';
         if ($embed) {
             $downloadUrlJs = json_encode($downloadUrl, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP);
@@ -67,9 +74,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <title>Nueva Manifestacion</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" href="style_mushu.css">
+<?php require __DIR__.'/partials/participant_document_form_assets.php'; ?>
 </head>
 <body>
-<?php require_once __DIR__ . '/sidebar.php'; ?>
+<?php if(!\App\Support\CaseParticipantEmbed::active())require_once __DIR__ . '/sidebar.php'; ?>
 
 <div class="wrap">
   <div class="bar">

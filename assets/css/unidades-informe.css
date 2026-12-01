@@ -12,3 +12,11 @@
 .uri-table-wrap{overflow-x:auto}.uri-papeletas{border-collapse:collapse;width:100%;font:13px/1.4 Arial,sans-serif;margin:5px 0}.uri-papeletas th,.uri-papeletas td{border:1px solid #cbd3dc;padding:5px 8px;text-align:left;overflow-wrap:anywhere}.uri-papeletas th{font-weight:700;background:#f5f6f8;color:#111}.uri-draft-rows{display:grid;gap:14px}.uri-draft-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;padding:12px;background:#f6f9fd;border-radius:9px}.uri-draft-row>button{grid-column:1/-1;justify-self:end}.uri-add-row{justify-self:start}@media(max-width:650px){.uri-draft-row{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
 .uri-editor-note{font-size:12px;color:#6c7c90;margin:12px 22px 0;line-height:1.5}
+
+.uri-paper .uri-injury-list{list-style:none;padding:0;margin:0;font-size:14px;line-height:1.5}.uri-paper .uri-injury-list li{position:relative;padding-left:1.2em;text-align:justify;overflow-wrap:anywhere;white-space:pre-wrap}.uri-paper .uri-injury-list li::before{content:"-";position:absolute;left:0}
+
+.uri-paper .uri-report-section+.uri-report-section{margin-top:20px}
+
+.uri-paper .uri-document-list li+li{margin-top:8px}
+
+.uri-section-actions{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap}.uri-section-actions .uri-source-edit{font-size:12px;padding:5px 10px;white-space:nowrap;border-color:#adc9ea;color:#245b96;background:#f0f6ff}.uri-source-note{font:12px/1.5 system-ui;color:#6b7788;margin:0 0 8px}@media(max-width:650px){.uri-paper .uri-block-heading{flex-wrap:wrap}.uri-section-actions{justify-content:flex-start}}
