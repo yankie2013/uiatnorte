@@ -3,6 +3,7 @@
   const type = page.startsWith('doc_lc_') ? 'lc' : page.match(/^documento_(occiso|rml|dosaje|manifestacion)_/)?.[1];
   if (!type) return;
   document.body.classList.add('participant-document-form');
+  document.body.dataset.documentType=type;
   const embedded = new URLSearchParams(location.search).get('case_embed') === '1' || document.querySelector('meta[name=participant-embedded]')?.content === '1';
   if (embedded) document.body.classList.add('participant-document-embedded');
   const form = [...document.forms].find(form => form.method.toLowerCase() === 'post');
