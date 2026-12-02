@@ -58,7 +58,7 @@ final class UnidadesInformeOutline
             if($intro!=='')$parts[]=$intro;
             if($get('Lesiones')!=='')$parts[]="Descripción de lesiones:\n".$get('Lesiones');
             if($get('Diagnóstico')!=='')$parts[]="Diagnóstico presuntivo de muerte\n“".$get('Diagnóstico').'”';
-            foreach(['Dosaje','Toxicológico'] as $label)if($get($label)!=='')$parts[]=$label.': '.$get($label);
+            foreach(['Alcohol etílico en sangre','Alcohol etílico en humor vítreo','Alcohol etílico en orina','Dosaje sin muestra especificada','Toxicológico'] as $label)if($get($label)!=='')$parts[]=$label.': '.$get($label);
             return implode("\n\n",$parts);
         }
         if($title==='Informe pericial de recepción de cadáver') {

@@ -134,7 +134,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && p('do', '') === 'save') {
 
       <div class="c6">
         <label>Hora extraccion</label>
-        <input type="time" name="hora" value="<?= h(p('hora', $hora_value)) ?>">
+        <input type="text" data-time24 inputmode="numeric" placeholder="HH:MM" maxlength="8" pattern="([01][0-9]|2[0-3]):[0-5][0-9](:[0-5][0-9])?" title="Hora en formato de 24 horas, por ejemplo 09:30 o 21:30" name="hora" value="<?= h(p('hora', $hora_value)) ?>">
       </div>
 
       <div class="c6">

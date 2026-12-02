@@ -12,6 +12,45 @@
     const input = document.createElement('input'); input.type = 'hidden'; input.name = 'case_embed'; input.value = '1'; form.append(input);
   }
   if(embedded&&!form.elements.namedItem('_csrf')){const token=document.querySelector('meta[name=participant-csrf]')?.content;if(token){const input=document.createElement('input');input.type='hidden';input.name='_csrf';input.value=token;form.append(input);}}
+  // Native time widgets can show AM/PM according to the device locale.
+  // Text controls keep the visible 24-hour notation consistent on every device.
+  form.querySelectorAll('[data-time24]').forEach(input=>{
+    const normalize=value=>{
+      value=value.trim();
+      if(/^\d{3,4}$/.test(value)){value=value.padStart(4,'0');value=value.slice(0,2)+':'+value.slice(2);}
+      value=value.replace(/^(\d):/,'0$1:');
+      return value.replace(/:00$/,(match,offset)=>offset===5?'':match);
+    };
+    input.value=normalize(input.value);
+    const apply=()=>{const value=normalize(input.value);if(value!==input.value){input.value=value;input.dispatchEvent(new Event('input',{bubbles:true}));}};
+    input.addEventListener('blur',apply);
+    input.addEventListener('input',()=>{if(/^\d{4}$/.test(input.value))apply();});
+  });
+  const spanishNumber=n=>{
+    const small=['cero','un','dos','tres','cuatro','cinco','seis','siete','ocho','nueve','diez','once','doce','trece','catorce','quince','dieciséis','diecisiete','dieciocho','diecinueve','veinte','veintiún','veintidós','veintitrés','veinticuatro','veinticinco','veintiséis','veintisiete','veintiocho','veintinueve'];
+    if(n<30)return small[n];
+    if(n<100)return ['','','','treinta','cuarenta','cincuenta','sesenta','setenta','ochenta','noventa'][Math.floor(n/10)]+(n%10?' y '+spanishNumber(n%10):'');
+    if(n===100)return 'cien';return ['','ciento','doscientos','trescientos','cuatrocientos','quinientos','seiscientos','setecientos','ochocientos','novecientos'][Math.floor(n/100)]+(n%100?' '+spanishNumber(n%100):'');
+  };
+  form.querySelectorAll('.necropsy-specimen').forEach(section=>{
+    const quality=section.querySelector('[data-dosaje-quality]'),amount=section.querySelector('[data-dosaje-amount]');
+    const reading=section.querySelector('[data-dosaje-reading]'),conclusion=section.querySelector('[data-dosaje-conclusion]');
+    const update=()=>{
+      const positive=quality.value==='positivo';amount.required=positive;amount.disabled=!positive;section.querySelector('[data-dosaje-amount-label]').hidden=!positive;
+      reading.textContent='';conclusion.textContent='';amount.setCustomValidity('');
+      if(!positive){amount.value='';if(quality.value==='negativo')conclusion.textContent='Conclusiones: La muestra analizada no presenta alcohol etilico';return;}
+      const raw=amount.value.trim().replace(',','.');
+      if(!raw)return;
+      if(!/^[0-9]{1,3}(?:\.[0-9]{1,2})?$/.test(raw)||Number(raw)<=0){amount.setCustomValidity('Ingresa un resultado positivo con hasta dos decimales.');return;}
+      const value=Number(raw).toFixed(2),total=Math.round(Number(value)*100),grams=Math.floor(total/100),cents=total%100;
+      let words=(grams===1?'Un':spanishNumber(grams).replace(/^./,c=>c.toUpperCase()))+(grams===1?' gramo':' gramos');
+      if(cents)words+=' '+spanishNumber(cents)+(cents===1?' centigramo':' centigramos');
+      reading.textContent='Lectura: '+words+' de alcohol por litro de '+section.dataset.specimen;
+      conclusion.textContent='Conclusiones: La muestra analizada presenta '+value+' g 0/00 de Alcohol Etilico';
+    };
+    quality.addEventListener('change',update);amount.addEventListener('input',update);
+    amount.addEventListener('blur',()=>{const value=amount.value.trim().replace(',','.');if(/^[0-9]{1,3}(?:\.[0-9]{1,2})?$/.test(value)&&Number(value)>0)amount.value=Number(value).toFixed(2);update();});update();
+  });
   const configs = {
     lc: [['licencia','Licencia',['clase','categoria','numero','expedido_por']],['vigencia','Vigencia y restricciones',['vigente_desde','vigente_hasta','restricciones']]],
     rml: [['documento','Documento',['numero','fecha']],['evaluacion','Evaluación médica',['incapacidad_medico','atencion_facultativo','observaciones','lesiones','nosocomio','oficio_solicitud']]],

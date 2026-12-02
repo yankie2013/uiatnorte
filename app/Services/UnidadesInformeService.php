@@ -194,7 +194,7 @@ final class UnidadesInformeService
                 $sections[array_key_last($sections)]['context']=$p['report_context']??[];
                 $sections[]=self::pairs('Informe pericial de recepción de cadáver',$o,['Número'=>'numero_pericial','Fecha'=>'fecha_pericial','Observaciones'=>'observaciones_pericial']);
                 $sections[array_key_last($sections)]['deceased_name']=self::name($p);
-                $sections[]=self::pairs('Protocolo de necropsia',$o,['Número'=>'numero_protocolo','Fecha'=>'fecha_protocolo','Lesiones'=>'lesiones_protocolo','Diagnóstico'=>'presuntivo_protocolo','Dosaje'=>'dosaje_protocolo','Toxicológico'=>'toxicologico_protocolo']);
+                $sections[]=self::pairs('Protocolo de necropsia',$o,['Número'=>'numero_protocolo','Fecha'=>'fecha_protocolo','Lesiones'=>'lesiones_protocolo','Diagnóstico'=>'presuntivo_protocolo','Alcohol etílico en sangre'=>static fn($r)=>\App\Support\DosajeNecropsia::fields((string)($r['dosaje_protocolo']??''))['dosaje_sangre_protocolo'],'Alcohol etílico en humor vítreo'=>static fn($r)=>\App\Support\DosajeNecropsia::fields((string)($r['dosaje_protocolo']??''))['dosaje_humor_vitreo_protocolo'],'Alcohol etílico en orina'=>static fn($r)=>\App\Support\DosajeNecropsia::fields((string)($r['dosaje_protocolo']??''))['dosaje_orina_protocolo'],'Dosaje sin muestra especificada'=>static fn($r)=>\App\Support\DosajeNecropsia::fields((string)($r['dosaje_protocolo']??''))['dosaje_sin_muestra_protocolo'],'Toxicológico'=>'toxicologico_protocolo']);
                 $sections[]=self::pairs('Epicrisis',$o,['Nosocomio'=>'nosocomio_epicrisis','Historia clínica'=>'numero_historia_epicrisis','Tratamiento'=>'tratamiento_epicrisis','Hora de alta'=>'hora_alta_epicrisis']);
             }
         }

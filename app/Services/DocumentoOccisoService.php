@@ -41,7 +41,8 @@ final class DocumentoOccisoService
 
     public function detalle(int $id): ?array
     {
-        return $this->repository->find($id);
+        $row=$this->repository->find($id);
+        return $row===null?null:$row+\App\Support\DosajeNecropsia::fields((string)($row['dosaje_protocolo']??''));
     }
 
     public function listado(int $personaId, int $accidenteId): array
@@ -87,6 +88,8 @@ final class DocumentoOccisoService
 
     public function mergeOld(array $base, array $input): array
     {
+        foreach(array_keys(\App\Support\DosajeNecropsia::LABELS) as $field)foreach(['_cualitativo','_cuantitativo','_anterior'] as $suffix)if(array_key_exists($field.$suffix,$input))$base[$field.$suffix]=trim((string)$input[$field.$suffix]);
+        foreach(array_merge(array_keys(\App\Support\DosajeNecropsia::LABELS),['dosaje_sin_muestra_protocolo']) as $field)if(array_key_exists($field,$input))$base[$field]=trim((string)$input[$field]);
         foreach (self::FIELDS as $field) {
             if (array_key_exists($field, $input)) {
                 $base[$field] = trim((string) $input[$field]);
@@ -103,6 +106,7 @@ final class DocumentoOccisoService
 
     private function payload(array $input): array
     {
+        $input['dosaje_protocolo']=\App\Support\DosajeNecropsia::fromInput($input);
         $payload = [];
         foreach (self::FIELDS as $field) {
             $value = trim((string) ($input[$field] ?? ''));

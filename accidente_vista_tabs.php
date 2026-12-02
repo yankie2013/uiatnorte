@@ -1077,7 +1077,7 @@ function human_label(string $key): string
         'hora_protocolo' => 'Hora de protocolo',
         'lesiones_protocolo' => 'Lesiones del protocolo',
         'presuntivo_protocolo' => 'Presuntivo del protocolo',
-        'dosaje_protocolo' => 'Dosaje',
+        'dosaje_protocolo' => 'Dosaje de alcohol etílico',
         'toxicologico_protocolo' => 'Toxicológico',
         'nosocomio_epicrisis' => 'Nosocomio',
         'numero_historia_epicrisis' => 'Nro. historia clínica',
@@ -1147,6 +1147,7 @@ function field_html(string $key, mixed $value): string
         return '—';
     }
 
+    if($key==='dosaje_protocolo')return render_hyphen_list_html((string)$value);
     if($key==='lesiones_protocolo')return \App\Support\LesionText::html((string)$value);
     if (in_array($key, ['danos_peritaje', 'lesiones_levantamiento', 'lesiones_protocolo'], true)) {
         return render_hyphen_list_html((string) $value);

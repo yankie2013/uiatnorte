@@ -31,6 +31,15 @@ $submitted=array_intersect_key($loaded,array_flip($fields));$submitted['lesiones
 $service->actualizar($id,$submitted);$updated=$service->detalle($id);
 assertDocument((int)$connection->query('SELECT COUNT(*) FROM documento_occiso')->fetchColumn()===1,'Editing must update the original document, not create another copy.');
 foreach(['numero_pericial'=>'PERICIAL-ORIGINAL','numero_protocolo'=>'PROTOCOLO-ORIGINAL','tratamiento_epicrisis'=>'Tratamiento conservado'] as $field=>$value)assertDocument($updated[$field]===$value,'Editing one tab must preserve '.$field);
+$specimens=$submitted+['dosaje_sangre_protocolo'=>'0.50 g/L','dosaje_humor_vitreo_protocolo'=>'0.35 g/L','dosaje_orina_protocolo'=>'0.70 g/L','dosaje_sin_muestra_protocolo'=>'Resultado anterior sin muestra'];
+$service->actualizar($id,$specimens);$updated=$service->detalle($id);
+foreach(\App\Support\DosajeNecropsia::LABELS as $field=>$label)assertDocument($updated[$field]===$specimens[$field],'Specimen result must round-trip independently: '.$label);
+assertDocument($updated['dosaje_sin_muestra_protocolo']==='Resultado anterior sin muestra','Legacy dosage must not be silently assigned to a specimen.');
+assertDocument(\App\Support\DosajeNecropsia::fields('0.00 g/L')['dosaje_sangre_protocolo']==='','Unspecified old results must not be inferred as blood.');
+assertDocument(\App\Support\DosajeNecropsia::fromInput(['dosaje_protocolo'=>'Resultado antiguo'])==='Resultado antiguo','Older callers must preserve the existing text format.');
+$structured=$submitted+['dosaje_sangre_protocolo_cualitativo'=>'positivo','dosaje_sangre_protocolo_cuantitativo'=>'1.90','dosaje_humor_vitreo_protocolo_cualitativo'=>'negativo','dosaje_orina_protocolo_cualitativo'=>'positivo','dosaje_orina_protocolo_cuantitativo'=>'2.10'];
+$service->actualizar($id,$structured);$updated=$service->detalle($id);
+assertDocument($updated['dosaje_sangre_protocolo_cuantitativo']==='1.90'&&$updated['dosaje_humor_vitreo_protocolo_cualitativo']==='negativo','Structured qualitative and quantitative results must persist.');
 $report=UnidadesInformeService::assemble(['id'=>50],[],[['id'=>71,'persona_id'=>71,'involucrado_id'=>12,'nombres'=>'Persona','apellido_paterno'=>'Prueba','rol_nombre'=>'Peatón','lesion'=>'Fallecido']],['occiso'=>[$updated]],[],[],[],['version'=>0,'data'=>[]]);
 $unit=$report['units'][0];$outline=UnidadesInformeOutline::build($unit);
 $acta=array_values(array_filter($outline,static fn($block)=>$block['title']==='Acta de levantamiento de cadáver'))[0];
@@ -47,6 +56,7 @@ try{
     $dom=new DOMDocument();$dom->loadXML($xml);$xp=new DOMXPath($dom);$xp->registerNamespace('w','http://schemas.openxmlformats.org/wordprocessingml/2006/main');
     assertDocument($xp->query('//w:r[w:t="EXAMEN EXTERNO"]/w:rPr/w:b[@w:val="true"]')->length>0,'Word must format necropsy section headings in bold.');
     assertDocument($xp->query('//w:p[w:r/w:t="HERIDA CONTUSA EN CUELLO"]/w:pPr/w:ind[@w:hanging="240"]')->length>0,'Each necropsy injury must retain its aligned dash in Word.');
+    foreach(['Alcohol etílico en sangre: Positivo','Alcohol etílico en humor vítreo: Negativo','Alcohol etílico en orina: Positivo','Un gramo noventa centigramos de alcohol por litro de sangre','La muestra analizada presenta 1.90 g 0/00 de Alcohol Etilico','La muestra analizada no presenta alcohol etilico'] as $result)assertDocument(str_contains($xml,$result),'Word must distinguish each specimen: '.$result);
     assertDocument(str_contains($xml,'Lesión corregida')&&str_contains($xml,'Diagnóstico corregido')&&str_contains($xml,'PERICIAL-ORIGINAL'),'Word download must reuse the edited record and preserve other sections.');
 }finally{unlink($file);}
 echo "PASS: source update, no duplicate record, preserved hidden tabs, refreshed report and Word download use the same saved data.\n";

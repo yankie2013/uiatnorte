@@ -87,8 +87,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
       <div class="col-6"><label>Accidente</label><input type="text" value="<?= h($acc_label) ?>" readonly></div>
       <div class="col-6"><label>Persona</label><input type="text" value="<?= h($per_label) ?>" readonly></div>
       <div class="col-4"><label>Fecha</label><input type="date" name="fecha" required value="<?= h($row['fecha'] ?? '') ?>"></div>
-      <div class="col-4"><label>Hora inicio</label><input type="time" name="horario_inicio" required value="<?= h($row['horario_inicio'] ?? '') ?>"></div>
-      <div class="col-4"><label>Hora termino</label><input type="time" name="hora_termino" required value="<?= h($row['hora_termino'] ?? '') ?>"></div>
+      <div class="col-4"><label>Hora inicio</label><input type="text" data-time24 inputmode="numeric" placeholder="HH:MM" maxlength="8" pattern="([01][0-9]|2[0-3]):[0-5][0-9](:[0-5][0-9])?" title="Hora en formato de 24 horas, por ejemplo 09:30 o 21:30" name="horario_inicio" required value="<?= h($row['horario_inicio'] ?? '') ?>"></div>
+      <div class="col-4"><label>Hora termino</label><input type="text" data-time24 inputmode="numeric" placeholder="HH:MM" maxlength="8" pattern="([01][0-9]|2[0-3]):[0-5][0-9](:[0-5][0-9])?" title="Hora en formato de 24 horas, por ejemplo 09:30 o 21:30" name="hora_termino" required value="<?= h($row['hora_termino'] ?? '') ?>"></div>
       <div class="col-6"><label>Modalidad</label><select name="modalidad" required><option value="">Selecciona</option><?php foreach($modalidades as $opt): ?><option value="<?= h($opt) ?>" <?= (($row['modalidad'] ?? '') === $opt) ? 'selected' : '' ?>><?= h($opt) ?></option><?php endforeach; ?></select></div>
     </div>
     <div class="actions"><a class="btn" href="<?= $returnTo ? h($returnTo) : 'javascript:history.back()' ?>">Cancelar</a><button class="btn primary" type="submit">Guardar cambios</button></div>
