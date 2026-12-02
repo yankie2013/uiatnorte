@@ -1,17 +1,19 @@
 (() => {
   const page = location.pathname.split('/').pop();
-  const type = page.startsWith('doc_lc_') ? 'lc' : page.match(/^documento_(occiso|rml|dosaje|manifestacion)_/)?.[1];
+  const type = page==='vehiculo_editar.php' ? 'vehiculo' : page.startsWith('doc_lc_') ? 'lc' : page.match(/^documento_(occiso|rml|dosaje|manifestacion|vehiculo)_/)?.[1];
   if (!type) return;
+  const vehicleDocument=page.startsWith('documento_vehiculo_');
   document.body.classList.add('participant-document-form');
   document.body.dataset.documentType=type;
   const embedded = new URLSearchParams(location.search).get('case_embed') === '1' || document.querySelector('meta[name=participant-embedded]')?.content === '1';
   if (embedded) document.body.classList.add('participant-document-embedded');
-  const form = [...document.forms].find(form => form.method.toLowerCase() === 'post');
+  const form = document.querySelector('#frmEdit,#formDocVeh') || [...document.forms].find(form => form.method.toLowerCase() === 'post');
   if (!form) return;
   if (embedded && !form.elements.namedItem('case_embed')) {
     const input = document.createElement('input'); input.type = 'hidden'; input.name = 'case_embed'; input.value = '1'; form.append(input);
   }
   if(embedded&&!form.elements.namedItem('_csrf')){const token=document.querySelector('meta[name=participant-csrf]')?.content;if(token){const input=document.createElement('input');input.type='hidden';input.name='_csrf';input.value=token;form.append(input);}}
+  if(embedded&&!form.elements.namedItem('accidente_id')){const value=new URLSearchParams(location.search).get('accidente_id');if(value){const input=document.createElement('input');input.type='hidden';input.name='accidente_id';input.value=value;form.append(input);}}
   // Native time widgets can show AM/PM according to the device locale.
   // Text controls keep the visible 24-hour notation consistent on every device.
   form.querySelectorAll('[data-time24]').forEach(input=>{
@@ -52,13 +54,23 @@
     amount.addEventListener('blur',()=>{const value=amount.value.trim().replace(',','.');if(/^[0-9]{1,3}(?:\.[0-9]{1,2})?$/.test(value)&&Number(value)>0)amount.value=Number(value).toFixed(2);update();});update();
   });
   const configs = {
+    vehiculo: [['caracteristicas','Características',['placa','serie_vin','nro_motor','anio','categoria_id','tipo_id','carroceria_id','marca_id','modelo_id','color','notas']],['medidas','Medidas',['largo_mm','ancho_mm','alto_mm']]],
     lc: [['licencia','Licencia',['clase','categoria','numero','expedido_por']],['vigencia','Vigencia y restricciones',['vigente_desde','vigente_hasta','restricciones']]],
     rml: [['documento','Documento',['numero','fecha']],['evaluacion','Evaluación médica',['incapacidad_medico','atencion_facultativo','observaciones','lesiones','nosocomio','oficio_solicitud']]],
     dosaje: [['certificado','Certificado y extracción',['numero','numero_registro','fecha','hora','fecha_extraccion']],['resultado','Resultado',['resultado_cualitativo','resultado_cuantitativo','leer_cuantitativo','leer_cuantitativo_view','observaciones']]],
     manifestacion: [['diligencia','Fecha y horario',['fecha','horario_inicio','hora_termino']],['modalidad','Modalidad',['modalidad']]]
   };
   const groups = [];
-  if (type === 'occiso') {
+  if (vehicleDocument) {
+    const scope=document.querySelector('meta[name=participant-document-scope]')?.content;
+    for(const card of form.querySelectorAll('[data-doc-section]')) {
+      if(scope&&scope!==card.dataset.docSection){card.hidden=true;continue;}
+      card.style.display='block';
+      groups.push({key:card.dataset.docSection,label:card.querySelector('.card-h')?.textContent.trim()||card.dataset.docSection,content:card});
+    }
+    form.querySelector('.cards-2col')?.classList.remove('single-card-mode');
+    const actions=form.querySelector('.form-actions');if(actions)actions.classList.add('actions');
+  } else if (type === 'occiso') {
     const cols = form.querySelector('.cols');
     const definitions = [['levantamiento','Levantamiento'],['protocolo','Protocolo de necropsia'],['epicrisis','Epicrisis'],['pericial','Informe pericial']];
     for (const [key,label] of definitions) {
@@ -90,6 +102,7 @@
       if (form === grid) form.classList.add('participant-grid-form');
     }
   }
+  if(type==='vehiculo'&&!vehicleDocument){const actions=form.querySelector('.col-12.row');if(actions)actions.classList.add('actions');}
   const nav = document.createElement('div'); nav.className = 'participant-form-tabs'; nav.setAttribute('role','tablist'); nav.setAttribute('aria-label','Secciones del documento');
   const panels = document.createElement('div'); panels.className = 'participant-form-panels';
   const summary = document.createElement('p'); summary.className = 'participant-form-summary'; summary.setAttribute('aria-live','polite');
@@ -123,7 +136,7 @@
     actions.prepend(previous,next);
     previous.addEventListener('click',()=>activate(Math.max(0,active-1)));
     next.addEventListener('click',()=>{const invalid=[...groups[active].panel.querySelectorAll('input,select,textarea')].find(input=>!input.checkValidity());if(invalid){invalid.reportValidity();return;}activate(Math.min(groups.length-1,active+1));groups[active].button.focus();});
-    const requested=new URLSearchParams(location.search).get('section');
+    const requested=new URLSearchParams(location.search).get('section')||form.elements.namedItem('section')?.value;
     activate(Math.max(0,groups.findIndex(group=>group.key===requested)));
     let firstInvalid=null;
     form.addEventListener('invalid',event=>{if(firstInvalid)return;firstInvalid=event.target;queueMicrotask(()=>{firstInvalid=null;});const index=groups.findIndex(group=>group.panel.contains(event.target));if(index!==-1)activate(index);},true);
@@ -132,15 +145,24 @@
   form.querySelectorAll('label').forEach((label,index)=>{if(label.htmlFor||label.querySelector('input,textarea,select'))return;const field=label.parentElement.querySelector('input:not([type="hidden"]),select,textarea');if(field){field.id ||= `participant-field-${index}`;label.htmlFor=field.id;}});
   const update = () => groups.forEach(group=>{const fields=[...group.panel.querySelectorAll('input:not([type="hidden"]):not([readonly]),select,textarea:not([hidden])')].filter(field=>!field.disabled);const filled=fields.filter(field=>field.value.trim()!=='').length;group.counter.textContent=`${filled} de ${fields.length} campos`;});
   update();
-  const fingerprint=()=>JSON.stringify([...new FormData(form)].filter(([key])=>!['_csrf','case_embed'].includes(key)));
+  const fingerprint=()=>JSON.stringify([...new FormData(form)].filter(([key])=>!['_csrf','case_embed'].includes(key)).map(([key,value])=>[key,value instanceof File?[value.name,value.size,value.lastModified]:value]));
   let initial=fingerprint();
   const notify=message=>{if(embedded&&parent!==window)parent.postMessage(message,location.origin);};
   form.addEventListener('input',()=>{update();notify({type:'participant.dirty',dirty:fingerprint()!==initial});});
   form.addEventListener('change',()=>{update();notify({type:'participant.dirty',dirty:fingerprint()!==initial});});
-  form.addEventListener('submit',()=>{notify({type:'participant.saving'});});
+  const originalFields=new Map([...form.querySelectorAll('[name]')].map(field=>[field.name,field.value]));
+  form.addEventListener('submit',()=>{
+    if(vehicleDocument){
+      // Presence of this marker also covers a submit with no modified fields.
+      form.querySelectorAll('[data-changed-field]').forEach(node=>node.remove());
+      const names=JSON.parse(document.querySelector('meta[name=participant-retry-changes]')?.content||'[]');names.push('');for(const field of form.querySelectorAll('[name]'))if(originalFields.get(field.name)!==field.value)names.push(field.name);
+      for(const name of names){const input=document.createElement('input');input.type='hidden';input.name='changed_fields[]';input.value=name;input.dataset.changedField='';form.append(input);}
+    }
+    notify({type:'participant.saving'});
+  });
   if (embedded) {
     document.addEventListener('click',event=>{const link=event.target.closest('a');if(link&&/^(cancelar|cerrar|volver)/i.test(link.textContent.trim())){event.preventDefault();notify({type:'participant.cancel'});}});
-    document.querySelectorAll('button').forEach(button=>{if(button.type!=='submit'&&/^cerrar$/i.test(button.textContent.trim())){button.removeAttribute('onclick');button.addEventListener('click',()=>notify({type:'participant.cancel'}));}});
+    document.querySelectorAll('button').forEach(button=>{if(button.type!=='submit'&&/^(cerrar|cancelar)$/i.test(button.textContent.trim())){button.removeAttribute('onclick');button.addEventListener('click',()=>notify({type:'participant.cancel'}));}});
     notify({type:'participant.ready'});
   }
 })();

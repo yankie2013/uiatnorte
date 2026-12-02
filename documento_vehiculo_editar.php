@@ -39,11 +39,14 @@ if (!$dv) {
     exit('Documento no encontrado');
 }
 
+\App\Support\VehicleEditorContext::check($pdo,'id',(int)$dv['invol_id']);
+
 $guardado = false;
 $error_msg = null;
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     try {
         $service->actualizar($id, $_POST, $_FILES);
+        \App\Support\CaseParticipantEmbed::saved();
         $guardado = true;
         $dv = $service->contextoEditar($id) ?? $dv;
     } catch (Throwable $e) {
@@ -104,9 +107,10 @@ input[type="text"],input[type="date"],textarea{ width:100%; padding:10px 12px; b
 .alert.success{ background:var(--success-bg); color:var(--success-fg); padding:12px 14px; border-radius:12px; margin-bottom:12px }
 .alert.error{ background:var(--error-bg); color:var(--error-fg); padding:12px 14px; border-radius:12px; margin-bottom:12px }
 </style>
+<?php require __DIR__.'/partials/participant_document_form_assets.php'; ?>
 </head>
 <body class="p">
-<?php require_once __DIR__ . '/sidebar.php'; ?>
+<?php if (!\App\Support\CaseParticipantEmbed::active()) require_once __DIR__ . '/sidebar.php'; ?>
 
 
 <?php if ($guardado): ?>

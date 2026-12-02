@@ -29,13 +29,14 @@ $editBlocks=[];
           <?php if($editable&&$block['type']!=='image'): ?>
             <div class="uri-section-actions">
             <?php if(!empty($block['source_edit'])): ?>
-              <?php $sourceEdit=$block['source_edit'];$sourceUrl=$sourceEdit['page'].'?'.http_build_query(array_filter(['id'=>$sourceEdit['id']?:null,'persona_id'=>$sourceEdit['persona_id']?:null,'accidente_id'=>$case,'section'=>$sourceEdit['section']?:null],static fn($v)=>$v!==null)); ?>
+              <?php $sourceEdit=$block['source_edit'];$sourceUrl=$sourceEdit['page'].'?'.http_build_query(array_filter(['id'=>$sourceEdit['id']?:null,'persona_id'=>$sourceEdit['persona_id']?:null,'invol_id'=>$sourceEdit['invol_id']??null,'accidente_id'=>$case,'section'=>$sourceEdit['section']?:null],static fn($v)=>$v!==null)); ?>
               <a class="uri-source-edit btn-shell" href="<?= $esc($sourceUrl) ?>" data-participant-document data-document-title="<?= $esc(($sourceEdit['id']?'Editar · ':'Nuevo · ').$block['title']) ?>"><?= $sourceEdit['id']?'Editar datos':'Completar datos' ?></a>
             <?php endif; ?>
-            <button type="button" class="uri-edit-section" data-edit-block="<?= $esc($blockId) ?>"><?= !empty($block['source_edit'])?'Ajustar texto':($empty?'Completar':'Editar') ?></button>
+            <?php if(empty($block['source_edit']['synchronized'])): ?><button type="button" class="uri-edit-section" data-edit-block="<?= $esc($blockId) ?>"><?= !empty($block['source_edit'])?'Ajustar texto':($empty?'Completar':'Editar') ?></button><?php endif; ?>
             </div>
           <?php endif; ?></div>
           <?php if($editable&&!empty($block['source_edit'])&&!empty($block['edited'])): ?><p class="uri-source-note">Este apartado tiene cambios propios del informe. En «Ajustar texto» puedes volver a usar los datos del expediente.</p><?php endif; ?>
+          <?php if($editable&&!empty($block['legacy_draft'])): ?><details class="uri-source-note"><summary>Texto anterior del informe (referencia)</summary><p>Ahora este apartado utiliza los datos del vehículo y sus documentos. Puedes incorporar cualquier detalle anterior desde «Editar datos».</p><pre style="white-space:pre-wrap"><?= $esc(implode("\n",array_map(static fn($value)=>is_array($value)?implode("\n",array_map(static fn($label,$text)=>$label.': '.$text,array_keys($value),array_values($value))):(string)$value,$block['legacy_draft']))) ?></pre></details><?php endif; ?>
           <div class="uri-block-content">
           <?php if($block['type']==='pairs'): ?><dl class="uri-report-pairs"><?php foreach($block['pairs'] as $label=>$value): ?><div><dt><?= $esc($label) ?></dt><dd><?php if($block['title']==='Peritaje técnico y constatación de daños'&&$label==='Daños constatados'&&trim((string)$value)!==''): ?><ul class="uri-injury-list"><?php foreach(UIR::dashLines((string)$value) as $damage): ?><li><?= $esc($damage) ?></li><?php endforeach; ?></ul><?php else: ?><?= trim((string)$value)!==''?$esc($value):'<span class="uri-missing">Sin registrar</span>' ?><?php endif; ?></dd></div><?php endforeach; ?></dl>
           <?php elseif($block['type']==='table'): ?>

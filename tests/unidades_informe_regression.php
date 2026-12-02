@@ -124,7 +124,7 @@ $characteristics=array_values(array_filter($outline,static fn($b)=>$b['title']==
 $colorDraft=$car;$colorDraft['vehicles'][0]['narrative']['apartados'][$characteristics['key']]=['campos'=>['Color'=>'Azul']];
 $colorBlocks=\App\Services\UnidadesInformeOutline::build($colorDraft);
 $colorBlock=array_values(array_filter($colorBlocks,static fn($b)=>$b['title']==='Características'))[0];
-checkUnits($colorBlock['pairs']['Color']==='Azul'&&$colorBlock['generated']['Color']==='Gris','Structured edit must override a field and retain its source value.');
+checkUnits($colorBlock['pairs']['Color']==='Gris'&&$colorBlock['legacy_draft']['campos']['Color']==='Azul','Vehicle source data must take precedence while preserving previous report drafts.');
 $ticket=array_values(array_filter($outline,static fn($b)=>$b['title']==='Detalles de papeletas impuestas'))[0];
 checkUnits($ticket['type']==='table'&&$ticket['columns']===['Entidad','Papeleta','Fecha PIT','Falta'],'Papeletas must use the report table.');
 $ticketRows=[['Entidad'=>'Entidad de prueba','Papeleta'=>'123','Fecha PIT'=>'2026-11-30','Falta'=>'G-01']];

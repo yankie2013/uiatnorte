@@ -30,5 +30,10 @@ if (\App\Support\Access::role()==='guardia') {
   if((string)($_GET['section']??$_POST['section']??'')!=='soat')$allowed=false;
  }
  if(!$allowed){http_response_code(403);exit('Documento no disponible para este registro de guardia.');}
+ if(str_starts_with($script,'documento_vehiculo_') && $_SERVER['REQUEST_METHOD']==='POST') {
+  // Guardia can complete SOAT only, including when the shared editor has other tabs.
+  $_POST=array_intersect_key($_POST,array_flip(['id','involucrado_vehiculo_id','vehiculo_id','section','accidente_id','case_embed','embed','return_to','_csrf','changed_fields','numero_soat','aseguradora_soat','vigente_soat','vencimiento_soat']));
+  $_FILES=[];
+ }
  $pdo->exec('SET @guardia_document_case='.$caseId);
 }

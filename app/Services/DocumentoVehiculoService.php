@@ -47,6 +47,11 @@ final class DocumentoVehiculoService
         return $this->repository->involucradoInfo($involucradoVehiculoId);
     }
 
+    public function existente(int $involucradoId): ?array
+    {
+        return $this->repository->latestForInvolucrado($involucradoId);
+    }
+
     public function contextoEditar(int $id): ?array
     {
         return $this->repository->find($id);
@@ -59,6 +64,11 @@ final class DocumentoVehiculoService
             throw new InvalidArgumentException('No se encontró el involucrado de vehículo.');
         }
 
+        if ($existing=$this->existente($involucradoVehiculoId)) {
+            $changes=$input;$changes['changed_fields']??=array_keys($input);
+            $this->actualizar((int)$existing['id'],$changes,$files);
+            return (int)$existing['id'];
+        }
         $payload = $this->payload($input, (int) ($context['vehiculo_id'] ?? 0), $involucradoVehiculoId);
         $this->validatePeritajeImageUpload($files['imagen_peritaje'] ?? null);
         $id = $this->repository->create($payload);
@@ -80,6 +90,12 @@ final class DocumentoVehiculoService
             throw new InvalidArgumentException('Documento no encontrado.');
         }
 
+        // A section edit must not overwrite other tabs with a stale form snapshot.
+        $changes=[];
+        foreach(self::FIELDS as $field) {
+            if (array_key_exists($field,$input) && (!isset($input['changed_fields']) || in_array($field,(array)$input['changed_fields'],true))) $changes[$field]=$input[$field];
+        }
+        $input=array_replace($documento,$changes);
         $payload = $this->payload($input, (int) ($documento['vehiculo_id'] ?? 0), (int) $documento['invol_id']);
         $payload[':imagen_peritaje_path'] = $documento['imagen_peritaje_path'] ?? null;
         $payload[':imagen_peritaje_nombre'] = $documento['imagen_peritaje_nombre'] ?? null;

@@ -8,6 +8,16 @@ final class ParticipantDocumentLink
     public static function forBlock(array $block, array $record): ?array
     {
         $title=$block['title'];
+        if (($block['kind']??'')==='vehiculo') {
+            $vehicle=(int)($record['vehiculo_id']??0);
+            $invol=(int)($record['involucrado_id']??0);
+            if ($vehicle>0 && in_array($title,['Características','Medidas'],true))
+                return ['page'=>'vehiculo_editar.php','id'=>$vehicle,'persona_id'=>0,'section'=>$title==='Medidas'?'medidas':'caracteristicas','synchronized'=>true];
+            if ($invol>0 && in_array($title,['Documentos','Peritaje técnico y constatación de daños'],true)) {
+                $id=(int)($block['source']??0);
+                return ['page'=>'documento_vehiculo'.($id>0?'_editar.php':'_nuevo.php'),'id'=>$id,'persona_id'=>0,'invol_id'=>$invol,'section'=>$title==='Documentos'?'propiedad':'peritaje','synchronized'=>true];
+            }
+        }
         $definition=match($title){
             'Licencia de conducir'=>['doc_lc',''],
             'Dosaje etílico'=>['documento_dosaje',''],

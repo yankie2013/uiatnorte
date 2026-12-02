@@ -38,6 +38,13 @@ final class DocumentoVehiculoRepository
         return $row ?: null;
     }
 
+    public function latestForInvolucrado(int $id): ?array
+    {
+        $st=$this->pdo->prepare('SELECT id FROM documento_vehiculo_activos WHERE involucrado_vehiculo_id=? ORDER BY id DESC LIMIT 1');
+        $st->execute([$id]);$found=(int)$st->fetchColumn();
+        return $found>0?$this->find($found):null;
+    }
+
     public function create(array $payload): int
     {
         $sql = "INSERT INTO documento_vehiculo

@@ -105,7 +105,14 @@ final class UnidadesInformeOutline
             $block['type']='table';$block['columns']=['Entidad','Papeleta','Fecha PIT','Falta'];$block['rows']=[];
         }
         $block['generated']=match($block['type']){'pairs'=>$block['pairs'],'table'=>$block['rows'],default=>$block['text']??''};
+        $block['source_edit']=\App\Support\ParticipantDocumentLink::forBlock($block,$record);
         $override=$record['narrative']['apartados'][$key]??null;
+        // Factual vehicle sections always read the original records. Retain old
+        // report-only drafts for reference without letting them mask later edits.
+        if (!empty($block['source_edit']['synchronized'])) {
+            $block['legacy_draft']=$override;
+            $override=null;
+        }
         if($override!==null){
             if($block['type']==='pairs'&&isset($override['campos']))$block['pairs']=array_replace($block['pairs'],array_intersect_key($override['campos'],$block['pairs']));
             elseif($block['type']==='pairs'&&$block['title']==='Informe de Medicina Legal'&&isset($override['texto'])){
@@ -116,7 +123,6 @@ final class UnidadesInformeOutline
         }
         if($block['title']==='Protocolo de necropsia'&&$block['type']==='text')$block['text']=\App\Support\DosajeNecropsia::formatReportText($block['text']);
         $block['edited']=$override!==null;
-        $block['source_edit']=\App\Support\ParticipantDocumentLink::forBlock($block,$record);
         return $block;
     }
     private static function heading(string $title,string $number,int $level): array {return ['type'=>'heading','title'=>$title,'number'=>$number,'level'=>$level];}

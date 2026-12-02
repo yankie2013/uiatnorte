@@ -5,7 +5,7 @@
   close.type='button';close.className='btn-shell';close.textContent='Cerrar';header.append(heading,close);
   const status=document.createElement('p');status.className='participant-modal-status';status.setAttribute('role','status');
   const frame=document.createElement('iframe');frame.title='Formulario del participante';dialog.append(header,status,frame);document.body.append(dialog);
-  const allowed=/^(?:doc_lc|documento_(?:rml|dosaje|manifestacion|occiso))_(?:nuevo|editar)\.php$/;
+  const allowed=/^(?:doc_lc|documento_(?:rml|dosaje|manifestacion|occiso|vehiculo))_(?:nuevo|editar)\.php$|^vehiculo_editar\.php$/;
   let opener=null,dirty=false,saving=false,loaded=false;
   const restorationKey=`participant-editor-return:${location.pathname}:${new URLSearchParams(location.search).get('accidente_id')||new URLSearchParams(location.search).get('id')||''}`;
   let restore;try{restore=sessionStorage.getItem(restorationKey);}catch{}

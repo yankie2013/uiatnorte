@@ -40,6 +40,8 @@ if ($veh === null) {
     exit;
 }
 
+\App\Support\VehicleEditorContext::check($pdo,'vehiculo_id',$id);
+
 $err = '';
 $old = $vehiculoService->oldInput([], $veh);
 
@@ -112,6 +114,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <style>body{margin:0!important;padding:0!important;background:transparent!important}.wrap{display:block!important;max-width:none!important;min-height:0!important;margin:0!important;padding:16px!important}.hdr{display:none!important}</style>
 <script src="assets/js/participant-embed.js?v=<?= filemtime(__DIR__ . '/assets/js/participant-embed.js') ?>" defer></script>
 <?php endif; ?>
+<?php require __DIR__.'/partials/participant_document_form_assets.php'; ?>
 </head>
 <body>
 <?php if (!\App\Support\CaseParticipantEmbed::active()) require_once __DIR__ . '/sidebar.php'; ?>
@@ -349,11 +352,7 @@ window.addEventListener('DOMContentLoaded', () => {
   if (document.getElementById('tipo_id').value) refreshCarrocerias();
 });
 
-document.getElementById('frmEdit').addEventListener('submit', (e) => {
-  if (!confirm('Confirmas que deseas guardar los cambios del vehiculo?')) {
-    e.preventDefault();
-  }
-});
+
 
 document.getElementById('placa').addEventListener('input', (e) => {
   e.target.value = e.target.value.toUpperCase();

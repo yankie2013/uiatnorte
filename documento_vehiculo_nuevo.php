@@ -44,6 +44,12 @@ if (!$info) {
     render_docveh_error('No se encontro el involucrado de vehiculo #' . $invol_id . '.');
 }
 
+\App\Support\VehicleEditorContext::check($pdo,'id',$invol_id);
+
+if ($_SERVER['REQUEST_METHOD']!=='POST' && ($existing=$service->existente($invol_id))) {
+    $query=$_GET;$query['id']=(int)$existing['id'];unset($query['invol_id']);
+    header('Location: documento_vehiculo_editar.php?'.http_build_query($query));exit;
+}
 $form = $service->emptyForm();
 $form['vehiculo_id'] = !empty($info['vehiculo_id']) ? (string) $info['vehiculo_id'] : '';
 $error_msg = null;
@@ -54,6 +60,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $form = $service->mergeOld($form, $_POST);
     try {
         $nuevo_id = $service->crear($invol_id, $_POST, $_FILES);
+        \App\Support\CaseParticipantEmbed::saved();
         $guardado = true;
     } catch (Throwable $e) {
         $error_msg = $e->getMessage();
@@ -133,9 +140,10 @@ textarea{ min-height:96px; resize:vertical; }
 .peritaje-image-field input[type="file"]{ width:100%; }
 .peritaje-image-help{ color:var(--fg-2); font-size:12px; line-height:1.35; }
 </style>
+<?php require __DIR__.'/partials/participant_document_form_assets.php'; ?>
 </head>
 <body class="p">
-<?php require_once __DIR__ . '/sidebar.php'; ?>
+<?php if (!\App\Support\CaseParticipantEmbed::active()) require_once __DIR__ . '/sidebar.php'; ?>
 
 
 <?php if ($guardado && $nuevo_id): ?>

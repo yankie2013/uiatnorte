@@ -60,3 +60,13 @@ body.participant-document-form{--pf-border:#d8e3ef;--pf-ink:#20334b;--pf-muted:#
 .participant-document-form .necropsy-dosaje{border-top:1px solid var(--pf-border);padding-top:8px}.participant-document-form .necropsy-dosaje>strong{display:block;font-size:12px;margin-bottom:6px}
 
 .necropsy-specimen{display:grid;align-content:start;gap:7px;padding:9px;border:1px solid var(--pf-border);border-radius:9px;background:var(--pf-fill)}.necropsy-specimen>strong{font-size:12px}.necropsy-specimen label{margin:0}.necropsy-specimen :is(select,input){margin-top:4px}.necropsy-specimen :is(.dosaje-reading,.dosaje-conclusion){font-size:12px;line-height:1.45;margin:0;overflow-wrap:anywhere}.necropsy-specimen p:empty{display:none}.necropsy-specimen .dosaje-conclusion{font-weight:600;color:#31567c}
+
+/* Vehicle source editors share the compact document workbench. */
+body.participant-document-form.p{padding:12px;background:#fff}
+.participant-document-form[data-document-type=vehiculo] .card-b{padding:10px}
+.participant-document-form[data-document-type=vehiculo] .grid-2{gap:10px 12px}
+.participant-document-form[data-document-type=vehiculo] .topbar{margin-bottom:10px;font-size:13px}
+.participant-document-embedded[data-document-type=vehiculo] .topbar{display:none}
+.participant-document-form[data-document-type=vehiculo] .vehicle-chip{padding:6px 10px}
+.participant-document-form[data-document-type=vehiculo] .peritaje-image-field{padding:8px;margin-top:10px}
+@media(min-width:700px){.participant-document-form[data-document-type=vehiculo] .participant-form-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}

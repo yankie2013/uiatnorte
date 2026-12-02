@@ -4804,6 +4804,7 @@ $renderVehiculoSubtabs = static function (
             </article>
           <?php endif; ?>
           <div class="vehicle-summary-title"><?= h($vehiculoTitulo) ?></div>
+          <?php if(!empty($vehiculoRecord['veh_id'])): ?><a class="btn-shell" data-participant-document data-document-title="Editar vehículo" href="vehiculo_editar.php?id=<?= (int)$vehiculoRecord['veh_id'] ?>&amp;accidente_id=<?= (int)($vehiculoRecord['accidente_id']??0) ?>">Editar datos del vehículo</a><?php endif; ?>
           <div class="vehicle-summary-block-grid">
             <article class="record-card dosage-record vehicle-summary-record vehicle-description-record">
               <header class="dosage-record-head"><h5>Descripción</h5></header>
@@ -9263,7 +9264,7 @@ $resumenInterventionRows = [
                           </div>
                         <?php if (!$hasComboVehiculos): ?>
                           <div class="editable-actions">
-                            <button type="button" class="btn-shell js-edit-start" data-shell="vehiculo-<?= (int) $persona['involucrado_id'] ?>">Editar vehículo</button>
+                            <a class="btn-shell" data-participant-document data-document-title="Editar vehículo" href="vehiculo_editar.php?id=<?= (int) $persona['veh_id'] ?>&amp;accidente_id=<?= (int)$accidente_id ?>">Editar vehículo</a>
                             <div class="editable-actions" data-edit-actions="vehiculo-<?= (int) $persona['involucrado_id'] ?>" hidden>
                               <button type="button" class="btn-shell js-edit-cancel" data-shell="vehiculo-<?= (int) $persona['involucrado_id'] ?>">Cancelar</button>
                               <button type="submit" class="btn-shell btn-primary" form="vehiculo-inline-form-<?= (int) $persona['involucrado_id'] ?>">Guardar</button>
