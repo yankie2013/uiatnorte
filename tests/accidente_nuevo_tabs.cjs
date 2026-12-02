@@ -1,0 +1,12 @@
+const {JSDOM}=require('jsdom'),fs=require('node:fs'),assert=require('node:assert/strict');
+const ids=['registro','fechas','clasificacion','ubicacion','comunicacion','fiscalia','relato'];
+for(const embedded of ['0','1']){
+ const dom=new JSDOM(`<body class="accident-create" data-guided-embed="${embedded}"><div class="wrap"><div class="error">Error recuperable</div><div class="accident-form-wrap"><form class="accident-form"><input type="hidden" name="draft_id" value="17">${ids.map((id,i)=>`<section class="form-block" aria-labelledby="${id}-title"><input name="field${i}" value="value${i}" ${id==='ubicacion'?'required':''}></section>`).join('')}<div class="accident-form-actions"><button type="submit">Guardar</button></div></form></div></div><div class="modal" id="modal-geo"><button type="button">Mapa</button></div><div class="modal"><form id="catalog"><input name="catalog"></form></div></body>`,{url:'https://example.test/accidente_nuevo.php',runScripts:'outside-only'});
+ const w=dom.window,d=w.document;w.HTMLDialogElement.prototype.showModal=function(){this.open=true;};
+ const form=d.querySelector('.accident-form'),before=[...new w.FormData(form)].sort();const map=d.getElementById('modal-geo');let changed=0;form.elements.field3.addEventListener('change',()=>changed++);
+ w.eval(fs.readFileSync('assets/js/accidente-nuevo-tabs.js','utf8'));const tabs=[...d.querySelectorAll('[role=tab]')];assert.equal(tabs.length,5);assert.deepEqual([...new w.FormData(form)].sort(),before);
+ tabs[4].click();form.elements.field3.value='';form.checkValidity();assert.equal(tabs[1].getAttribute('aria-selected'),'true');form.elements.field3.value='Lugar';form.elements.field3.dispatchEvent(new w.Event('change'));assert.equal(changed,1);
+ if(embedded==='0'){assert.equal(d.querySelector('dialog').open,true);assert.equal(d.querySelector('dialog').contains(map),true);assert.equal(d.querySelector('dialog').contains(d.querySelector('.error')),true);assert.equal(form.contains(d.getElementById('catalog')),false);}else assert.equal(d.querySelector('dialog'),null);
+ tabs[0].click();d.querySelector('.accident-form-actions button:nth-child(2)').click();assert.equal(tabs[1].getAttribute('aria-selected'),'true');assert.equal(new w.FormData(form).get('draft_id'),'17');dom.window.close();
+}
+console.log('PASS: new-case modal, five tabs, guided embed, preserved source fields/listeners, invalid-field navigation and accessible catalog/map dialogs.');

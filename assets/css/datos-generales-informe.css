@@ -34,3 +34,8 @@
  .dgi-report .dgi-situation-fields dt,.dgi-report .dgi-situation-fields dd{font-size:12px;line-height:1.35}
  .dgi-report .dgi-situation-heading h3,.dgi-report .dgi-situation-heading h4{font-size:14px}
 }
+.dgi-report .dgi-row-edit{display:block;width:max-content;margin-top:6px;font-size:11px;padding:3px 8px}
+.dgi-report .dgi-person .dgi-section-head{gap:8px;justify-content:flex-start;flex-wrap:wrap;margin-bottom:5px}
+.dgi-report .dgi-person .dgi-section-head h5{margin-right:auto}
+.dgi-report .dgi-person .btn-shell,.dgi-report .dgi-unit-actions .btn-shell{font-size:12px;padding:4px 9px}
+.dgi-report .dgi-unit-actions{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 12px}

@@ -18,6 +18,7 @@ if (!function_exists('h')) {
 
 $service = new ItpService(new ItpRepository($pdo));
 $accidenteId = (int) ($_GET['accidente_id'] ?? $_POST['accidente_id'] ?? 0);
+if (\App\Support\CaseParticipantEmbed::active()) \App\Support\Access::requireEdit($accidenteId);
 $embed = (int) ($_GET['embed'] ?? $_POST['embed'] ?? 0) === 1;
 $error = '';
 $ok = trim((string) ($_GET['ok'] ?? ''));
@@ -66,6 +67,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     try {
         $newId = $service->create($data);
+        \App\Support\CaseParticipantEmbed::saved();
         if ($embed) {
             echo '<!doctype html><meta charset="utf-8"><script>window.parent.postMessage({type:"itp.saved"}, window.location.origin);</script><p>ITP guardada correctamente.</p>';
             exit;
@@ -96,6 +98,7 @@ if (!$embed) include __DIR__ . '/sidebar.php';
 *{box-sizing:border-box}body{margin:0;background:var(--page);color:var(--text);font:14px/1.45 Inter,system-ui,Segoe UI,Roboto,Arial,sans-serif}.wrap{max-width:1160px;margin:24px auto;padding:0 12px}.toolbar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}h1,h2{color:var(--gold);margin:0}.badge{display:inline-block;padding:3px 8px;border-radius:999px;background:rgba(37,99,235,.12);color:var(--primary);border:1px solid rgba(37,99,235,.18);font-size:11px}.btn{padding:10px 14px;border-radius:10px;border:1px solid var(--border);background:var(--card);color:var(--text);font-weight:700;text-decoration:none;cursor:pointer}.btn.primary{background:var(--primary);color:#eff6ff;border-color:transparent}.btn.ghost{background:transparent}.card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:16px;margin-bottom:14px}.fieldset{border:1px solid var(--border);border-radius:14px;padding:14px;margin-top:14px}.grid{display:grid;grid-template-columns:repeat(12,1fr);gap:12px}.c12{grid-column:span 12}.c6{grid-column:span 6}.c4{grid-column:span 4}.c3{grid-column:span 3}.field{display:flex;flex-direction:column;gap:6px}.label{font-size:12px;color:var(--gold);font-weight:700}.small{color:var(--muted);font-size:12px}.ok{background:rgba(22,163,74,.12);color:var(--ok);padding:10px;border-radius:10px;margin-bottom:12px}.err{background:rgba(220,38,38,.12);color:var(--danger);padding:10px;border-radius:10px;margin-bottom:12px}input,select,textarea{width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:12px;background:transparent;color:var(--text)}textarea{min-height:92px;resize:vertical}.actions{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;margin-top:16px}.tagbox,.measurebox,.pairbox{border:1px dashed var(--border);border-radius:12px;padding:10px}.tag-items,.measure-list,.pair-list{display:flex;flex-direction:column;gap:8px;margin-top:10px}.chip,.measure-item,.pair-item{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--border);border-radius:10px;background:rgba(148,163,184,.08)}.mini-row{display:flex;gap:8px;flex-wrap:wrap}.mini-row input{flex:1}.gps-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.gps-row input{flex:1}.gps-modal{position:fixed;inset:0;display:none;z-index:60}.gps-backdrop{position:absolute;inset:0;background:rgba(15,23,42,.65)}.gps-panel{position:relative;max-width:760px;margin:50px auto 0;background:var(--card);border:1px solid var(--border);border-radius:18px;padding:14px}.gps-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}.gps-search input{width:100%;margin-bottom:10px}.gps-map{height:380px;border:1px solid var(--border);border-radius:12px;overflow:hidden}@media(max-width:920px){.c6,.c4,.c3{grid-column:span 12}}
 </style>
 <link rel="stylesheet" href="assets/css/itp-glass.css?v=<?= filemtime(__DIR__.'/assets/css/itp-glass.css') ?>">
+<?php require __DIR__.'/partials/participant_document_form_assets.php'; ?>
 </head>
 <body class="uiat-itp-form <?= $embed ? 'is-embed' : '' ?>">
 <div class="wrap">
@@ -124,7 +127,7 @@ if (!$embed) include __DIR__ . '/sidebar.php';
       <h2 style="font-size:1rem;margin-bottom:10px;">Datos generales</h2>
       <div class="grid">
         <div class="c3 field"><label class="label">Fecha ITP</label><input type="date" name="fecha_itp" value="<?= h((string) $data['fecha_itp']) ?>"></div>
-        <div class="c3 field"><label class="label">Hora ITP</label><input type="time" name="hora_itp" value="<?= h((string) $data['hora_itp']) ?>"></div>
+        <div class="c3 field"><label class="label">Hora ITP</label><input type="text" data-time24 inputmode="numeric" pattern="(?:[01][0-9]|2[0-3]):[0-5][0-9](?::[0-5][0-9])?" placeholder="HH:MM" name="hora_itp" value="<?= h((string) $data['hora_itp']) ?>"></div>
         <div class="c6 field"><label class="label">Forma de la via</label><input type="text" name="forma_via" value="<?= h((string) $data['forma_via']) ?>"></div>
         <div class="c12 field"><label class="label">Punto de referencia</label><input type="text" name="punto_referencia" value="<?= h((string) $data['punto_referencia']) ?>"></div>
         <div class="c12 field"><label class="label">Ubicacion GPS</label><div class="gps-row"><input type="text" id="ubicacion_gps" name="ubicacion_gps" value="<?= h((string) $data['ubicacion_gps']) ?>" readonly><button type="button" class="btn" id="btnGps">Marcar en mapa</button><button type="button" class="btn ghost" id="btnViewMap">Ver mapa</button><a class="btn ghost" id="btnGoogleMaps" href="#" target="_blank" rel="noopener noreferrer">Google Maps</a></div><div class="small">Se usa automaticamente el punto registrado en Datos Generales del accidente.</div></div>

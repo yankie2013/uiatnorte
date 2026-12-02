@@ -1,13 +1,13 @@
 (() => {
   const page = location.pathname.split('/').pop();
-  const type = page==='vehiculo_editar.php' ? 'vehiculo' : page.startsWith('doc_lc_') ? 'lc' : page.match(/^documento_(occiso|rml|dosaje|manifestacion|vehiculo)_/)?.[1];
+  const type = page.startsWith('itp_') ? 'itp' : page==='vehiculo_editar.php' ? 'vehiculo' : page.startsWith('doc_lc_') ? 'lc' : page.match(/^documento_(occiso|rml|dosaje|manifestacion|vehiculo)_/)?.[1];
   if (!type) return;
   const vehicleDocument=page.startsWith('documento_vehiculo_');
   document.body.classList.add('participant-document-form');
   document.body.dataset.documentType=type;
   const embedded = new URLSearchParams(location.search).get('case_embed') === '1' || document.querySelector('meta[name=participant-embedded]')?.content === '1';
   if (embedded) document.body.classList.add('participant-document-embedded');
-  const form = document.querySelector('#frmEdit,#formDocVeh') || [...document.forms].find(form => form.method.toLowerCase() === 'post');
+  const form = document.querySelector('#frmItp,#frmEdit,#formDocVeh') || [...document.forms].find(form => form.method.toLowerCase() === 'post');
   if (!form) return;
   if (embedded && !form.elements.namedItem('case_embed')) {
     const input = document.createElement('input'); input.type = 'hidden'; input.name = 'case_embed'; input.value = '1'; form.append(input);
@@ -86,7 +86,7 @@
     }
   } else {
     const grid = form.matches('.grid') ? form : form.querySelector('.grid');
-    if (grid) {
+    if (grid && configs[type]) {
       for (const [key,label,names] of configs[type]) {
         const content = document.createElement('div'); content.className = 'participant-form-grid';
         for (const child of [...grid.children]) {
@@ -141,6 +141,8 @@
     let firstInvalid=null;
     form.addEventListener('invalid',event=>{if(firstInvalid)return;firstInvalid=event.target;queueMicrotask(()=>{firstInvalid=null;});const index=groups.findIndex(group=>group.panel.contains(event.target));if(index!==-1)activate(index);},true);
   }
+  const focusName=new URLSearchParams(location.search).get('focus');
+  if(focusName){const field=[...form.elements].find(field=>field.name===focusName);if(field){field.focus();field.scrollIntoView?.({block:'center'});}}
   // Associate labels to fields and retain all existing input widgets and calculation handlers.
   form.querySelectorAll('label').forEach((label,index)=>{if(label.htmlFor||label.querySelector('input,textarea,select'))return;const field=label.parentElement.querySelector('input:not([type="hidden"]),select,textarea');if(field){field.id ||= `participant-field-${index}`;label.htmlFor=field.id;}});
   const update = () => groups.forEach(group=>{const fields=[...group.panel.querySelectorAll('input:not([type="hidden"]):not([readonly]),select,textarea:not([hidden])')].filter(field=>!field.disabled);const filled=fields.filter(field=>field.value.trim()!=='').length;group.counter.textContent=`${filled} de ${fields.length} campos`;});

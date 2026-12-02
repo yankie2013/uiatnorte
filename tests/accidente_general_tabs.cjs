@@ -1,0 +1,14 @@
+const {JSDOM}=require('jsdom'),fs=require('node:fs'),assert=require('node:assert/strict');
+const titles=['Clasificación del evento','Identificación','Ubicación','Fechas','Autoridades','Comunicación','Carpeta Fiscal','Descripción'];
+const dom=new JSDOM(`<form id="accidente-inline-form"><input type="hidden" name="action" value="save_accidente_inline">${titles.map((title,i)=>`<div class="section-block"><h2 class="section-title">${title}</h2><input name="field${i}" value="value${i}" ${i===2?'required':''}></div>`).join('')}<div class="section-block"><h2 class="section-title">Campo futuro</h2><input name="future" value="preserved"></div></form>`,{runScripts:'outside-only'});
+const w=dom.window,d=w.document,form=d.querySelector('form'),location=d.querySelector('[name=field2]');let changes=0;
+location.addEventListener('change',()=>changes++);const original=[...new w.FormData(form)];w.eval(fs.readFileSync('assets/js/accidente-general-tabs.js','utf8'));
+assert.deepEqual([...new w.FormData(form)].sort(),original.sort(),'All original source fields must submit unchanged');
+const tabs=[...d.querySelectorAll('[role=tab]')];assert.equal(tabs.length,5);assert.equal(tabs[0].getAttribute('aria-selected'),'true');
+tabs[3].click();assert.equal(d.querySelectorAll('[role=tabpanel]:not([hidden])').length,1);assert.equal(tabs[3].getAttribute('aria-selected'),'true');
+location.value='';form.checkValidity();assert.equal(tabs[1].getAttribute('aria-selected'),'true','Invalid location must reveal its hidden tab');
+location.value='New place';location.dispatchEvent(new w.Event('change'));assert.equal(changes,1,'Existing dependent-field handlers must remain attached');
+form.dispatchEvent(new w.CustomEvent('general:reveal',{detail:{control:form.elements.field7}}));assert.equal(tabs[4].getAttribute('aria-selected'),'true');
+tabs[4].dispatchEvent(new w.KeyboardEvent('keydown',{key:'Home',bubbles:true}));assert.equal(tabs[0].getAttribute('aria-selected'),'true');
+assert.equal(new w.FormData(form).get('field2'),'New place');assert.equal(new w.FormData(form).get('future'),'preserved');
+console.log('PASS: five tabs, unchanged source payload, retained input listeners, invalid-field reveal, preferred-field navigation, keyboard access and future field preservation.');dom.window.close();

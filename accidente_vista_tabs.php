@@ -12018,6 +12018,7 @@ $resumenInterventionRows = [
       control = control || form.querySelector('input:not([type="hidden"]):not([disabled]), select:not([disabled]), textarea:not([disabled])');
       if (!control) return;
 
+      form.dispatchEvent(new CustomEvent('general:reveal', {detail:{control}}));
       control.focus();
       if (typeof control.select === 'function' && !['date', 'datetime-local', 'time', 'number'].includes(control.type || '')) {
         control.select();
@@ -13710,6 +13711,7 @@ if ($officeDownloadUrl !== '') {
 </dialog>
 <link rel="stylesheet" href="assets/css/lesion-import.css?v=<?= filemtime(__DIR__.'/assets/css/lesion-import.css') ?>">
 <link rel="stylesheet" href="assets/css/participant-document-form.css?v=<?= filemtime(__DIR__.'/assets/css/participant-document-form.css') ?>">
+<script src="assets/js/accidente-general-tabs.js?v=<?= filemtime(__DIR__.'/assets/js/accidente-general-tabs.js') ?>"></script>
 <script src="assets/js/participant-document-modal.js?v=<?= filemtime(__DIR__.'/assets/js/participant-document-modal.js') ?>"></script>
 <script src="assets/js/case-participants.js?v=<?= filemtime(__DIR__ . '/assets/js/case-participants.js') ?>"></script>
 </body>

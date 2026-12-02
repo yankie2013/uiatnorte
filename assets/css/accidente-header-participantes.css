@@ -1017,3 +1017,19 @@ html[data-theme-resolved="dark"] .participants-overview .overview-related-people
 .participants-overview .participant-overview-person .case-person-view{font-size:9px;padding:4px 8px;min-height:25px;border-radius:9px}
 .participants-overview .participant-overview-person>.case-person-actions{gap:5px;margin-top:1px}
 @media(max-width:600px){.participants-overview .overview-linked-row>.participant-overview-person,.participants-overview .overview-linked-row>.overview-related-people{flex-basis:100%;max-width:100%}.participants-overview .participant-overview-person,.participants-overview .overview-linked-row .participant-overview-person,.participants-overview .overview-related-people .participant-overview-person{max-width:100%;padding:9px 10px}}
+
+/* One source form, organized into compact accessible tabs. */
+#accidente-inline-form .general-form-tabs{display:flex;gap:6px;overflow-x:auto;padding:4px 0 10px;margin-bottom:10px;border-bottom:1px solid #d8e4f2}
+#accidente-inline-form .general-form-tabs button{flex:1 0 auto;border:1px solid #d8e4f2;border-radius:10px;padding:9px 13px;background:#f5f8fc;color:#64748b;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+#accidente-inline-form .general-form-tabs button[aria-selected=true]{background:#eaf2ff;border-color:#94b9ee;color:#245a97;box-shadow:inset 0 3px #4285cd}
+#accidente-inline-form .general-form-tabs button:focus-visible{outline:3px solid #b2cefa;outline-offset:2px}
+#accidente-inline-form .general-form-panels>[hidden]{display:none!important}
+#accidente-inline-form .general-form-panels .section-block{margin:0 0 12px!important}
+#accidente-inline-form .general-form-panels .general-edit-grid{gap:8px}
+#accidente-inline-form .general-form-panels .general-edit-card{padding:9px;border-radius:11px}
+#accidente-inline-form .general-form-panels .general-edit-card>label{font-size:10px;letter-spacing:.035em;margin-bottom:5px}
+#accidente-inline-form .general-form-panels .general-checkbox{padding:7px 9px}
+#accidente-inline-form .general-form-panels .edit-control{min-height:34px;padding:6px 9px}
+html[data-theme-resolved=dark] #accidente-inline-form .general-form-tabs button{background:#1c2d43;border-color:#3b506b;color:#bfcede}
+html[data-theme-resolved=dark] #accidente-inline-form .general-form-tabs button[aria-selected=true]{background:#23446b;color:#fff;border-color:#78a8e8}
+@media(max-width:640px){#accidente-inline-form .general-form-tabs button{padding:8px 10px;font-size:12px}}

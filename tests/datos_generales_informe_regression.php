@@ -164,6 +164,16 @@ checkDgi(substr_count($html, 'role="tabpanel"') === 4, 'Expected four report tab
 checkDgi(str_contains($html, 'TEST-001/TEST-002'), 'Combined vehicle missing from view.');
 checkDgi(!str_contains($html, '<script>alert(1)</script>') && str_contains($html, '&lt;script&gt;'), 'Report content must be escaped.');
 checkDgi(str_contains($html, 'Editar ocurrencia') && str_contains($html, 'js-header-edit-general'), 'Existing editing entry points missing.');
+checkDgi(str_contains($html,'data-dgi-edit-shell="persona-2"')&&str_contains($html,'vehiculo_editar.php?id=7'),'Participant and vehicle edits must target their original records.');
+checkDgi(str_contains($html,'focus=forma_via')&&str_contains($html,'data-participant-document'),'Road and occurrence edits must use the ITP source editor.');
+$syncedDb=new DgiConnection($fixtures);
+$syncedDb->fixtures['itp_activos'][0]['ocurrencia_policial']='Ocurrencia actualizada en ITP';
+$syncedDb->fixtures['itp_activos'][0]['forma_via']='Avenida';
+$syncedDb->fixtures['involucrados_personas_activos'][1]['nombres']='Nombre actualizado';
+$synced=load($syncedDb,50);
+checkDgi($synced['markers']['itp_ocurrencia_policial']==='Ocurrencia actualizada en ITP','Report and Word markers must reload the same ITP value.');
+checkDgi(stripos($synced['markers']['acc_unidades_participantes'],'Nombre actualizado')!==false,'Participant updates must reach report and Word markers.');
+checkDgi(str_contains($render($synced,true),'Ocurrencia actualizada en ITP'),'Report preview must reflect source changes.');
 $readonly = $render($report, false);
 checkDgi(!str_contains($readonly, 'Editar ocurrencia') && !str_contains($readonly, 'js-header-edit-general'), 'Read-only report must not offer editing.');
 

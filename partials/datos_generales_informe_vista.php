@@ -3,15 +3,16 @@
 $esc = static fn($value): string => htmlspecialchars((string) $value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 $m = $report['markers'];
 $presentacion = \App\Support\DatosGeneralesInforme\presentation($m);
-$renderPerson = static function (array $person) use ($esc): void {
+$renderPerson = static function (array $person) use ($esc, $editable): void {
     $role = \App\Support\DatosGeneralesInforme\summary_role_heading_doc($person);
     $text = \App\Support\DatosGeneralesInforme\participant_intervention_text_doc($person);
     ?>
-    <div class="dgi-person"><h5><?= $esc($role) ?></h5><p><?= $esc($text) ?></p></div>
+    <div class="dgi-person"><div class="dgi-section-head"><h5><?= $esc($role) ?></h5><?php if($editable&&(int)($person['involucrado_id']??0)>0): ?><button type="button" class="btn-shell" data-dgi-edit-shell="persona-<?= (int)$person['involucrado_id'] ?>">Editar persona</button><button type="button" class="btn-shell" data-dgi-edit-shell="participacion-<?= (int)$person['involucrado_id'] ?>">Editar participación</button><?php endif; ?></div><p><?= $esc($text) ?></p></div>
     <?php
 };
 ?>
-<link rel="stylesheet" href="assets/css/datos-generales-informe.css?v=2">
+<link rel="stylesheet" href="assets/css/datos-generales-informe.css?v=<?= filemtime(__DIR__.'/../assets/css/datos-generales-informe.css') ?>">
+<script src="assets/js/datos-generales-informe.js?v=<?= filemtime(__DIR__.'/../assets/js/datos-generales-informe.js') ?>" defer></script>
 <div class="tab-panel main-module-panel dgi-report">
   <div class="dgi-toolbar">
     <div><h2>Datos Generales Informe</h2><p>Información del expediente organizada según la plantilla del informe policial.</p></div>
@@ -37,13 +38,13 @@ $renderPerson = static function (array $person) use ($esc): void {
     <section class="tab-pane fade" id="dgi-ocurrencia" role="tabpanel" aria-labelledby="dgi-ocurrencia-tab">
       <article class="dgi-paper">
         <div class="dgi-section-head"><h3>Transcripción de la ocurrencia policial</h3>
-          <?php if ($editable && !empty($report['itp']['id'])): ?><a class="btn-shell js-inline-open" href="itp_editar.php?id=<?= (int) $report['itp']['id'] ?>&amp;embed=1" data-workbench="itp-modal" data-frame="itp-modal-frame" data-presentation="modal" data-title="Editar ocurrencia policial">Editar ocurrencia</a><?php endif; ?>
+          <?php if ($editable && !empty($report['itp']['id'])): ?><a class="btn-shell js-inline-open" data-participant-document href="itp_editar.php?id=<?= (int) $report['itp']['id'] ?>&amp;embed=1&amp;focus=ocurrencia_policial" data-workbench="itp-modal" data-frame="itp-modal-frame" data-presentation="modal" data-title="Editar ocurrencia policial">Editar ocurrencia</a><?php endif; ?>
         </div>
         <?php if (($m['itp_ocurrencia_policial'] ?? '-') !== '-'): ?>
           <div class="dgi-occurrence"><?= $esc($m['itp_ocurrencia_policial']) ?></div>
         <?php else: ?>
           <p class="dgi-empty">No hay transcripción de la ocurrencia policial registrada. Complétala en la ITP del expediente.</p>
-          <a class="btn-shell" href="accidente_vista_tabs.php?id=<?= $case ?>&amp;tab=itp">Ir a ITP</a>
+          <?php if($editable&&empty($report['itp']['id'])): ?><a class="btn-shell" data-participant-document data-document-title="Nueva ITP" href="itp_nuevo.php?accidente_id=<?= $case ?>&amp;focus=ocurrencia_policial">Completar ITP</a><?php endif; ?>
         <?php endif; ?>
       </article>
     </section>
@@ -62,18 +63,22 @@ $renderPerson = static function (array $person) use ($esc): void {
         ?>
         <dl class="dgi-fields dgi-situation-fields">
         <?php foreach ($report['generalPairs'] as $label=>$value): ?>
-          <div><dt><?= $esc($label) ?></dt><dd><?php if (is_array($value)): ?><?php foreach ($value as $line): ?><div class="dgi-situation-line"><?php if (isset($participantHeadings[$line])): ?><strong><?= $esc($line) ?></strong><?php else: ?><?= $esc($line) ?><?php endif; ?></div><?php endforeach; ?><?php else: ?><?= $value === '-' ? '<span class="dgi-missing">Sin registrar</span>' : $esc($value) ?><?php endif; ?></dd></div>
+          <div><dt><?= $esc($label) ?><?php if($editable): ?>
+            <?php if(str_starts_with($label,'7.')): ?><button type="button" class="btn-shell dgi-row-edit" data-dgi-participants>Editar participantes</button>
+            <?php elseif(str_starts_with($label,'8.')): ?><a class="btn-shell dgi-row-edit" data-participant-document data-document-title="Editar vía y zona · ITP" href="<?= !empty($report['itp']['id'])?'itp_editar.php?id='.(int)$report['itp']['id']:'itp_nuevo.php?accidente_id='.$case ?>&amp;focus=forma_via">Editar vía y zona</a>
+            <?php else: ?><button type="button" class="btn-shell js-header-edit-general dgi-row-edit">Editar</button><?php endif; ?>
+            <?php endif; ?></dt><dd><?php if (is_array($value)): ?><?php foreach ($value as $line): ?><div class="dgi-situation-line"><?php if (isset($participantHeadings[$line])): ?><strong><?= $esc($line) ?></strong><?php else: ?><?= $esc($line) ?><?php endif; ?></div><?php endforeach; ?><?php else: ?><?= $value === '-' ? '<span class="dgi-missing">Sin registrar</span>' : $esc($value) ?><?php endif; ?></dd></div>
         <?php endforeach; ?>
         </dl>
       </article>
     </section>
     <section class="tab-pane fade" id="dgi-intervinientes" role="tabpanel" aria-labelledby="dgi-intervinientes-tab">
       <article class="dgi-paper">
-        <div class="dgi-section-head"><h3>Unidades participantes e intervinientes</h3><a class="btn-shell" href="accidente_vista_tabs.php?id=<?= $case ?>&amp;tab=participantes">Ver participantes del expediente</a></div>
+        <div class="dgi-section-head"><h3>Unidades participantes e intervinientes</h3><button class="btn-shell" type="button" data-dgi-participants>Ver participantes del expediente</button></div>
         <p class="dgi-note">Agrupados por unidad de tránsito. Los peatones y otros participantes sin unidad se muestran por separado.</p>
         <div class="dgi-units">
         <?php foreach ($report['summaryUnits'] as $unit): ?>
-          <section class="dgi-unit"><h4><?= $esc(\App\Support\DatosGeneralesInforme\summary_unit_heading_doc($unit)) ?></h4>
+          <section class="dgi-unit"><h4><?= $esc(\App\Support\DatosGeneralesInforme\summary_unit_heading_doc($unit)) ?></h4><?php if($editable): ?><div class="dgi-unit-actions"><?php foreach($unit['vehiculos'] as $vehicle): ?><a class="btn-shell" data-participant-document data-document-title="Editar vehículo" href="vehiculo_editar.php?id=<?= (int)$vehicle['vehiculo_id'] ?>&amp;accidente_id=<?= $case ?>">Editar vehículo <?= $esc($vehicle['veh_placa']??'') ?></a><?php endforeach; ?></div><?php endif; ?>
           <?php
           $people = \App\Support\DatosGeneralesInforme\ordered_unit_people($unit);
           if (!$people) echo '<p class="dgi-empty">Sin intervinientes registrados para esta unidad.</p>';
