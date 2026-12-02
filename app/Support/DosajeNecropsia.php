@@ -24,6 +24,46 @@ final class DosajeNecropsia
         $values['dosaje_sin_muestra_protocolo']=implode("\n",$other);
         return $values;
     }
+    public static function section(array $samples): string
+    {
+        $lines=[];
+        foreach($samples as $label=>$result){
+            $result=trim((string)$result);if($result==='')continue;
+            $lines[]=$label.':';
+            foreach(preg_split('/;\s*/u',$result) as $index=>$line){
+                $line=trim($line);if($line==='')continue;
+                if($index===0)$line=(preg_match('/^(Positivo|Negativo)$/iu',$line)?'Cualitativo: ':'Resultado: ').$line;
+                $lines[]=$line;
+            }
+        }
+        return $lines?"Dosaje etílico:\n".implode("\n",$lines):'';
+    }
+    public static function formatReportText(string $text): string
+    {
+        $samples=[];$marker='__UIAT_DOSAJE_SECTION__';$first=true;
+        $text=preg_replace_callback('/^Alcohol etílico en (sangre|humor vítreo|orina):[^\S\r\n]*(.*)$/imu',static function($match)use(&$samples,&$first,$marker){
+            $labels=['sangre'=>'Sangre','humor vítreo'=>'Humor vítreo','orina'=>'Orina'];
+            $samples[$labels[mb_strtolower($match[1])]]=trim($match[2]);
+            if($first){$first=false;return "\n".$marker;}return '';
+        },$text);
+        if(!$samples)return $text;
+        return preg_replace('/\n{3,}/',"\n\n",str_replace($marker,self::section($samples)."\n",$text));
+    }
+    public static function html(string $text): string
+    {
+        $fields=self::fields($text);$samples=[];
+        foreach(self::LABELS as $field=>$label)$samples[$label]=$fields[$field];
+        $samples['Sin muestra especificada']=$fields['dosaje_sin_muestra_protocolo'];
+        $section=self::section($samples);if($section==='')return '';
+        $escape=static fn($value)=>htmlspecialchars($value,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
+        $html='<div class="necropsy-dosaje-display">';
+        foreach(explode("\n",$section) as $index=>$line){
+            if($index===0)$html.='<p><strong><u>'.$escape($line).'</u></strong></p>';
+            elseif(str_ends_with($line,':'))$html.='<p class="dosaje-specimen-title"><strong>'.$escape($line).'</strong></p>';
+            else $html.='<p>'.$escape($line).'</p>';
+        }
+        return $html.'</div>';
+    }
     public static function reading(string $amount,string $specimen): string
     {
         $hundredths=(int)round((float)$amount*100);$grams=intdiv($hundredths,100);$cents=$hundredths%100;

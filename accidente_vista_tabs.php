@@ -1147,7 +1147,7 @@ function field_html(string $key, mixed $value): string
         return '—';
     }
 
-    if($key==='dosaje_protocolo')return render_hyphen_list_html((string)$value);
+    if($key==='dosaje_protocolo')return \App\Support\DosajeNecropsia::html((string)$value);
     if($key==='lesiones_protocolo')return \App\Support\LesionText::html((string)$value);
     if (in_array($key, ['danos_peritaje', 'lesiones_levantamiento', 'lesiones_protocolo'], true)) {
         return render_hyphen_list_html((string) $value);

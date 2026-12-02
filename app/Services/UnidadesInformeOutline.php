@@ -58,7 +58,9 @@ final class UnidadesInformeOutline
             if($intro!=='')$parts[]=$intro;
             if($get('Lesiones')!=='')$parts[]="Descripción de lesiones:\n".$get('Lesiones');
             if($get('Diagnóstico')!=='')$parts[]="Diagnóstico presuntivo de muerte\n“".$get('Diagnóstico').'”';
-            foreach(['Alcohol etílico en sangre','Alcohol etílico en humor vítreo','Alcohol etílico en orina','Dosaje sin muestra especificada','Toxicológico'] as $label)if($get($label)!=='')$parts[]=$label.': '.$get($label);
+            $dosaje=\App\Support\DosajeNecropsia::section(['Sangre'=>$get('Alcohol etílico en sangre'),'Humor vítreo'=>$get('Alcohol etílico en humor vítreo'),'Orina'=>$get('Alcohol etílico en orina'),'Sin muestra especificada'=>$get('Dosaje sin muestra especificada')]);
+            if($dosaje!=='')$parts[]=$dosaje;
+            if($get('Toxicológico')!=='')$parts[]='Toxicológico: '.$get('Toxicológico');
             return implode("\n\n",$parts);
         }
         if($title==='Informe pericial de recepción de cadáver') {
@@ -112,6 +114,7 @@ final class UnidadesInformeOutline
             elseif($block['type']==='table'&&isset($override['filas']))$block['rows']=$override['filas'];
             elseif($block['type']==='text'&&isset($override['texto']))$block['text']=$override['texto'];
         }
+        if($block['title']==='Protocolo de necropsia'&&$block['type']==='text')$block['text']=\App\Support\DosajeNecropsia::formatReportText($block['text']);
         $block['edited']=$override!==null;
         $block['source_edit']=\App\Support\ParticipantDocumentLink::forBlock($block,$record);
         return $block;

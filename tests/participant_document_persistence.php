@@ -56,7 +56,17 @@ try{
     $dom=new DOMDocument();$dom->loadXML($xml);$xp=new DOMXPath($dom);$xp->registerNamespace('w','http://schemas.openxmlformats.org/wordprocessingml/2006/main');
     assertDocument($xp->query('//w:r[w:t="EXAMEN EXTERNO"]/w:rPr/w:b[@w:val="true"]')->length>0,'Word must format necropsy section headings in bold.');
     assertDocument($xp->query('//w:p[w:r/w:t="HERIDA CONTUSA EN CUELLO"]/w:pPr/w:ind[@w:hanging="240"]')->length>0,'Each necropsy injury must retain its aligned dash in Word.');
-    foreach(['Alcohol etílico en sangre: Positivo','Alcohol etílico en humor vítreo: Negativo','Alcohol etílico en orina: Positivo','Un gramo noventa centigramos de alcohol por litro de sangre','La muestra analizada presenta 1.90 g 0/00 de Alcohol Etilico','La muestra analizada no presenta alcohol etilico'] as $result)assertDocument(str_contains($xml,$result),'Word must distinguish each specimen: '.$result);
+    assertDocument($xp->query('//w:r[w:t="Dosaje etílico:"]/w:rPr/w:b[@w:val="true"]')->length===1,'Dosaje must have one formatted main heading.');
+    foreach(['Sangre:','Humor vítreo:','Orina:'] as $specimen)assertDocument($xp->query('//w:r[w:t="'.$specimen.'"]/w:rPr/w:b[@w:val="true"]')->length===1,'Each recorded specimen needs a bold subtitle.');
+    foreach(['Dosaje etílico:','Sangre:','Humor vítreo:','Orina:','Cualitativo: Positivo','Cualitativo: Negativo','Un gramo noventa centigramos de alcohol por litro de sangre','La muestra analizada presenta 1.90 g 0/00 de Alcohol Etilico','La muestra analizada no presenta alcohol etilico'] as $result)assertDocument(str_contains($xml,$result),'Word must distinguish each specimen: '.$result);
     assertDocument(str_contains($xml,'Lesión corregida')&&str_contains($xml,'Diagnóstico corregido')&&str_contains($xml,'PERICIAL-ORIGINAL'),'Word download must reuse the edited record and preserve other sections.');
+    foreach(['Sangre: Negativo; Conclusiones: No presenta alcohol',''] as $rawDose){
+        $variant=$unit;$variant['people'][0]['docs']['occiso'][0]['dosaje_protocolo']=$rawDose;
+        (new UnidadesInformeWordService())->generate($report,$variant,$file);
+        $zip=new ZipArchive();$zip->open($file);$variantXml=$zip->getFromName('word/document.xml');$zip->close();
+        $checkDom=new DOMDocument();$checkDom->loadXML($variantXml);$checkPath=new DOMXPath($checkDom);$checkPath->registerNamespace('w','http://schemas.openxmlformats.org/wordprocessingml/2006/main');
+        assertDocument($checkPath->query('//w:t[text()="Orina:" or text()="Humor vítreo:"]')->length===0,'Unrecorded specimens must not appear in the Word template.');
+        assertDocument($checkPath->query('//w:t[text()="Dosaje etílico:"]')->length===($rawDose===''?0:1),'Empty dosage sections must not print their title.');
+    }
 }finally{unlink($file);}
 echo "PASS: source update, no duplicate record, preserved hidden tabs, refreshed report and Word download use the same saved data.\n";

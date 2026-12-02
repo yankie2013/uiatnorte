@@ -8,7 +8,7 @@ final class LesionText
     public static function isHeading(string $line): bool
     {
         if(preg_match('/^[•●▪◦‣*\-–—]\s*/u',trim($line)))return false;
-        $text=trim(rtrim($line,':'));
+        $text=trim(rtrim(preg_replace('/^#{1,6}\s*/u','',$line),':'));
         if($text===''||mb_strlen($text)>110||preg_match('/^\d|[.!?;,]/u',$text))return false;
         if(preg_match('/^(?:herida|excoriaci[oó]n|excoriaciones|equimosis|hematoma|fractura|contusi[oó]n|lesi[oó]n|laceraci[oó]n|escoriaci[oó]n)\b/iu',$text))return false;
         return str_ends_with(trim($line),':')||(preg_match('/\p{L}/u',$text)&&mb_strtoupper($text,'UTF-8')===$text);
@@ -20,7 +20,7 @@ final class LesionText
             $line=trim($line);if($line==='')continue;
             if(self::isHeading($line)){
                 if($group['items'])$groups[]=$group;
-                $group=['heading'=>rtrim($line,':'),'items'=>[]];
+                $group=['heading'=>rtrim(preg_replace('/^#{1,6}\s*/u','',$line),':'),'items'=>[]];
             }else $group['items'][]=preg_replace('/^[-•]\s*/u','',$line);
         }
         if($group['items'])$groups[]=$group;

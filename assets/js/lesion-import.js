@@ -3,7 +3,7 @@
   const clean=text=>String(text||'').replace(/\u00a0/g,' ').replace(/\s+/gu,' ').trim();
   const isHeading=line=>{
     if(/^[•●▪◦‣*\-–—]\s*/u.test(clean(line)))return false;
-    const text=clean(line).replace(/:$/,'');
+    const text=clean(line).replace(/^#{1,6}\s*/u,'').replace(/:$/,'');
     if(/^(?:\d{1,2}\s+)?(?:herida|excoriaci[oó]n|excoriaciones|equimosis|hematoma|fractura|contusi[oó]n|lesi[oó]n|laceraci[oó]n|escoriaci[oó]n)\b/iu.test(text))return false;
     if(!text||text.length>110||/^\d/.test(text)||/[.!?;,]/.test(text))return false;
     return /^(?:EXAMEN\s+(?:EXTERNO|INTERNO)|CABEZA|CUELLO|T[ÓO]RAX|ABDOMEN|PELVIS|MIEMBROS(?:\s+(?:SUPERIORES|INFERIORES))?|EXTREMIDADES|REGI[ÓO]N\s+.+)$/iu.test(text)||(/\p{L}/u.test(text)&&text===text.toLocaleUpperCase('es'))||(/:$/.test(line)&&text.split(' ').length<=9);
@@ -11,7 +11,7 @@
   const parse=(text,headings=true)=>{
     const groups=[];let group={heading:'',items:[]},pending='';
     const flush=()=>{if(pending.trim())group.items.push(clean(pending));pending='';};
-    const next=heading=>{flush();if(group.items.length)groups.push(group);group={heading:headings?clean(heading).replace(/:$/,''):'',items:[]};};
+    const next=heading=>{flush();if(group.items.length)groups.push(group);group={heading:headings?clean(heading).replace(/^#{1,6}\s*/u,'').replace(/:$/,''):'',items:[]};};
     for(const raw of String(text||'').replace(/\r\n?/g,'\n').split('\n')){
       const line=clean(raw);if(!line){flush();continue;}
       if(/^(?:LESIONES\s+TRAUM[ÁA]TICAS|DESCRIPCI[ÓO]N\s+DE\s+LESIONES|LESIONES)\s*:?$/iu.test(line))continue;

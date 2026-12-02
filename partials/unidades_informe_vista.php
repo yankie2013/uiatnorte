@@ -46,8 +46,14 @@ $editBlocks=[];
             <ul class="uri-injury-list uri-document-list"><?php foreach(UIR::dashLines($block['text']) as $document): ?><li><?= $esc($document) ?></li><?php endforeach; ?></ul>
           <?php elseif(in_array($block['title'],['Acta de levantamiento de cadáver','Protocolo de necropsia'],true)): ?>
             <?php foreach(preg_split('/\R\s*\R/',$block['text']) as $paragraph): ?>
-              <?php $lines=explode("\n",$paragraph,2);$subtitle=count($lines)===2&&in_array($lines[0],['Descripción de lesiones:','Diagnóstico presuntivo de muerte'],true); ?>
-              <?php if($subtitle&&$lines[0]==='Descripción de lesiones:'): ?>
+              <?php $lines=explode("\n",$paragraph,2);$subtitle=count($lines)===2&&in_array($lines[0],['Descripción de lesiones:','Diagnóstico presuntivo de muerte','Dosaje etílico:'],true); ?>
+              <?php if($subtitle&&$lines[0]==='Dosaje etílico:'): ?>
+                <div class="necropsy-dosaje-display"><p class="uri-report-text"><strong><u><?= $esc($lines[0]) ?></u></strong></p>
+                <?php foreach(explode("\n",$lines[1]) as $dosajeLine): ?>
+                  <?php if(in_array($dosajeLine,['Sangre:','Humor vítreo:','Orina:','Sin muestra especificada:'],true)): ?><p class="uri-report-text dosaje-specimen-title"><strong><?= $esc($dosajeLine) ?></strong></p>
+                  <?php else: ?><p class="uri-report-text"><?= $esc($dosajeLine) ?></p><?php endif; ?>
+                <?php endforeach; ?></div>
+              <?php elseif($subtitle&&$lines[0]==='Descripción de lesiones:'): ?>
                 <p class="uri-report-text"><strong><u><?= $esc($lines[0]) ?></u></strong></p>
                 <?php foreach(\App\Support\LesionText::groups($lines[1]) as $lesionGroup): ?>
                   <?php if($block['title']==='Protocolo de necropsia'&&$lesionGroup['heading']!==''): ?><p class="uri-report-text"><strong><?= $esc($lesionGroup['heading']) ?></strong></p><?php endif; ?>

@@ -99,7 +99,7 @@ final class UnidadesInformeWordService
         $source=$this->patterns[$role];$p=$this->dom->createElementNS(self::W,'w:p');$props=$this->xp->query('w:pPr',$source)->item(0);if($props)$p->appendChild($props->cloneNode(true));
         if($nativeList)$this->lists->bindSequence($p,'unidades');
         $r=$this->dom->createElementNS(self::W,'w:r');$props=$this->xp->query('w:r/w:rPr',$source)->item(0);if($props)$r->appendChild($props->cloneNode(true));
-        if($heading||in_array($text,['Descripción de lesiones:','Diagnóstico presuntivo de muerte'],true)){
+        if($heading||in_array($text,['Descripción de lesiones:','Diagnóstico presuntivo de muerte','Dosaje etílico:'],true)){
             $runProperties=$this->xp->query('w:rPr',$r)->item(0);
             if(!$runProperties){$runProperties=$this->dom->createElementNS(self::W,'w:rPr');$r->insertBefore($runProperties,$r->firstChild);}
             $bold=$this->xp->query('w:b',$runProperties)->item(0);
@@ -124,9 +124,15 @@ final class UnidadesInformeWordService
         $parts=preg_split('/\R\s*\R/',$text);
         foreach($parts as $i=>$part){
             $lines=explode("\n",$part,2);
-            if(count($lines)===2&&in_array($lines[0],['Descripción de lesiones:','Diagnóstico presuntivo de muerte'],true)){
+            if(count($lines)===2&&in_array($lines[0],['Descripción de lesiones:','Diagnóstico presuntivo de muerte','Dosaje etílico:'],true)){
                 $this->paragraph($role,$lines[0],false,false);
-                if($lines[0]==='Descripción de lesiones:'){
+                if($lines[0]==='Dosaje etílico:'){
+                    $dosajeLines=explode("\n",$lines[1]);
+                    foreach($dosajeLines as $index=>$line){
+                        $specimen=in_array($line,['Sangre:','Humor vítreo:','Orina:','Sin muestra especificada:'],true);
+                        $this->paragraph($role,$line,false,$i===count($parts)-1&&$index===count($dosajeLines)-1,$specimen);
+                    }
+                }elseif($lines[0]==='Descripción de lesiones:'){
                     $groups=\App\Support\LesionText::groups($lines[1]);
                     foreach($groups as $groupIndex=>$group){
                         if($group['heading']!=='')$this->paragraph($role,$group['heading'],false,false,true);

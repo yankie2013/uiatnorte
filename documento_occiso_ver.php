@@ -136,8 +136,7 @@ function summary_list_html($value): string {
       <div class="rowv"><div class="mut">Fecha</div><div><?= P($it,'fecha_protocolo') ?: '-' ?></div></div>
       <div class="rowv"><div class="mut">Hora</div><div><?= P($it,'hora_protocolo') ?: '-' ?></div></div>
       <div class="rowv"><div class="mut">Presuntivo</div><div><?= P($it,'presuntivo_protocolo') ?: '-' ?></div></div>
-      <?php foreach(\App\Support\DosajeNecropsia::LABELS as $field=>$label): ?><div class="rowv"><div class="mut">Alcohol etílico · <?= h($label) ?></div><div><?= h($it[$field]??'') ?: '-' ?></div></div><?php endforeach; ?>
-      <?php if(!empty($it['dosaje_sin_muestra_protocolo'])): ?><div class="rowv"><div class="mut">Dosaje anterior (sin muestra especificada)</div><div><?= h($it['dosaje_sin_muestra_protocolo']) ?></div></div><?php endif; ?>
+      <?= \App\Support\DosajeNecropsia::html((string)($it['dosaje_protocolo']??'')) ?>
       <div class="rowv"><div class="mut">Toxicologico</div><div><?= P($it,'toxicologico_protocolo') ?: '-' ?></div></div>
       <div class="rowv block">
         <div class="mut">Lesiones</div>
