@@ -619,6 +619,8 @@ function save_template_doc_dg(string $templatePath, string $tmpPath, array $mark
     foreach ($markers as $key => $value) {
         if ($key === 'acc_unidades_participantes') {
             $template->setParticipantSummary((string) $value);
+        } elseif($key==='itp_ocurrencia_policial') {
+            $template->setPoliceOccurrences((string)$value);
         } else {
         $template->setValue($key, (string) $value);
         }
@@ -777,13 +779,13 @@ function load(PDO $pdo, int $accidenteId): array
     $sortSummaryPeople($summaryPeatones);
     $sortSummaryPeople($summaryOtrosSinUnidad);
 
-    $itp = safe_fetch_one_doc($pdo, "
+    $itpRecords = safe_fetch_all_doc($pdo, "
         SELECT i.*
           FROM itp_activos i
          WHERE i.accidente_id = :id
       ORDER BY i.id DESC
-         LIMIT 1
     ", [':id' => $accidenteId]);
+    $itp=$itpRecords[0]??[];
 
     if ($itp !== []) $itp = \App\Services\CaseSceneService::overlayItp($itp, (new \App\Services\CaseSceneService($pdo))->get((int)$accidenteId));
 
@@ -848,7 +850,7 @@ function load(PDO $pdo, int $accidenteId): array
         'itp_punto_referencia' => $itp !== [] ? textv_doc($itp['punto_referencia'] ?? '') : '-',
         'itp_ubicacion_gps' => $itp !== [] ? textv_doc($itp['ubicacion_gps'] ?? '') : '-',
         'itp_localizacion_unidades' => $itp !== [] ? textv_doc($itp['localizacion_unidades'] ?? '') : '-',
-        'itp_ocurrencia_policial' => $itp !== [] ? textv_doc($itp['ocurrencia_policial'] ?? '') : '-',
+        'itp_ocurrencia_policial' => \App\Support\PoliceOccurrences::report(array_reverse($itpRecords)),
         'itp_llegada_lugar' => $itp !== [] ? textv_doc($itp['llegada_lugar'] ?? '') : '-',
         'itp_via1_descripcion' => $itp !== [] ? textv_doc($itp['descripcion_via1'] ?? '') : '-',
         'itp_via1_configuracion' => $itp !== [] ? textv_doc($itp['configuracion_via1'] ?? '') : '-',

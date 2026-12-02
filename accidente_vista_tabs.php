@@ -12767,6 +12767,7 @@ $resumenInterventionRows = [
         const target = event.target;
         if (!(target instanceof HTMLElement)) return;
         if (!target.matches('input, select, textarea')) return;
+        if (target.matches('textarea') && target.closest('.police-occurrences')) return;
         if (target.matches('input[type="button"], input[type="submit"], input[type="reset"], input[type="file"]')) return;
 
         event.preventDefault();
@@ -13714,5 +13715,7 @@ if ($officeDownloadUrl !== '') {
 <script src="assets/js/accidente-general-tabs.js?v=<?= filemtime(__DIR__.'/assets/js/accidente-general-tabs.js') ?>"></script>
 <script src="assets/js/participant-document-modal.js?v=<?= filemtime(__DIR__.'/assets/js/participant-document-modal.js') ?>"></script>
 <script src="assets/js/case-participants.js?v=<?= filemtime(__DIR__ . '/assets/js/case-participants.js') ?>"></script>
+<link rel="stylesheet" href="assets/css/police-occurrences.css?v=<?= filemtime(__DIR__.'/assets/css/police-occurrences.css') ?>">
+<script src="assets/js/police-occurrences.js?v=<?= filemtime(__DIR__.'/assets/js/police-occurrences.js') ?>"></script>
 </body>
 </html>

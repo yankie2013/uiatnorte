@@ -37,11 +37,11 @@ $renderPerson = static function (array $person) use ($esc, $editable): void {
     </section>
     <section class="tab-pane fade" id="dgi-ocurrencia" role="tabpanel" aria-labelledby="dgi-ocurrencia-tab">
       <article class="dgi-paper">
-        <div class="dgi-section-head"><h3>Transcripción de la ocurrencia policial</h3>
-          <?php if ($editable && !empty($report['itp']['id'])): ?><a class="btn-shell js-inline-open" data-participant-document href="itp_editar.php?id=<?= (int) $report['itp']['id'] ?>&amp;embed=1&amp;focus=ocurrencia_policial" data-workbench="itp-modal" data-frame="itp-modal-frame" data-presentation="modal" data-title="Editar ocurrencia policial">Editar ocurrencia</a><?php endif; ?>
+        <div class="dgi-section-head"><h3>Transcripción de las ocurrencias policiales</h3>
+          <?php if ($editable && !empty($report['itp']['id'])): ?><a class="btn-shell js-inline-open" data-participant-document href="itp_editar.php?id=<?= (int) $report['itp']['id'] ?>&amp;embed=1&amp;focus=ocurrencia_policial" data-workbench="itp-modal" data-frame="itp-modal-frame" data-presentation="modal" data-title="Editar ocurrencia policial">Editar ocurrencias</a><?php endif; ?>
         </div>
         <?php if (($m['itp_ocurrencia_policial'] ?? '-') !== '-'): ?>
-          <div class="dgi-occurrence"><?= $esc($m['itp_ocurrencia_policial']) ?></div>
+          <div class="dgi-occurrence"><?php foreach(\App\Support\PoliceOccurrences::split($m['itp_ocurrencia_policial']) as $occurrence): ?><p><?= $esc($occurrence) ?></p><?php endforeach; ?></div>
         <?php else: ?>
           <p class="dgi-empty">No hay transcripción de la ocurrencia policial registrada. Complétala en la ITP del expediente.</p>
           <?php if($editable&&empty($report['itp']['id'])): ?><a class="btn-shell" data-participant-document data-document-title="Nueva ITP" href="itp_nuevo.php?accidente_id=<?= $case ?>&amp;focus=ocurrencia_policial">Completar ITP</a><?php endif; ?>

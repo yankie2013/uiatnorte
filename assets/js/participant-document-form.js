@@ -61,7 +61,29 @@
     manifestacion: [['diligencia','Fecha y horario',['fecha','horario_inicio','hora_termino']],['modalidad','Modalidad',['modalidad']]]
   };
   const groups = [];
-  if (vehicleDocument) {
+  if (type === 'itp') {
+    const fieldsets=[...form.querySelectorAll(':scope > .fieldset')];
+    const general=fieldsets.find(node=>node.querySelector('[name="fecha_itp"]'));
+    if(general){
+      const grid=general.querySelector('.grid');
+      const make=(key,label)=>{const content=document.createElement('div');content.className='itp-tab-content';groups.push({key,label,content});return content;};
+      const data=make('datos','Datos generales'),occurrences=make('ocurrencias','Ocurrencias'),positions=make('posiciones','Ubicación de unidades'),roads=make('vias','Vías'),evidence=make('evidencias','Evidencias');
+      const dataGrid=document.createElement('div');dataGrid.className='grid';data.append(dataGrid);
+      for(const field of [...grid.children]){
+        if(field.querySelector('[name="ocurrencia_policial"],[name="llegada_lugar"]'))occurrences.append(field);
+        else if(field.querySelector('#scene-positions'))positions.append(field);
+        else dataGrid.append(field);
+      }
+      general.remove();
+      for(const card of fieldsets){
+        if(card===general)continue;
+        if(card.querySelector('#scene-evidence'))evidence.append(card);
+        else if(card.querySelector('[name="descripcion_via1"],[name="descripcion_via2"]'))roads.append(card);
+      }
+      const roadActions=form.querySelector('#btnAddVia2')?.closest('.actions');
+      if(roadActions){roadActions.classList.add('itp-road-actions');const second=roads.querySelector('#fs_via2');if(second)second.before(roadActions);else roads.append(roadActions);}
+    }
+  } else if (vehicleDocument) {
     const scope=document.querySelector('meta[name=participant-document-scope]')?.content;
     for(const card of form.querySelectorAll('[data-doc-section]')) {
       if(scope&&scope!==card.dataset.docSection){card.hidden=true;continue;}
@@ -142,7 +164,7 @@
     form.addEventListener('invalid',event=>{if(firstInvalid)return;firstInvalid=event.target;queueMicrotask(()=>{firstInvalid=null;});const index=groups.findIndex(group=>group.panel.contains(event.target));if(index!==-1)activate(index);},true);
   }
   const focusName=new URLSearchParams(location.search).get('focus');
-  if(focusName){const field=[...form.elements].find(field=>field.name===focusName);if(field){field.focus();field.scrollIntoView?.({block:'center'});}}
+  if(focusName){const field=[...form.elements].find(field=>field.name===focusName);if(field){const index=groups.findIndex(group=>group.panel.contains(field));if(index>=0)activate(index);const target=field.hidden?field.parentElement.querySelector('.police-occurrences textarea'):field;(target||field).focus();(target||field).scrollIntoView?.({block:'center'});}}
   // Associate labels to fields and retain all existing input widgets and calculation handlers.
   form.querySelectorAll('label').forEach((label,index)=>{if(label.htmlFor||label.querySelector('input,textarea,select'))return;const field=label.parentElement.querySelector('input:not([type="hidden"]),select,textarea');if(field){field.id ||= `participant-field-${index}`;label.htmlFor=field.id;}});
   const update = () => groups.forEach(group=>{const fields=[...group.panel.querySelectorAll('input:not([type="hidden"]):not([readonly]),select,textarea:not([hidden])')].filter(field=>!field.disabled);const filled=fields.filter(field=>field.value.trim()!=='').length;group.counter.textContent=`${filled} de ${fields.length} campos`;});

@@ -133,7 +133,7 @@ if ($itp === []) {
         'Punto de referencia' => textv_doc($itp['punto_referencia'] ?? ''),
         'Ubicacion GPS' => textv_doc($itp['ubicacion_gps'] ?? ''),
         'Localizacion de unidades' => preg_split('/\r?\n/', (string)($itp['localizacion_unidades'] ?? '')),
-        'Ocurrencia policial' => textv_doc($itp['ocurrencia_policial'] ?? ''),
+        'Ocurrencia policial' => \App\Support\PoliceOccurrences::split($markers['itp_ocurrencia_policial']??'-'),
         'Llegada al lugar' => textv_doc($itp['llegada_lugar'] ?? ''),
     ]);
 

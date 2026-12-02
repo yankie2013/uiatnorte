@@ -174,6 +174,22 @@ $synced=load($syncedDb,50);
 checkDgi($synced['markers']['itp_ocurrencia_policial']==='Ocurrencia actualizada en ITP','Report and Word markers must reload the same ITP value.');
 checkDgi(stripos($synced['markers']['acc_unidades_participantes'],'Nombre actualizado')!==false,'Participant updates must reach report and Word markers.');
 checkDgi(str_contains($render($synced,true),'Ocurrencia actualizada en ITP'),'Report preview must reflect source changes.');
+$multiDb=new DgiConnection($fixtures);
+$multiDb->fixtures['itp_activos']=[['id'=>10,'ocurrencia_policial'=>"Segunda ocurrencia\n\n\nTercera ocurrencia"],['id'=>9,'ocurrencia_policial'=>'Primera ocurrencia']];
+$multi=load($multiDb,50);
+checkDgi(\App\Support\PoliceOccurrences::split($multi['markers']['itp_ocurrencia_policial'])===['Primera ocurrencia','Segunda ocurrencia','Tercera ocurrencia'],'All ITP occurrences must appear in chronological record order.');
+if(!class_exists(\PhpOffice\PhpWord\TemplateProcessor::class))require dirname(__DIR__).'/vendor/autoload.php';
+$tmpOccurrence=tempnam(sys_get_temp_dir(),'uiat_occurrences_');
+try {
+    \App\Support\DatosGeneralesInforme\save_template_doc_dg(dirname(__DIR__).'/plantillas/word_informe_datos_generales.docx',$tmpOccurrence,$multi['markers']);
+    $z=new ZipArchive();$z->open($tmpOccurrence);$xml=$z->getFromName('word/document.xml');$z->close();
+    $dom=new DOMDocument();checkDgi($dom->loadXML($xml,LIBXML_NONET),'Occurrence export must be valid OOXML.');
+    $xp=new DOMXPath($dom);$xp->registerNamespace('w','http://schemas.openxmlformats.org/wordprocessingml/2006/main');$found=[];
+    foreach($xp->query('//w:p') as $paragraph)foreach(['Primera ocurrencia','Segunda ocurrencia','Tercera ocurrencia'] as $item)if(str_contains($paragraph->textContent,$item)){
+        $found[]=$item;checkDgi($xp->evaluate('string(w:pPr/w:jc/@w:val)',$paragraph)==='both','Each occurrence must use justified template paragraphs.');
+    }
+    checkDgi($found===['Primera ocurrencia','Segunda ocurrencia','Tercera ocurrencia'],'Word must contain successive distinct occurrence paragraphs.');
+} finally {unlink($tmpOccurrence);}
 $readonly = $render($report, false);
 checkDgi(!str_contains($readonly, 'Editar ocurrencia') && !str_contains($readonly, 'js-header-edit-general'), 'Read-only report must not offer editing.');
 

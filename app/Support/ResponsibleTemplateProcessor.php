@@ -132,6 +132,33 @@ final class ResponsibleTemplateProcessor extends TemplateProcessor
         $this->setValue('acc_unidades_participantes', $value);
     }
 
+    public function setPoliceOccurrences(string $value): void
+    {
+        $ns='http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+        $dom=new DOMDocument();$dom->preserveWhiteSpace=true;
+        if(!$dom->loadXML($this->tempDocumentMainPart,LIBXML_NONET))throw new RuntimeException('Documento Word inválido.');
+        $xp=new DOMXPath($dom);$xp->registerNamespace('w',$ns);
+        foreach(iterator_to_array($xp->query('//w:p')) as $paragraph){
+            $text=implode('',array_map(static fn($n)=>$n->textContent,iterator_to_array($xp->query('.//w:t',$paragraph))));
+            if(!str_contains($text,'${itp_ocurrencia_policial}'))continue;
+            foreach(PoliceOccurrences::split($value) as $item){
+                $copy=$paragraph->cloneNode(true);
+                $properties=$xp->query('./w:pPr',$copy)->item(0);
+                $runProperties=$xp->query('.//w:rPr',$copy)->item(0)?->cloneNode(true);
+                foreach(iterator_to_array($copy->childNodes) as $node)if($node!==$properties)$copy->removeChild($node);
+                if(!$properties){$properties=$dom->createElementNS($ns,'w:pPr');$copy->appendChild($properties);}
+                $alignment=$xp->query('./w:jc',$properties)->item(0);
+                if(!$alignment){$alignment=$dom->createElementNS($ns,'w:jc');$properties->appendChild($alignment);}
+                $alignment->setAttributeNS($ns,'w:val','both');
+                $run=$dom->createElementNS($ns,'w:r');if($runProperties)$run->appendChild($runProperties);
+                $content=$dom->createElementNS($ns,'w:t');$content->appendChild($dom->createTextNode(str_replace('${itp_ocurrencia_policial}',$item,$text)));
+                $run->appendChild($content);$copy->appendChild($run);$paragraph->parentNode->insertBefore($copy,$paragraph);
+            }
+            $paragraph->parentNode->removeChild($paragraph);
+        }
+        $this->tempDocumentMainPart=$dom->saveXML();
+    }
+
     private static function contextProfile(): ?array {
         if (is_array($GLOBALS['data']['responsable_documento'] ?? null)) return $GLOBALS['data']['responsable_documento'];
         foreach(['oficio','of','row','acta','manifestacion','registro'] as $key) {

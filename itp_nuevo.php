@@ -197,5 +197,7 @@ if (!$embed) include __DIR__ . '/sidebar.php';
 <script src="https://maps.googleapis.com/maps/api/js?key=AIzaSyBBnJS7WFYPLcroPFi-l0felTh2UW_QR4Q&libraries=places&callback=initGpsMap" async defer></script>
 <script type="application/json" id="itp-localization-options"><?= json_encode(['caseId' => $itpLocalizationCase, 'items' => $itpLocalizationOptions], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE) ?></script>
 
+<link rel="stylesheet" href="assets/css/police-occurrences.css?v=<?= filemtime(__DIR__.'/assets/css/police-occurrences.css') ?>">
+<script src="assets/js/police-occurrences.js?v=<?= filemtime(__DIR__.'/assets/js/police-occurrences.js') ?>"></script>
 </body>
 </html>

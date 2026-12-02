@@ -70,3 +70,16 @@ body.participant-document-form.p{padding:12px;background:#fff}
 .participant-document-form[data-document-type=vehiculo] .vehicle-chip{padding:6px 10px}
 .participant-document-form[data-document-type=vehiculo] .peritaje-image-field{padding:8px;margin-top:10px}
 @media(min-width:700px){.participant-document-form[data-document-type=vehiculo] .participant-form-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+/* Shared ITP editor: compact tabs retain all scene and road widgets. */
+.participant-document-form[data-document-type=itp] #frmItp{padding:10px}
+.participant-document-form[data-document-type=itp] #frmItp>.fieldset{padding:8px 10px;margin-bottom:10px;border-radius:10px}
+.participant-document-form[data-document-type=itp] .itp-tab-content{display:grid;gap:10px}
+.participant-document-form[data-document-type=itp] .itp-tab-content>.fieldset{margin:0;padding:10px;border-radius:10px}
+.participant-document-form[data-document-type=itp] .itp-tab-content .fieldset h2{font-size:13px!important;margin:0 0 8px!important}
+.participant-document-form[data-document-type=itp] .itp-tab-content .grid{gap:10px}
+.participant-document-form[data-document-type=itp] .itp-road-actions{position:static;border:0;margin:0;padding:0}
+.participant-document-form[data-document-type=itp] .participant-form-tabs button{flex-basis:120px}
+.participant-document-form[data-document-type=itp] .toolbar{gap:8px;margin-bottom:10px}
+.participant-document-form[data-document-type=itp] .toolbar h1{font-size:18px;margin:0}
+.participant-document-form[data-document-type=itp] .small{font-size:11px}
