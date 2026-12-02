@@ -52,6 +52,15 @@ final class UnidadesInformeOutline
             if($get('CITV N.º')!==''||$get('Certificadora')!=='')$lines[]=self::join([$item('CITV N.º','Certificado de inspección técnica vehicular N.º '),$item('Certificadora','expedido por '),$get('CITV desde')!==''?'vigente desde '.self::date($get('CITV desde')):'',$get('CITV hasta')!==''?'hasta el '.self::date($get('CITV hasta')):'']);
             return implode("\n\n",$lines);
         }
+        if($title==='Protocolo de necropsia') {
+            $parts=[];
+            $intro=self::join([$item('Número','Protocolo de necropsia N.º '),$get('Fecha')!==''?'de fecha '.self::date($get('Fecha')):'']);
+            if($intro!=='')$parts[]=$intro;
+            if($get('Lesiones')!=='')$parts[]="Descripción de lesiones:\n".$get('Lesiones');
+            if($get('Diagnóstico')!=='')$parts[]="Diagnóstico presuntivo de muerte\n“".$get('Diagnóstico').'”';
+            foreach(['Dosaje','Toxicológico'] as $label)if($get($label)!=='')$parts[]=$label.': '.$get($label);
+            return implode("\n\n",$parts);
+        }
         if($title==='Informe pericial de recepción de cadáver') {
             $pending=static fn($value)=>trim((string)$value)!==''?trim((string)$value):'Sin registrar';
             $text='N.° '.$pending($get('Número')).', de fecha '.$pending(self::date($get('Fecha')))

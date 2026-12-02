@@ -1147,6 +1147,7 @@ function field_html(string $key, mixed $value): string
         return '—';
     }
 
+    if($key==='lesiones_protocolo')return \App\Support\LesionText::html((string)$value);
     if (in_array($key, ['danos_peritaje', 'lesiones_levantamiento', 'lesiones_protocolo'], true)) {
         return render_hyphen_list_html((string) $value);
     }
@@ -13705,6 +13706,7 @@ if ($officeDownloadUrl !== '') {
 <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px"><strong id="case-participant-dialog-title">Nuevo registro</strong><button type="button" class="btn-shell" id="case-participant-dialog-close">Cerrar</button></div>
 <iframe id="case-participant-create-frame" title="Nuevo participante" style="width:100%;height:75vh;border:0"></iframe>
 </dialog>
+<link rel="stylesheet" href="assets/css/lesion-import.css?v=<?= filemtime(__DIR__.'/assets/css/lesion-import.css') ?>">
 <link rel="stylesheet" href="assets/css/participant-document-form.css?v=<?= filemtime(__DIR__.'/assets/css/participant-document-form.css') ?>">
 <script src="assets/js/participant-document-modal.js?v=<?= filemtime(__DIR__.'/assets/js/participant-document-modal.js') ?>"></script>
 <script src="assets/js/case-participants.js?v=<?= filemtime(__DIR__ . '/assets/js/case-participants.js') ?>"></script>

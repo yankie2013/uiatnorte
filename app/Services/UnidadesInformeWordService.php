@@ -94,12 +94,12 @@ final class UnidadesInformeWordService
         };
         foreach($blocks as $b){if(($b['kind']??'')==='vehiculo')$buffer[]=$b;else{$flush();$result[]=$b;}}$flush();return $result;
     }
-    private function paragraph(string $role,string $text,bool $nativeList=false,bool $space=true): void {
+    private function paragraph(string $role,string $text,bool $nativeList=false,bool $space=true,bool $heading=false): void {
         if(!isset($this->patterns[$role]))throw new RuntimeException('Falta el patrón Word: '.$role);
         $source=$this->patterns[$role];$p=$this->dom->createElementNS(self::W,'w:p');$props=$this->xp->query('w:pPr',$source)->item(0);if($props)$p->appendChild($props->cloneNode(true));
         if($nativeList)$this->lists->bindSequence($p,'unidades');
         $r=$this->dom->createElementNS(self::W,'w:r');$props=$this->xp->query('w:r/w:rPr',$source)->item(0);if($props)$r->appendChild($props->cloneNode(true));
-        if(in_array($text,['Descripción de lesiones:','Diagnóstico presuntivo de muerte'],true)){
+        if($heading||in_array($text,['Descripción de lesiones:','Diagnóstico presuntivo de muerte'],true)){
             $runProperties=$this->xp->query('w:rPr',$r)->item(0);
             if(!$runProperties){$runProperties=$this->dom->createElementNS(self::W,'w:rPr');$r->insertBefore($runProperties,$r->firstChild);}
             $bold=$this->xp->query('w:b',$runProperties)->item(0);
@@ -115,7 +115,7 @@ final class UnidadesInformeWordService
                 $before=$this->xp->query('w:effect|w:bdr|w:shd|w:fitText|w:vertAlign|w:rtl|w:cs|w:em|w:lang|w:eastAsianLayout|w:specVanish|w:oMath',$runProperties)->item(0);
                 $runProperties->insertBefore($underline,$before);
             }
-            $underline->setAttributeNS(self::W,'w:val','single');
+            $underline->setAttributeNS(self::W,'w:val',$heading?'none':'single');
         }
         $this->appendText($r,$text);$p->appendChild($r);$this->body->appendChild($p);
         if($space)foreach($this->spacers[$role]??[] as $blank)$this->body->appendChild($blank->cloneNode(true));
@@ -127,9 +127,10 @@ final class UnidadesInformeWordService
             if(count($lines)===2&&in_array($lines[0],['Descripción de lesiones:','Diagnóstico presuntivo de muerte'],true)){
                 $this->paragraph($role,$lines[0],false,false);
                 if($lines[0]==='Descripción de lesiones:'){
-                    $injuries=preg_split('/\R/',$lines[1]);
-                    foreach($injuries as $j=>$injury){
-                        $this->dashParagraph($role,preg_replace('/^\s*[-•]\s*/u','',$injury),$i===count($parts)-1&&$j===count($injuries)-1);
+                    $groups=\App\Support\LesionText::groups($lines[1]);
+                    foreach($groups as $groupIndex=>$group){
+                        if($group['heading']!=='')$this->paragraph($role,$group['heading'],false,false,true);
+                        foreach($group['items'] as $j=>$injury)$this->dashParagraph($role,$injury,$i===count($parts)-1&&$groupIndex===count($groups)-1&&$j===count($group['items'])-1);
                     }
                 }else $this->paragraph($role,$lines[1],false,$i===count($parts)-1);
 

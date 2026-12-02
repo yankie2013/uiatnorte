@@ -83,6 +83,7 @@ function summary_list_html($value): string {
   .summary-actions{display:flex;justify-content:flex-end}
   @media(max-width:920px){.grid2{grid-template-columns:1fr !important}.rowv{grid-template-columns:1fr}}
 </style>
+<link rel="stylesheet" href="assets/css/lesion-import.css?v=<?= filemtime(__DIR__.'/assets/css/lesion-import.css') ?>">
 </head>
 <body>
 <?php require_once __DIR__ . '/sidebar.php'; ?>
@@ -140,7 +141,7 @@ function summary_list_html($value): string {
       <div class="rowv block">
         <div class="mut">Lesiones</div>
         <div class="summary-wrap">
-          <div class="summary-box list" id="occ-lesiones-protocolo"><?= summary_list_html($it['lesiones_protocolo'] ?? '') ?></div>
+          <div class="summary-box list" id="occ-lesiones-protocolo"><?= \App\Support\LesionText::html((string)($it['lesiones_protocolo'] ?? '')) ?></div>
           <div class="summary-actions"><button type="button" class="btn small" onclick="copyTextFromId('occ-lesiones-protocolo')">Copiar</button></div>
         </div>
       </div>

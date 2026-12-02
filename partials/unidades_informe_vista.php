@@ -44,12 +44,15 @@ $editBlocks=[];
           <?php elseif($block['type']==='image'): ?><?php if(UIR::imagePath($block['path'])): ?><img class="uri-photo" src="<?= $esc($block['path']) ?>" alt="<?= $esc($block['title']) ?>" loading="lazy"><?php else: ?><p class="uri-missing">Fotografía no disponible.</p><?php endif; ?>
           <?php elseif($block['title']==='Documentos'&&!$empty): ?>
             <ul class="uri-injury-list uri-document-list"><?php foreach(UIR::dashLines($block['text']) as $document): ?><li><?= $esc($document) ?></li><?php endforeach; ?></ul>
-          <?php elseif($block['title']==='Acta de levantamiento de cadáver'): ?>
+          <?php elseif(in_array($block['title'],['Acta de levantamiento de cadáver','Protocolo de necropsia'],true)): ?>
             <?php foreach(preg_split('/\R\s*\R/',$block['text']) as $paragraph): ?>
               <?php $lines=explode("\n",$paragraph,2);$subtitle=count($lines)===2&&in_array($lines[0],['Descripción de lesiones:','Diagnóstico presuntivo de muerte'],true); ?>
               <?php if($subtitle&&$lines[0]==='Descripción de lesiones:'): ?>
                 <p class="uri-report-text"><strong><u><?= $esc($lines[0]) ?></u></strong></p>
-                <ul class="uri-injury-list"><?php foreach(preg_split('/\R/',$lines[1]) as $injury): ?><li><?= $esc(preg_replace('/^\s*[-•]\s*/u','',$injury)) ?></li><?php endforeach; ?></ul>
+                <?php foreach(\App\Support\LesionText::groups($lines[1]) as $lesionGroup): ?>
+                  <?php if($block['title']==='Protocolo de necropsia'&&$lesionGroup['heading']!==''): ?><p class="uri-report-text"><strong><?= $esc($lesionGroup['heading']) ?></strong></p><?php endif; ?>
+                  <ul class="uri-injury-list"><?php foreach($lesionGroup['items'] as $injury): ?><li><?= $esc($injury) ?></li><?php endforeach; ?></ul>
+                <?php endforeach; ?>
               <?php else: ?>
                 <p class="uri-report-text"><?php if($subtitle): ?><strong><u><?= $esc($lines[0]) ?></u></strong><br><?= $esc($lines[1]) ?><?php else: ?><?= $esc($paragraph) ?><?php endif; ?></p>
               <?php endif; ?>

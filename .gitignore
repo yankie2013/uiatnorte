@@ -52,3 +52,9 @@ __pycache__/
 *.backup_*
 *.bak
 /docs/sql/uiatnorte_dev.sql
+
+# Ship the local browser OCR runtime and Spanish model with participant forms.
+!assets/vendor/
+assets/vendor/*
+!assets/vendor/tesseract/
+!assets/vendor/tesseract/**

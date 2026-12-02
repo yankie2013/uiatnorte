@@ -234,7 +234,7 @@ input:focus,select:focus,textarea:focus{ border-color:var(--primary); box-shadow
           </div>
           <div>
             <label>Lesiones</label>
-            <div class="multi" data-name="lesiones_levantamiento">
+            <div class="multi" data-name="lesiones_levantamiento" data-lesion-editor>
               <div class="rows"></div>
               <textarea name="lesiones_levantamiento" hidden></textarea>
             </div>
@@ -278,7 +278,7 @@ input:focus,select:focus,textarea:focus{ border-color:var(--primary); box-shadow
           </div>
           <div>
             <label>Lesiones</label>
-            <div class="multi" data-name="lesiones_protocolo">
+            <div class="multi" data-name="lesiones_protocolo" data-lesion-editor>
               <div class="rows"></div>
               <textarea name="lesiones_protocolo" hidden></textarea>
             </div>
@@ -405,7 +405,7 @@ const OCCISO_SECTION_LOCK = <?= json_encode($section, JSON_UNESCAPED_UNICODE | J
     hidden.value = values.join('\n');
   }
 
-  document.querySelectorAll('.multi').forEach(m=>{
+  document.querySelectorAll('.multi:not([data-lesion-editor])').forEach(m=>{
     const rowsBox = m.querySelector('.rows');
     const hidden  = m.querySelector('textarea[hidden]');
 

@@ -25,7 +25,7 @@ $fields=(new ReflectionClass(DocumentoOccisoRepository::class))->getConstant('FI
 $connection->exec('CREATE TABLE documento_occiso(id INTEGER PRIMARY KEY AUTOINCREMENT,persona_id INTEGER,accidente_id INTEGER,'.implode(',',array_map(static fn($field)=>$field.' TEXT',$fields)).')');
 $connection->exec('CREATE VIEW documento_occiso_activos AS SELECT * FROM documento_occiso');
 $service=new DocumentoOccisoService(new DocumentoOccisoRepository($connection));
-$id=$service->crear(['persona_id'=>71,'accidente_id'=>50,'fecha_levantamiento'=>'2026-11-30','hora_levantamiento'=>'10:00','lesiones_levantamiento'=>"Lesión original\nSegunda lesión",'presuntivo_levantamiento'=>'Diagnóstico original','numero_pericial'=>'PERICIAL-ORIGINAL','fecha_pericial'=>'2026-11-30','numero_protocolo'=>'PROTOCOLO-ORIGINAL','tratamiento_epicrisis'=>'Tratamiento conservado']);
+$id=$service->crear(['persona_id'=>71,'accidente_id'=>50,'fecha_levantamiento'=>'2026-11-30','hora_levantamiento'=>'10:00','lesiones_levantamiento'=>"Lesión original\nSegunda lesión",'presuntivo_levantamiento'=>'Diagnóstico original','numero_pericial'=>'PERICIAL-ORIGINAL','fecha_pericial'=>'2026-11-30','numero_protocolo'=>'PROTOCOLO-ORIGINAL','lesiones_protocolo'=>"EXAMEN EXTERNO:\n- HERIDA CONTUSA EN CUELLO\n- Excoriación frontal.\nEXAMEN INTERNO:\n- Fractura de cráneo.",'tratamiento_epicrisis'=>'Tratamiento conservado']);
 $loaded=$service->detalle($id);
 $submitted=array_intersect_key($loaded,array_flip($fields));$submitted['lesiones_levantamiento']="Lesión corregida\nSegunda lesión";$submitted['presuntivo_levantamiento']='Diagnóstico corregido';
 $service->actualizar($id,$submitted);$updated=$service->detalle($id);
@@ -36,9 +36,17 @@ $unit=$report['units'][0];$outline=UnidadesInformeOutline::build($unit);
 $acta=array_values(array_filter($outline,static fn($block)=>$block['title']==='Acta de levantamiento de cadáver'))[0];
 assertDocument(str_contains($acta['text'],'Lesión corregida')&&str_contains($acta['text'],'Diagnóstico corregido'),'Report must immediately use the saved source data.');
 assertDocument($acta['source_edit']['id']===$id,'Report edit action must reopen the same source record.');
+$lesionGroups=\App\Support\LesionText::groups($updated['lesiones_protocolo']);
+assertDocument(count($lesionGroups)===2&&count($lesionGroups[0]['items'])===2,'Necropsy headings and individual injuries must survive saving.');
+assertDocument(str_contains(\App\Support\LesionText::html($updated['lesiones_protocolo']),'<strong>EXAMEN EXTERNO</strong>'),'Participant view must show necropsy headings.');
+assertDocument(!str_contains(\App\Support\LesionText::html('CABEZA:'."\n".'- <script>alert(1)</script>'),'<script>'),'Lesion content must be escaped.');
+
 $file=tempnam(sys_get_temp_dir(),'participant-save-');
 try{
     (new UnidadesInformeWordService())->generate($report,$unit,$file);$zip=new ZipArchive();$zip->open($file);$xml=$zip->getFromName('word/document.xml');$zip->close();
+    $dom=new DOMDocument();$dom->loadXML($xml);$xp=new DOMXPath($dom);$xp->registerNamespace('w','http://schemas.openxmlformats.org/wordprocessingml/2006/main');
+    assertDocument($xp->query('//w:r[w:t="EXAMEN EXTERNO"]/w:rPr/w:b[@w:val="true"]')->length>0,'Word must format necropsy section headings in bold.');
+    assertDocument($xp->query('//w:p[w:r/w:t="HERIDA CONTUSA EN CUELLO"]/w:pPr/w:ind[@w:hanging="240"]')->length>0,'Each necropsy injury must retain its aligned dash in Word.');
     assertDocument(str_contains($xml,'Lesión corregida')&&str_contains($xml,'Diagnóstico corregido')&&str_contains($xml,'PERICIAL-ORIGINAL'),'Word download must reuse the edited record and preserve other sections.');
 }finally{unlink($file);}
 echo "PASS: source update, no duplicate record, preserved hidden tabs, refreshed report and Word download use the same saved data.\n";
