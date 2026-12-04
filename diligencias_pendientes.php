@@ -81,10 +81,6 @@ Page::start('Diligencias','assets/css/diligencias-inbox.css?v='.filemtime(__DIR_
 <p id="inbox-status" role="status" aria-live="polite"><?= Page::escape($error) ?></p>
 <?php if ($error): ?><a class="inbox-retry" href="diligencias_pendientes.php">Volver a intentar</a><?php endif; ?>
 <div class="inbox-layout" data-csrf="<?= Page::escape(\App\Support\Access::csrf()) ?>" data-selected-id="<?= (int)($selected['id']??0) ?>">
-  <aside class="inbox-detail-pane" aria-label="Expediente de la diligencia seleccionada">
-    <button class="inbox-mobile-back" type="button">← Volver a la lista</button>
-    <div id="inbox-detail" tabindex="-1"><?= $detailHtml ?></div>
-  </aside>
   <div class="inbox-list-pane" aria-label="Lista de diligencias" tabindex="0">
 <nav class="inbox-state-filters" aria-label="Filtrar diligencias por estado" data-current-state="<?= Page::escape($state) ?>">
 <?php foreach (['Pendiente'=>'Pendiente','En proceso'=>'En proceso','Realizado'=>'Realizadas'] as $value=>$label):
@@ -95,6 +91,10 @@ Page::start('Diligencias','assets/css/diligencias-inbox.css?v='.filemtime(__DIR_
 <?php endforeach; ?>
 </nav>
 <div id="inbox-list"><?= $listHtml ?></div></div>
+  <aside class="inbox-detail-pane" aria-label="Expediente de la diligencia seleccionada">
+    <button class="inbox-mobile-back" type="button">← Volver a la lista</button>
+    <div id="inbox-detail" tabindex="-1"><?= $detailHtml ?></div>
+  </aside>
 </div>
 <dialog id="inbox-task-dialog" class="inbox-task-dialog" aria-labelledby="inbox-modal-title">
   <header class="inbox-modal-header"><h2 id="inbox-modal-title">Consulta de diligencia</h2><button type="button" class="inbox-modal-close" aria-label="Cerrar consulta">×</button></header>
