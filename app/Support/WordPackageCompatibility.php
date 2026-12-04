@@ -13,7 +13,7 @@ final class WordPackageCompatibility
     private const W='http://schemas.openxmlformats.org/wordprocessingml/2006/main';
     public static function normalize(ZipArchive $zip, bool $preserveLineSpacing = true): void
     {
-        $d=new DOMDocument();if(!$d->loadXML($zip->getFromName('word/settings.xml'),LIBXML_NONET))throw new RuntimeException('Configuración Word no válida.');
+        $d=new DOMDocument();if(!$d->loadXML(self::readPart($zip, 'word/settings.xml'),LIBXML_NONET))throw new RuntimeException('Configuración Word no válida.');
         $x=new DOMXPath($d);$x->registerNamespace('w',self::W);$x->registerNamespace('m','http://schemas.openxmlformats.org/officeDocument/2006/math');
         if($preserveLineSpacing)foreach(iterator_to_array($x->query('//w:mailMerge')) as $merge)$merge->parentNode->removeChild($merge);
         // The prepared models omit note parts; their separator IDs must not survive.
@@ -44,12 +44,29 @@ final class WordPackageCompatibility
         self::spaceHeadings($zip);
     }
 
+    /** Some libzip versions cannot read a replaced entry until changes are saved. */
+    private static function readPart(ZipArchive $zip, string $name): string
+    {
+        $xml = $zip->getFromName($name);
+        if ($xml === false && $zip->locateName($name) !== false) {
+            $path = $zip->filename;
+            if (!$zip->close() || $zip->open($path) !== true) {
+                throw new RuntimeException('No se pudo guardar y reabrir la plantilla Word.');
+            }
+            $xml = $zip->getFromName($name);
+        }
+        if (!is_string($xml) || $xml === '') {
+            throw new RuntimeException('No se pudo leer la parte de la plantilla Word: '.$name);
+        }
+        return $xml;
+    }
+
     /** A 12pt gap before each heading separates it from the previous section. */
     private static function spaceHeadings(ZipArchive $zip): void
     {
         $styles=new DOMDocument();$document=new DOMDocument();
-        if(!$styles->loadXML($zip->getFromName('word/styles.xml'),LIBXML_NONET)
-            ||!$document->loadXML($zip->getFromName('word/document.xml'),LIBXML_NONET))throw new RuntimeException('Formato Word no válido.');
+        if(!$styles->loadXML(self::readPart($zip, 'word/styles.xml'),LIBXML_NONET)
+            ||!$document->loadXML(self::readPart($zip, 'word/document.xml'),LIBXML_NONET))throw new RuntimeException('Formato Word no válido.');
         $sx=new DOMXPath($styles);$sx->registerNamespace('w',self::W);
         $headings=[];$parents=[];
         foreach($sx->query('/w:styles/w:style') as $style){
