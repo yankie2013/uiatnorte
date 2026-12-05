@@ -368,3 +368,100 @@
  .uiat-case-view .uiat-user-topbar-right{min-height:38px;}
  .uiat-case-view .uiat-user-avatar{width:28px;height:28px;}
 }
+
+/* The native open button spans each card; contact controls remain separate. */
+@media screen {
+ .uiat-case-view .case-overview-layout .participants-overview .overview-group-content:not([hidden]){display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:10px;align-items:stretch;padding:10px!important;}
+ .uiat-case-view .case-overview-layout .participants-overview :is(.overview-linked-row,.overview-related-people){display:contents;}
+ .uiat-case-view .case-overview-layout .participants-overview.participants-overview :is(.participant-overview-person,.overview-unit-vehicle){position:relative;isolation:isolate;box-sizing:border-box;display:grid;grid-template-columns:30px minmax(0,1fr) auto;align-items:start;align-content:center;align-self:stretch;justify-self:stretch;gap:6px 9px;width:100%;max-width:none;min-height:100px;height:auto;margin:0;padding:12px!important;border-radius:12px;box-shadow:none;cursor:pointer;}
+ .uiat-case-view .case-overview-layout .participants-overview .overview-person-info{grid-column:2;grid-row:1;}
+ .uiat-case-view .case-overview-layout .participants-overview .participant-overview-person>.case-person-actions{grid-column:3;grid-row:1;align-self:center;position:relative;z-index:2;margin:0;padding:0;}
+ .uiat-case-view .case-overview-layout .participants-overview .participant-overview-person>.case-person-actions:not(:has(button,a,input)){display:none;}
+ .uiat-case-view .case-overview-layout .participants-overview .overview-company-representative .case-person-actions{position:relative;z-index:2;}
+ .uiat-case-view .case-overview-layout .participants-overview .overview-unit-vehicle-info{grid-column:2;grid-row:1;align-self:center;}
+ .uiat-case-view .case-overview-layout .participants-overview .overview-vehicle-icon{width:30px;height:30px;align-self:center;}
+ .uiat-case-view .case-overview-layout .participants-overview .participant-card-open{position:absolute;inset:0;z-index:1;display:block;width:100%;height:100%;min-height:0;margin:0;padding:0;border:0;border-radius:inherit;background:transparent;box-shadow:none;cursor:pointer;}
+ .uiat-case-view .case-overview-layout .participants-overview .participant-card-open:hover{background:#4388c008;box-shadow:inset 0 0 0 1px #4388c066;}
+ .uiat-case-view .case-overview-layout .participants-overview .participant-card-open:focus-visible{outline:3px solid #3685c5;outline-offset:2px;}
+ .uiat-case-view .case-overview-layout .participants-overview .participant-card-open:disabled{cursor:wait;}
+ .uiat-case-view .case-overview-layout .participants-overview .overview-unit-pending{grid-column:1/-1;}
+}
+@media screen and (max-width:760px){
+ .uiat-case-view .case-overview-layout .participants-overview .overview-group-content:not([hidden]){grid-template-columns:minmax(0,1fr);gap:6px;padding:6px!important;}
+ .uiat-case-view .case-overview-layout .participants-overview.participants-overview :is(.participant-overview-person,.overview-unit-vehicle){grid-template-columns:26px minmax(0,1fr) auto;min-height:80px;padding:9px!important;gap:5px 8px;}
+}
+
+/* Relationship rows stay together inside one unit, rather than a flat grid. */
+@media screen {
+ .uiat-case-view .case-overview-layout .participants-overview .overview-group-content:not([hidden]):has(>.participant-relation-card){display:flex;flex-direction:column;gap:10px;}
+ .participant-relation-card{min-width:0;max-width:100%;border:1px solid #cbdde8;border-left:3px solid #4791a2;border-radius:12px;background:var(--card,#fff);overflow:visible;}
+ .participant-relation-card.relation-person{border-left-color:#5986c7;}
+ .participant-relation-card.relation-family{border-left-color:#9a79b7;}
+ .participant-relation-title{margin:0;padding:8px 12px;border-bottom:1px solid var(--line,#e2eaf1);font-size:11px;font-weight:700;color:var(--text,#29495f);line-height:1.5;}
+ .participant-relation-members{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));align-items:stretch;min-width:0;padding:7px;gap:7px;}
+ .uiat-case-view .case-overview-layout .participants-overview.participants-overview .participant-relation-members :is(.participant-overview-person,.overview-unit-vehicle){min-height:88px;border:1px solid color-mix(in srgb,var(--role-accent,var(--unit-accent,#6297b6)) 30%,#dce5ef);border-radius:9px;background:var(--card,#fff);margin:0;padding:10px!important;box-shadow:none;}
+ .uiat-case-view .case-overview-layout .participants-overview .participant-relation-members .overview-person-group-heading{display:none;}
+ .relation-deceased-link{display:inline;padding:0;border:0;background:transparent;color:inherit;font:inherit;font-weight:700;text-decoration:underline;text-underline-offset:2px;cursor:pointer;}
+ .relation-deceased-link:focus-visible{outline:2px solid #3685c5;outline-offset:2px;}
+ html[data-theme-resolved=dark] .participant-relation-card{border-color:#405c73;}
+ html[data-theme-resolved=dark] .participant-relation-card.relation-person{border-left-color:#5986c7;}
+ html[data-theme-resolved=dark] .participant-relation-card.relation-family{border-left-color:#9a79b7;}
+}
+@media screen and (max-width:760px){
+ .participant-relation-members{grid-template-columns:minmax(0,1fr);}
+ .participant-relation-title{font-size:10px;padding:6px 9px;}
+ .uiat-case-view .case-overview-layout .participants-overview.participants-overview .participant-relation-members :is(.participant-overview-person,.overview-unit-vehicle){min-height:72px;padding:8px!important;border-radius:9px;}
+ .participant-relation-members>.participant-overview-person{border-top:1px solid var(--line,#e2eaf1);}
+}
+
+/* Participant detail modal reuses the live form, preserving its inputs and handlers. */
+.participant-card-dialog{box-sizing:border-box;width:min(1120px,calc(100vw - 32px));max-width:calc(100vw - 32px);height:min(860px,calc(100dvh - 32px));max-height:calc(100dvh - 32px);padding:0;border:1px solid #cadbe9;border-radius:18px;background:var(--card,#fff);color:var(--text,#20334b);overflow:hidden;box-shadow:0 24px 80px #10253e44;}
+.participant-card-dialog[open]{display:flex;flex-direction:column;}
+.participant-card-dialog::backdrop{background:#12243c88;backdrop-filter:blur(4px);}
+.participant-card-dialog>header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 18px;flex:0 0 auto;border-bottom:1px solid var(--line,#dce5ef);background:var(--card,#f8fbff);}
+.participant-card-dialog>header h2{min-width:0;margin:0;font-size:17px;font-weight:700;line-height:1.4;overflow-wrap:anywhere;}
+.participant-card-dialog-body{flex:1;min-height:0;min-width:0;overflow:auto;padding:14px;overscroll-behavior:contain;}
+.participant-card-dialog-body> .tab-pane{display:block!important;opacity:1;}
+.participant-card-dialog-body>.lawyer-record-card{display:block;}
+body.has-participant-card-dialog{overflow:hidden;}
+.participant-card-dialog .vehicle-summary-block-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));}
+@media(max-width:760px){
+ .participant-card-dialog{width:calc(100vw - 12px);max-width:calc(100vw - 12px);height:calc(100dvh - 12px);max-height:calc(100dvh - 12px);border-radius:12px;}
+ .participant-card-dialog>header{padding:10px 12px;}
+ .participant-card-dialog>header h2{font-size:15px!important;}
+ .participant-card-dialog-body{padding:8px;}
+}
+
+.participant-card-dialog :is(.record-detail-copy,.copy-name-btn,.js-copy-name){display:none!important;}
+
+.case-legacy-people[hidden]{display:none!important}
+@media screen and (max-width:760px){
+ .uiat-case-view .case-overview-layout.case-mobile-section>.case-module-sidebar{display:flex!important;grid-column:1/-1;grid-row:2!important;}
+ .uiat-case-view .case-module-sidebar #accTabs{display:flex!important;flex-direction:row;flex-wrap:nowrap;gap:6px;overflow-x:auto;padding:3px 0 7px;max-width:100%;}
+ .uiat-case-view .case-module-sidebar #accTabs>.nav-link:not([hidden]),
+ .uiat-case-view .case-module-sidebar #accTabs>.case-mobile-general-button{flex:0 0 auto;flex-direction:row;justify-content:flex-start;width:auto!important;min-height:38px;padding:7px 10px!important;border-radius:9px;}
+ .uiat-case-view .case-module-sidebar #accTabs .tab-sub{display:none;}
+ .uiat-case-view .case-module-sidebar #accTabs .main-tab-title{white-space:nowrap;font-size:11px;}
+ .uiat-case-view .case-overview-layout.case-mobile-section>.tabs-shell-main,
+ .uiat-case-view .case-overview-layout.case-mobile-general-active>.case-mobile-general-screen{grid-row:3!important;}
+ .uiat-case-view .case-mobile-section:not(.case-mobile-general-active)>.case-mobile-screen-heading>a{display:none;}
+}
+
+/* Unit identity first, then its driver on a separate line. */
+.uiat-case-view .case-overview-layout .participants-overview .participant-overview-unit>header.overview-unit-heading{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px 12px;align-items:center;}
+.uiat-case-view .case-overview-layout .participants-overview .overview-unit-heading>h3{grid-column:1;grid-row:1;min-width:0;margin:0;padding:0;}
+.uiat-case-view .case-overview-layout .participants-overview .overview-unit-heading>.overview-unit-drivers{display:flex;grid-column:1;grid-row:2;flex-wrap:wrap;justify-content:flex-start;gap:3px 5px;margin:0;min-width:0;}
+.uiat-case-view .case-overview-layout .participants-overview .overview-unit-heading>.overview-unit-add-actions{grid-column:2;grid-row:1 / 3;margin:0;align-self:center;}
+@media(max-width:600px){
+ .uiat-case-view .case-overview-layout .participants-overview .participant-overview-unit>header.overview-unit-heading{grid-template-columns:minmax(0,1fr);}
+ .uiat-case-view .case-overview-layout .participants-overview .overview-unit-heading>.overview-unit-add-actions{grid-column:1;grid-row:3;justify-content:flex-start;}
+}
+.uiat-case-view .case-overview-layout .participants-overview .overview-unit-drivers>.overview-driver.is-fatal,
+.uiat-case-view .case-overview-layout .participants-overview .overview-driver.is-fatal>strong{color:#c62828;}
+.overview-driver-status{display:inline-block;margin-left:5px;padding:1px 6px;border:1px solid #efb0b0;border-radius:5px;background:#fff0f0;color:#b42323;font-size:10px;font-weight:700;line-height:1.5;}
+html[data-theme-resolved=dark] .uiat-case-view .case-overview-layout .participants-overview .overview-driver.is-fatal>strong{color:#ffaaaa;}
+
+/* Align the unit title and driver text after the disclosure arrow. */
+.uiat-case-view .case-overview-layout .participants-overview .overview-collapsible-heading .overview-group-toggle{position:relative;display:block;width:100%;min-height:0;padding:0 0 0 20px!important;line-height:1.5;text-align:left;}
+.uiat-case-view .case-overview-layout .participants-overview .overview-collapsible-heading .overview-group-toggle::before{position:absolute;left:0;top:50%;transform:translateY(-50%);width:12px;text-align:center;}
+.uiat-case-view .case-overview-layout .participants-overview .overview-unit-heading>.overview-unit-drivers{box-sizing:border-box;padding-left:20px;align-items:baseline;text-align:left;}

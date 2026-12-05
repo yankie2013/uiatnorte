@@ -44,10 +44,13 @@ function checkPerson() {
   }
 }
 checkPerson();
+assert.equal(doc.getElementById('participantes-tab').hidden,false,'Participants is a regular visible tab');
+assert.equal(doc.querySelector('.case-participants-disclosure'),null,'No separate participant disclosure');
+assert(doc.getElementById('participantes').classList.contains('active'),'Entering the case shows participants');
 doc.getElementById('itp-tab').click();
 assert(doc.getElementById('itp').classList.contains('active'));
 assert(!doc.getElementById('participantes').classList.contains('active'));
-doc.querySelector('.case-participants-disclosure > summary').click();
+doc.getElementById('participantes-tab').click();
 assert(doc.getElementById('participantes').classList.contains('active'));
 checkPerson();
 assert.equal(shown, 2, 'Tab lifecycle events must be dispatched on the trigger');
@@ -67,5 +70,10 @@ assert.equal(facts.hidden, true);
 compact.change(false);
 assert.equal(facts.hidden, false, 'Returning to desktop restores all facts');
 assert.equal(doc.getElementById('accTabs').getAttribute('aria-orientation'), 'vertical');
+const mobile = mediaQueries.get('(max-width:760px)');
+mobile.change(true);
+assert(doc.querySelector('.case-overview-layout').classList.contains('case-mobile-section'),'Mobile opens participant content directly');
+assert.equal(doc.getElementById('participantes-tab').hidden,false);
+assert.equal(doc.querySelector('.case-overview-layout').classList.contains('case-mobile-hub'),false);
 console.log('PASS: module navigation, nested panes and expandable facts across medium and desktop layouts.');
 window.close();

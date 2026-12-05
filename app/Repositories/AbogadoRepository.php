@@ -66,6 +66,15 @@ final class AbogadoRepository
 
                     SELECT p.id AS persona_id,
                            TRIM(CONCAT(COALESCE(p.nombres,''), ' ', COALESCE(p.apellido_paterno,''), ' ', COALESCE(p.apellido_materno,''))) AS nombre,
+                           CONCAT('Representante legal de ', COALESCE(NULLIF(TRIM(pv.razon_social), ''), 'persona jurídica')) AS rol
+                    FROM {$ownersTable} pv
+                    JOIN personas p ON p.id = pv.representante_persona_id
+                    WHERE pv.accidente_id = ? AND pv.tipo_propietario = 'JURIDICA'
+
+                    UNION ALL
+
+                    SELECT p.id AS persona_id,
+                           TRIM(CONCAT(COALESCE(p.nombres,''), ' ', COALESCE(p.apellido_paterno,''), ' ', COALESCE(p.apellido_materno,''))) AS nombre,
                            'Familiar fallecido' AS rol
                     FROM {$familyTable} ff
                     JOIN personas p ON p.id = ff.familiar_persona_id
@@ -74,7 +83,7 @@ final class AbogadoRepository
                 GROUP BY persona_id, nombre
                 ORDER BY nombre";
         $st = $this->pdo->prepare($sql);
-        $st->execute([$accidenteId, $accidenteId, $accidenteId]);
+        $st->execute([$accidenteId, $accidenteId, $accidenteId, $accidenteId]);
         return $st->fetchAll(PDO::FETCH_ASSOC);
     }
 
@@ -102,6 +111,13 @@ final class AbogadoRepository
 
                         SELECT pv.accidente_id, pv.propietario_persona_id AS persona_id, 'Propietario vehiculo' AS rol
                         FROM {$ownersTable} pv
+
+                        UNION ALL
+
+                        SELECT pv.accidente_id, pv.representante_persona_id AS persona_id,
+                               CONCAT('Representante legal de ', COALESCE(NULLIF(TRIM(pv.razon_social), ''), 'persona jurídica')) AS rol
+                        FROM {$ownersTable} pv
+                        WHERE pv.tipo_propietario = 'JURIDICA' AND pv.representante_persona_id IS NOT NULL
 
                         UNION ALL
 
@@ -150,6 +166,13 @@ final class AbogadoRepository
 
                         SELECT pv.accidente_id, pv.propietario_persona_id AS persona_id, 'Propietario vehiculo' AS rol
                         FROM {$ownersTable} pv
+
+                        UNION ALL
+
+                        SELECT pv.accidente_id, pv.representante_persona_id AS persona_id,
+                               CONCAT('Representante legal de ', COALESCE(NULLIF(TRIM(pv.razon_social), ''), 'persona jurídica')) AS rol
+                        FROM {$ownersTable} pv
+                        WHERE pv.tipo_propietario = 'JURIDICA' AND pv.representante_persona_id IS NOT NULL
 
                         UNION ALL
 

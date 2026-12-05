@@ -38,6 +38,7 @@ if (in_array(\App\Support\Access::role(), ['jefe_emi','admin'], true)) {
 }
 $sidebarGroups['GESTIÓN'] = [
     ['file', 'Oficios', 'oficios_listar.php', str_starts_with($sidebarPath, 'oficios_')],
+    ['file', 'FORMATOS', 'formatos.php', $sidebarPath === 'formatos.php'],
     ['folder', 'Buscador general', 'gestion_expedientes.php', $sidebarPath === 'gestion_expedientes.php'],
     ['folder', 'En espera de recepción', 'expedientes_recepcion.php', $sidebarPath === 'expedientes_recepcion.php'],
 ];

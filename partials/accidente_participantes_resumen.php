@@ -4,7 +4,7 @@
     $lastRoleGroup = '';
     $relativesShown = []; $lawyersShown = [];
     $renderPerson = null;
-    $renderPerson = static function (array $person, string $role, string $target, string $name = '') use (&$lastRoleGroup, &$renderPerson, $familiares, $abogados, $propietarios, &$relativesShown, &$lawyersShown): void {
+    $renderPerson = static function (array $person, string $role, string $target, string $name = '', bool $includeFamily = true) use (&$lastRoleGroup, &$renderPerson, $familiares, $abogados, $propietarios, &$relativesShown, &$lawyersShown): void {
         $roleKey = mb_strtolower($role);
         $roleGroup = match (true) {
             str_contains($roleKey, 'conductor') => 'Conductor',
@@ -49,7 +49,7 @@
         $representedId = 0;
         if (str_starts_with($target, 'persona-')) {
             $representedId = (int) ($person['persona_id'] ?? 0);
-            foreach ($familiares as $relative) {
+            foreach ($includeFamily ? $familiares : [] as $relative) {
                 if ((int) ($relative['fallecido_inv_id'] ?? 0) !== (int) ($person['involucrado_id'] ?? 0)) continue;
                 $relativesShown[(int) $relative['id']] = true;
                 $related[] = [project_prefixed_record($relative, 'fam_'), 'Familiar · ' . ($relative['parentesco'] ?? ''), 'familiar-registro-' . (int) $relative['id']];
@@ -121,8 +121,9 @@
               <?php $overviewWhatsAppMessages=whatsapp_message_pack($GLOBALS['modalidades']??[], $GLOBALS['A']['fecha_accidente']??null, \App\Support\AccidentPlace::fromRecord($GLOBALS['A'], 'lugar', (int) ($GLOBALS['A']['id'] ?? 0)), $GLOBALS['A']['registro_sidpol']??null); ?>
               <?= render_whatsapp_message_actions($phone,$overviewWhatsAppMessages) ?>
             <?php endif; ?>
-            <button type="button" class="case-person-view js-sidebar-view-person" data-person-target="<?= h($target) ?>" data-vehicle-only="0"><svg class="person-view-icon" aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="M6 16c0-3 6-3 6 0 M15 9h3 M15 13h3"/></svg><span>Ver persona</span><span aria-hidden="true">›</span></button>
+
           </div>
+          <button type="button" class="participant-card-open js-sidebar-view-person" data-person-target="<?= h($target) ?>" data-vehicle-only="0" aria-label="Abrir ficha de <?= h($name !== '' ? $name : person_label($person)) ?>"></button>
         </div>
         <?php
         if ($related) {
@@ -208,19 +209,20 @@
         <iframe id="case-participant-list-frame" title="Listado de participantes" style="width:100%;min-height:500px;border:0;margin-top:12px"></iframe>
       </section>
       <div id="case-participants-content">
-      <?php foreach ($summaryUnits as $unit): ?>
-        <article class="participant-overview-unit" style="--unit-accent:hsl(<?= 190 + (($unitIndex++ * 47) % 100) ?> 42% 43%);">
+      <?php foreach ($summaryUnits as $unit):
+          $unitDrivers = array_values(array_filter($unit['personas'], 'is_conductor'));
+          $unitHasDeceasedDriver = (bool) array_filter($unitDrivers, 'needs_occ');
+          $unitHue = 190 + (($unitIndex++ * 47) % 100);
+      ?>
+        <article class="participant-overview-unit<?= $unitHasDeceasedDriver ? ' is-fatal-unit' : '' ?>" style="--unit-accent:<?= $unitHasDeceasedDriver ? '#b54d55' : 'hsl('.$unitHue.' 42% 43%)' ?>;">
           <header class="overview-unit-heading"><h3><?= h(rtrim(summary_unit_heading($unit), ':')) ?></h3>
 
-          <?php
-          $unitDrivers = array_values(array_filter($unit['personas'], 'is_conductor'));
-          ?>
           <span class="overview-unit-drivers">
             <?php if ($unitDrivers): ?>
               <span><?= count($unitDrivers) === 1 ? 'Conductor:' : 'Conductores:' ?></span>
               <?php foreach ($unitDrivers as $driverIndex => $driver): ?>
                 <?php $driverAge = trim((string) ($driver['edad'] ?? '')); ?>
-                <?= $driverIndex > 0 ? ' · ' : '' ?><strong><?= h(person_label($driver)) ?> (<?= h($driverAge !== '' ? $driverAge . ' años' : 'edad no registrada') ?>)</strong>
+                <?= $driverIndex > 0 ? ' · ' : '' ?><span class="overview-driver<?= needs_occ($driver) ? ' is-fatal' : '' ?>"><strong><?= h(person_label($driver)) ?> (<?= h($driverAge !== '' ? $driverAge . ' años' : 'edad no registrada') ?>)</strong><?php if (needs_occ($driver)): ?> <span class="overview-driver-status">Fallecido</span><?php endif; ?></span>
               <?php endforeach; ?>
             <?php else: ?>
               <span>Conductor no registrado</span>
@@ -241,6 +243,9 @@
           <?php endif; ?>
           <?php $renderFamilyActions($unit['personas']); ?></header>
           <?php foreach ($unit['vehiculos'] as $vehicle): ?>
+          <section class="participant-relation-card relation-ownership" aria-label="Vehículo, propietario y defensa">
+            <h4 class="participant-relation-title">Vehículo y propietario</h4>
+            <div class="participant-relation-members">
             <div class="overview-unit-vehicle">
               <span class="overview-vehicle-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m5 10 1.5-4h11L19 10M4 10h16v8H4zM7 18v2m10-2v2M7 13h1m8 0h1M9 16h6"/></svg></span>
               <div class="overview-unit-vehicle-info">
@@ -249,8 +254,21 @@
                 <span class="overview-unit-vehicle-type"><?= h(trim((string) ($vehicle['veh_tipo'] ?? '')) ?: 'Tipo no registrado') ?></span>
                 </div>
               </div>
-              <button type="button" class="case-person-view js-sidebar-view-person" data-person-target="expediente-vehiculo-<?= (int) $vehicle['inv_vehiculo_id'] ?>" data-vehicle-only="1">Ver vehículo <span aria-hidden="true">↗</span></button>
+              <button type="button" class="participant-card-open js-sidebar-view-person" data-person-target="expediente-vehiculo-<?= (int) $vehicle['inv_vehiculo_id'] ?>" data-vehicle-only="1" aria-label="Abrir ficha del vehículo <?= h($vehicle['veh_placa'] ?: 'sin placa registrada') ?>"></button>
             </div>
+            <?php
+              foreach ($propietarios as $owner) {
+                  $ownerVehicle = (int) ($owner['vehiculo_inv_id'] ?? 0);
+                  $matches = $ownerVehicle > 0
+                      ? $ownerVehicle === (int) ($vehicle['inv_vehiculo_id'] ?? 0)
+                      : trim((string) ($owner['orden_participacion'] ?? '')) === trim((string) $unit['ut']);
+                  if (!$matches || isset($ownersSeen[(int) $owner['id']])) continue;
+                  $ownersSeen[(int) $owner['id']] = true;
+                  $renderPerson(project_prefixed_record($owner, 'owner_'), 'Propietario del vehículo · ' . ($owner['placa'] ?? ''), 'propietario-registro-' . (int) $owner['id'], (string) ($owner['razon_social'] ?? ''), false);
+              }
+            ?>
+            </div>
+          </section>
           <?php endforeach; ?>
           <?php if (!$unit['personas']): ?>
             <p class="overview-person-meta overview-unit-pending"><span aria-hidden="true">◷</span> Pendiente de registrar conductor, pasajeros u ocupantes.</p>
@@ -263,12 +281,20 @@
               $seen[(int) $person['involucrado_id']] = true;
               $role = (string) ($person['rol_nombre'] ?? 'Participante');
               if (is_pasajero_ocupante($person) && !empty($person['orden_persona'])) $role .= ' "' . $person['orden_persona'] . '"';
-              $renderPerson($person, $role, 'persona-' . (int) $person['involucrado_id']);
+              echo '<section class="participant-relation-card relation-person"><h4 class="participant-relation-title">' . h(is_conductor($person) ? 'Conductor y defensa' : $role . ' y defensa') . '</h4><div class="participant-relation-members">';
+              $renderPerson($person, $role, 'persona-' . (int) $person['involucrado_id'], '', false);
+              echo '</div></section>';
           }
-          foreach ($propietarios as $owner) {
-              if (trim((string) ($owner['orden_participacion'] ?? '')) !== trim((string) $unit['ut'])) continue;
-              $ownersSeen[(int) $owner['id']] = true;
-              $renderPerson(project_prefixed_record($owner, 'owner_'), 'Propietario del vehículo · ' . ($owner['placa'] ?? ''), 'propietario-registro-' . (int) $owner['id'], (string) ($owner['razon_social'] ?? ''));
+          foreach ($unitPeople as $person) {
+              if (!needs_occ($person)) continue;
+              $linkedRelatives = array_filter($familiares, static fn(array $relative): bool => (int) ($relative['fallecido_inv_id'] ?? 0) === (int) $person['involucrado_id']);
+              if (!$linkedRelatives) continue;
+              echo '<section class="participant-relation-card relation-family"><h4 class="participant-relation-title">Familiares y defensa de <button type="button" class="relation-deceased-link js-sidebar-view-person" data-person-target="persona-' . (int) $person['involucrado_id'] . '" data-vehicle-only="0">' . h(person_label($person)) . '</button> · Fallecido</h4><div class="participant-relation-members">';
+              foreach ($linkedRelatives as $relative) {
+                  $relativesShown[(int) $relative['id']] = true;
+                  $renderPerson(project_prefixed_record($relative, 'fam_'), 'Familiar · ' . ($relative['parentesco'] ?? ''), 'familiar-registro-' . (int) $relative['id']);
+              }
+              echo '</div></section>';
           } ?>
         </article>
       <?php endforeach; ?>

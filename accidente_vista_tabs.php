@@ -4423,6 +4423,13 @@ $abogados = safe_query_all(
 
                 UNION ALL
 
+                SELECT pv.accidente_id, pv.representante_persona_id AS persona_id,
+                       CONCAT('Representante legal de ', COALESCE(NULLIF(TRIM(pv.razon_social), ''), 'persona jurídica')) AS rol
+                  FROM propietario_vehiculo_activos pv
+                 WHERE pv.tipo_propietario = 'JURIDICA' AND pv.representante_persona_id IS NOT NULL
+
+                UNION ALL
+
                 SELECT ff.accidente_id, ff.familiar_persona_id AS persona_id, 'Familiar fallecido' AS rol
                   FROM familiar_fallecido_activos ff
           ) roles_base
@@ -8200,7 +8207,7 @@ $resumenInterventionRows = [
         ];
       ?>
       <?php foreach ($mainTabs as $index => $tab): ?>
-        <button <?= $tab['id'] === 'participantes' ? 'hidden' : '' ?> class="nav-link tab-<?= h((string) $tab['id']) ?> <?= $index === 0 ? 'active' : '' ?>" id="<?= h($tab['id']) ?>-tab" data-bs-toggle="tab" data-bs-target="#<?= h($tab['id']) ?>" type="button" role="tab">
+        <button class="nav-link tab-<?= h((string) $tab['id']) ?> <?= $index === 0 ? 'active' : '' ?>" id="<?= h($tab['id']) ?>-tab" data-bs-toggle="tab" data-bs-target="#<?= h($tab['id']) ?>" type="button" role="tab">
           <span class="main-tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="<?= h($tabIcons[$tab['id']]) ?>"/></svg></span>
           <span class="main-tab-title"><?= h($tab['label']) ?></span>
           <span class="tab-sub" <?= isset($tab['count']) ? 'aria-label="' . (int) $tab['count'] . ' registros"' : '' ?>><?= h((string) ($tab['sub'] ?? (string) $tab['count'])) ?></span>
@@ -8713,8 +8720,6 @@ $resumenInterventionRows = [
           ?>
           <div class="module-actions" style="margin-bottom:8px;">
             <a class="btn-shell js-inline-open" href="itp_nuevo.php?accidente_id=<?= (int) $accidente_id ?>&amp;embed=1" data-workbench="itp-modal" data-frame="itp-modal-frame" data-presentation="modal" data-title="Nueva ITP">Nuevo ITP</a>
-            <a class="chip-simple" href="itp_plantilla_descargar.php?tipo=simple">Descargar Acta ITP simple</a>
-            <a class="chip-simple" href="itp_plantilla_descargar.php?tipo=interseccion">Descargar Acta ITP interseccion</a>
           </div>
           <?php if (!$itps): ?>
             <div class="empty-state">No hay registros ITP para este accidente.</div>
@@ -9100,7 +9105,7 @@ $resumenInterventionRows = [
                     <button type="button" class="copy-name-btn js-copy-name" data-copy-text="<?= h(person_label($persona)) ?>" aria-label="Copiar nombre" title="Copiar nombre">Copiar</button>
                     <span class="person-quick-actions">
                       <?= render_whatsapp_message_actions($wa, $whatsAppMessages) ?>
-                      <a class="btn-shell btn-citacion" href="citacion_rapida.php?accidente_id=<?= (int) $accidente_id ?>&persona=<?= urlencode('INV:' . (int) $persona['involucrado_id']) ?>&return_to=<?= urlencode($_SERVER['REQUEST_URI'] ?? ('accidente_vista_tabs.php?accidente_id=' . $accidente_id)) ?>">Citación rápida</a>
+
                     </span>
                   </span>
                 </h2>
@@ -9650,10 +9655,6 @@ $resumenInterventionRows = [
                       </div>
                     </div>
 
-                    <div class="record-actions" style="margin-top:0">
-                      <a class="btn-shell" href="policial_interviniente_leer.php?id=<?= (int) $row['id'] ?>&return_to=<?= urlencode($_SERVER['REQUEST_URI'] ?? ('accidente_vista_tabs.php?accidente_id=' . $accidente_id)) ?>">Ver</a>
-                      <a class="btn-shell btn-citacion" href="citacion_rapida.php?accidente_id=<?= (int) $accidente_id ?>&persona=<?= urlencode('PNP:' . (int) $row['id']) ?>&return_to=<?= urlencode($_SERVER['REQUEST_URI'] ?? ('accidente_vista_tabs.php?accidente_id=' . $accidente_id)) ?>">Citación rápida</a>
-                    </div>
 
                     <div class="inner-tabs nav nav-tabs flex-nowrap" id="<?= h($policiaPaneId) ?>-tabs" role="tablist">
                       <button class="nav-link active" data-bs-toggle="tab" data-bs-target="#<?= h($policiaPaneId) ?>-persona" type="button" role="tab">
@@ -9855,10 +9856,6 @@ $resumenInterventionRows = [
                       </div>
                     </div>
 
-                    <div class="record-actions" style="margin-top:0">
-                      <a class="btn-shell" href="propietario_vehiculo_leer.php?id=<?= (int) $row['id'] ?>&return_to=<?= urlencode($_SERVER['REQUEST_URI'] ?? ('accidente_vista_tabs.php?accidente_id=' . $accidente_id)) ?>">Ver</a>
-                      <a class="btn-shell btn-citacion" href="citacion_rapida.php?accidente_id=<?= (int) $accidente_id ?>&persona=<?= urlencode('PRO:' . (int) $row['id']) ?>&return_to=<?= urlencode($_SERVER['REQUEST_URI'] ?? ('accidente_vista_tabs.php?accidente_id=' . $accidente_id)) ?>">Citación rápida</a>
-                    </div>
 
                     <div class="inner-tabs nav nav-tabs flex-nowrap" id="<?= h($propietarioPaneId) ?>-tabs" role="tablist">
                       <button class="nav-link active" data-bs-toggle="tab" data-bs-target="#<?= h($propietarioPaneId) ?>-persona" type="button" role="tab">
@@ -10032,10 +10029,6 @@ $resumenInterventionRows = [
                       </div>
                     </div>
 
-                    <div class="record-actions" style="margin-top:0">
-                      <a class="btn-shell" href="familiar_fallecido_leer.php?id=<?= (int) $row['id'] ?>&return_to=<?= urlencode($_SERVER['REQUEST_URI'] ?? ('accidente_vista_tabs.php?accidente_id=' . $accidente_id)) ?>">Ver</a>
-                      <a class="btn-shell btn-citacion" href="citacion_rapida.php?accidente_id=<?= (int) $accidente_id ?>&persona=<?= urlencode('FAM:' . (int) $row['id']) ?>&return_to=<?= urlencode($_SERVER['REQUEST_URI'] ?? ('accidente_vista_tabs.php?accidente_id=' . $accidente_id)) ?>">Citación rápida</a>
-                    </div>
 
                     <div class="inner-tabs nav nav-tabs flex-nowrap" id="<?= h($familiarPaneId) ?>-tabs" role="tablist">
                       <button class="nav-link active" data-bs-toggle="tab" data-bs-target="#<?= h($familiarPaneId) ?>-persona" type="button" role="tab">
@@ -10150,7 +10143,7 @@ $resumenInterventionRows = [
                     <div class="editable-toolbar">
                       <div class="record-actions" style="margin-top:0">
                         <a class="btn-shell btn-citacion" href="marcador_abogado.php?abogado_id=<?= (int) $row['id'] ?>&return_to=<?= urlencode($_SERVER['REQUEST_URI'] ?? ('accidente_vista_tabs.php?accidente_id=' . $accidente_id)) ?>">Notificaci&oacute;n</a>
-                        <a class="btn-shell" href="abogado_ver.php?id=<?= (int) $row['id'] ?>&return=<?= urlencode($_SERVER['REQUEST_URI'] ?? ('accidente_vista_tabs.php?accidente_id=' . $accidente_id)) ?>">Ver</a>
+
                         <a class="btn-shell" href="abogado_eliminar.php?id=<?= (int) $row['id'] ?>&return_to=<?= urlencode($_SERVER['REQUEST_URI'] ?? ('accidente_vista_tabs.php?accidente_id=' . $accidente_id)) ?>">Eliminar</a>
                       </div>
                       <div class="editable-actions">
@@ -12201,7 +12194,7 @@ $resumenInterventionRows = [
           : (legacySubtab === 'actas' ? 'documentos-actas' : 'documentos-recibidos');
       }
       const requestedTarget = requestedTab ? '#' + requestedTab : '';
-      let saved = requestedTarget || localStorage.getItem(storageKey);
+      let saved = requestedTarget || (nav.id === 'accTabs' ? '#participantes' : localStorage.getItem(storageKey));
       if (nav.id === 'accTabs' && saved === '#documentos') {
         const legacySaved = localStorage.getItem('uiat_tab_' + accId + '_documentos-tabs');
         saved = legacySaved === '#documentos-oficios' ? '#oficios'
@@ -13583,6 +13576,7 @@ document.querySelectorAll('.js-document-category-filter, .js-document-type-filte
   select.addEventListener('change', () => applyDocumentFilters(select.dataset.list || ''));
 });
 </script>
+<script src="assets/js/participant-card-modal.js?v=<?= filemtime(__DIR__ . '/assets/js/participant-card-modal.js') ?>"></script>
 <script src="assets/js/accidente-vista-tabs-layout.js?v=<?= filemtime(__DIR__ . '/assets/js/accidente-vista-tabs-layout.js') ?>"></script>
 <script>
 (() => {
@@ -13597,7 +13591,7 @@ document.querySelectorAll('.js-document-category-filter, .js-document-type-filte
     const content = document.createElement('div');
     content.id = 'overview-group-content-' + index;
     content.className = 'overview-group-content';
-    content.hidden = index !== 0;
+    content.hidden = true;
     Array.from(group.childNodes).forEach((node) => {
       if (node !== header) content.append(node);
     });
@@ -13643,16 +13637,16 @@ document.querySelectorAll('.js-document-category-filter, .js-document-type-filte
   if (overview) new ResizeObserver(sizeParticipantBars).observe(overview);
   document.fonts.ready.then(sizeParticipantBars);
   sizeParticipantBars();
-  const openFirstParticipantGroup = () => {
-    const first = document.querySelector('.participants-overview .overview-group-toggle');
-    if (first?.getAttribute('aria-expanded') === 'false') first.click();
+  const collapseParticipantGroups = () => {
+    document.querySelectorAll('.participants-overview .overview-group-toggle').forEach(button => {
+      const content = document.getElementById(button.getAttribute('aria-controls'));
+      if (content) content.hidden = true;
+      button.setAttribute('aria-expanded', 'false');
+      button.closest('.overview-collapsible-heading')?.classList.add('is-collapsed');
+    });
   };
-  document.getElementById('participantes-tab')?.addEventListener('shown.bs.tab', openFirstParticipantGroup);
-  document.querySelector('.case-participants-disclosure > summary')?.addEventListener('click', openFirstParticipantGroup);
-  const participantsDisclosure = document.querySelector('.case-participants-disclosure');
-  participantsDisclosure?.addEventListener('toggle', () => {
-    if (participantsDisclosure.open) openFirstParticipantGroup();
-  });
+  document.getElementById('participantes-tab')?.addEventListener('shown.bs.tab', collapseParticipantGroups);
+
 })();
 </script>
 <script>

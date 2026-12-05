@@ -11,31 +11,12 @@
   const sidebar = document.createElement('aside');
   sidebar.className = 'case-module-sidebar';
   sidebar.setAttribute('aria-label', 'Secciones del accidente');
-  const details = document.createElement('details');
-  details.className = 'case-participants-disclosure';
-  const summary = document.createElement('summary');
-  summary.textContent = 'Participantes';
-  const heading = people.querySelector('.case-header-people-heading');
-  const count = heading?.querySelector('h2 span');
-  if (count) summary.append(' · ' + count.textContent.trim());
-  if (heading) heading.hidden = true;
-  const arrow = document.createElement('button');
-  arrow.type = 'button';
-  arrow.className = 'participants-list-toggle';
-  arrow.setAttribute('aria-label', 'Expandir lista de participantes');
-  arrow.setAttribute('aria-expanded', 'false');
-  people.id = 'sidebar-participants-list';
-  arrow.setAttribute('aria-controls', people.id);
-  arrow.textContent = '⌄';
-  summary.append(arrow);
-  arrow.addEventListener('click', (event) => {
-    event.preventDefault();
-    event.stopPropagation();
-    details.open = !details.open;
-    showParticipants();
-  });
-  details.append(summary, people);
-  sidebar.append(details, tabs);
+  // Keep the legacy participant index available to existing handlers, outside navigation.
+  const legacyPeople = document.createElement('div');
+  legacyPeople.hidden = true;
+  legacyPeople.className = 'case-legacy-people';
+  legacyPeople.append(people);
+  sidebar.append(tabs, legacyPeople);
   page.append(sidebar);
   const generalButton = document.createElement('button');
   generalButton.type = 'button';
@@ -81,7 +62,7 @@
   screenHeading.append(backLink, screenTitle);
   page.append(screenHeading);
   const adaptCaseMobile = () => {
-    if (participantTab) participantTab.hidden = !mobileLayout.matches;
+    if (participantTab) participantTab.hidden = false;
     tabs.setAttribute('aria-orientation', mobileLayout.matches ? 'horizontal' : 'vertical');
     const generalContent = document.querySelector('#general-details-modal .general-modal-content');
     if (registration && generalContent) {
@@ -97,7 +78,7 @@
   const syncMobileScreen = () => {
     const params = new URLSearchParams(window.location.search);
     const requested = params.get('mobile_section') || params.get('tab') || '';
-    const selected = requested === 'datos-generales' || document.getElementById(requested + '-tab') ? requested : '';
+    const selected = requested === 'datos-generales' || document.getElementById(requested + '-tab') ? requested : 'participantes';
     page.classList.toggle('case-mobile-hub', mobileLayout.matches && !selected);
     page.classList.toggle('case-mobile-section', mobileLayout.matches && !!selected);
     page.classList.toggle('case-mobile-general-active', mobileLayout.matches && selected === 'datos-generales');
@@ -148,7 +129,6 @@
   }
 
   tabs.setAttribute('aria-orientation', mobileLayout.matches || compactLayout.matches ? 'horizontal' : 'vertical');
-  details.open = false;
   participantPane?.classList.add('show-participants-overview');
   const activateModuleTab = (trigger) => {
     if (!trigger) return;
@@ -176,13 +156,14 @@
     if (!trigger || !tabs.contains(trigger)) return;
     event.preventDefault();
     event.stopPropagation();
-    activateModuleTab(trigger);
+    if (trigger === participantTab) showParticipants();
+    else activateModuleTab(trigger);
   });
   const requestedTab = new URLSearchParams(window.location.search).get('tab') || '';
   const tabAliases = { documentos: 'documentos-recibidos', resumen: 'resumen-integral' };
   const requestedTabId = tabAliases[requestedTab] || requestedTab;
   const requestedTrigger = requestedTabId ? document.getElementById(requestedTabId + '-tab') : null;
-  activateModuleTab(requestedTrigger || tabs.querySelector('.nav-link.active'));
+  activateModuleTab(requestedTrigger || participantTab);
   syncMobileScreen();
   function showParticipants() {
     // Citaciones y las listas embebidas ocultan el resumen dentro de esta pestaña.
@@ -197,16 +178,8 @@
     participantPane?.classList.add('show-participants-overview');
     activateModuleTab(participantTab);
   }
-  summary.addEventListener('click', (event) => {
-    event.preventDefault();
-    showParticipants();
-  });
   document.addEventListener('click', (event) => {
     if (event.target.closest('.js-sidebar-view-person')) participantPane?.classList.remove('show-participants-overview');
   }, true);
-  details.addEventListener('toggle', () => {
-    arrow.setAttribute('aria-expanded', String(details.open));
-    arrow.setAttribute('aria-label', details.open ? 'Contraer lista de participantes' : 'Expandir lista de participantes');
-    arrow.textContent = details.open ? '⌃' : '⌄';
-  });
+
 })();
