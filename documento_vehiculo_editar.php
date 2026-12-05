@@ -54,6 +54,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $dv = $service->mergeOld($dv, $_POST);
     }
 }
+$peritosRegistrados = \App\Support\Access::role() === 'guardia' ? [] : $service->peritosRegistrados();
 ?>
 <!doctype html>
 <html lang="es">
@@ -63,6 +64,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" href="style_mushu.css">
 <link rel="stylesheet" href="assets/css/soat-consulta.css">
+<link rel="stylesheet" href="assets/css/creatable_combobox.css?v=<?= filemtime(__DIR__.'/assets/css/creatable_combobox.css') ?>">
 <style>
 .p{ padding:18px; }
 .topbar{ display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:12px; }
@@ -184,7 +186,10 @@ input[type="text"],input[type="date"],textarea{ width:100%; padding:10px 12px; b
         <div class="grid-2">
           <div><label>Numero</label><input type="text" name="numero_peritaje" value="<?=h($dv['numero_peritaje'])?>"></div>
           <div><label>Fecha</label><input type="date" name="fecha_peritaje" value="<?=h($dv['fecha_peritaje'])?>"></div>
-          <div class="col-span-2"><label>Perito</label><input type="text" name="perito_peritaje" value="<?=h($dv['perito_peritaje'])?>"></div>
+          <div class="col-span-2"><label for="perito_peritaje">Perito</label>
+            <div class="category-combobox" data-creatable-combobox data-options="<?= h(json_encode($peritosRegistrados, JSON_UNESCAPED_UNICODE)) ?>">
+              <input id="perito_peritaje" type="text" name="perito_peritaje" maxlength="100" value="<?= h($dv['perito_peritaje']) ?>" autocomplete="off" placeholder="Buscar por nombre o apellido, o escribir uno nuevo" role="combobox" aria-autocomplete="list" aria-expanded="false">
+            </div></div>
           <div><label>Sistema electrico</label><input type="text" name="sistema_electrico_peritaje" maxlength="255" value="<?=h($dv['sistema_electrico_peritaje'] ?? '')?>"></div>
           <div><label>Sistema de frenos</label><input type="text" name="sistema_frenos_peritaje" maxlength="255" value="<?=h($dv['sistema_frenos_peritaje'] ?? '')?>"></div>
           <div><label>Sistema de direccion</label><input type="text" name="sistema_direccion_peritaje" maxlength="255" value="<?=h($dv['sistema_direccion_peritaje'] ?? '')?>"></div>
@@ -449,6 +454,7 @@ input[type="text"],input[type="date"],textarea{ width:100%; padding:10px 12px; b
 })();
 </script>
 
+<script src="assets/js/documento_recibido_categoria.js?v=<?= filemtime(__DIR__.'/assets/js/documento_recibido_categoria.js') ?>"></script>
 <script src="assets/js/soat-vigencia.js"></script>
 </body>
 </html>

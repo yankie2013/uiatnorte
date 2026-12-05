@@ -44,8 +44,8 @@
     function choose(value) {
       input.value = optionLabel(value);
       input.dispatchEvent(new Event('change', { bubbles: true }));
-      closeList();
       input.focus();
+      closeList();
     }
 
     function renderList() {

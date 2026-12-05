@@ -66,6 +66,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $error_msg = $e->getMessage();
     }
 }
+$peritosRegistrados = \App\Support\Access::role() === 'guardia' ? [] : $service->peritosRegistrados();
 ?>
 <!doctype html>
 <html lang="es">
@@ -75,6 +76,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" href="style_mushu.css">
 <link rel="stylesheet" href="assets/css/soat-consulta.css">
+<link rel="stylesheet" href="assets/css/creatable_combobox.css?v=<?= filemtime(__DIR__.'/assets/css/creatable_combobox.css') ?>">
 <style>
 .p{ padding:18px; }
 .topbar{ display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:12px; }
@@ -261,8 +263,10 @@ textarea{ min-height:96px; resize:vertical; }
             <input type="date" name="fecha_peritaje" value="<?= h($form['fecha_peritaje']) ?>">
           </div>
           <div class="col-span-2">
-            <label>Perito</label>
-            <input type="text" name="perito_peritaje" maxlength="100" value="<?= h($form['perito_peritaje']) ?>">
+            <label for="perito_peritaje">Perito</label>
+            <div class="category-combobox" data-creatable-combobox data-options="<?= h(json_encode($peritosRegistrados, JSON_UNESCAPED_UNICODE)) ?>">
+              <input id="perito_peritaje" type="text" name="perito_peritaje" maxlength="100" value="<?= h($form['perito_peritaje']) ?>" autocomplete="off" placeholder="Buscar por nombre o apellido, o escribir uno nuevo" role="combobox" aria-autocomplete="list" aria-expanded="false">
+            </div>
           </div>
           <div>
             <label>Sistema electrico</label>
@@ -580,6 +584,7 @@ textarea{ min-height:96px; resize:vertical; }
 })();
 </script>
 
+<script src="assets/js/documento_recibido_categoria.js?v=<?= filemtime(__DIR__.'/assets/js/documento_recibido_categoria.js') ?>"></script>
 <script src="assets/js/soat-vigencia.js"></script>
 </body>
 </html>

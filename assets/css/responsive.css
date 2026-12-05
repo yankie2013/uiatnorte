@@ -318,27 +318,53 @@
  #participantes .editable-shell:has(.vehicle-detail-view) .btn-shell{min-height:36px;padding:7px 9px;font-size:11px;white-space:normal;}
 }
 
-/* Compact participant cards and actions on phones. */
+/* Mobile participant list: readable records, one action row and restrained surfaces. */
 @media screen and (max-width:760px){
- .case-overview-layout #participantes>.participants-overview{padding:8px!important;}
- .case-overview-layout .participants-overview .overview-title-actions{gap:5px;margin-bottom:8px;}
- .case-overview-layout .participants-overview .overview-title-actions .case-command-button{min-height:34px;height:34px;padding:5px 4px!important;border-radius:10px;}
- .case-overview-layout .participants-overview .participant-overview-unit{margin-bottom:8px!important;}
- .case-overview-layout .participants-overview .participant-overview-unit>header{padding:6px 8px!important;gap:4px 8px;}
- .case-overview-layout .participants-overview .participant-overview-unit>header>.case-person-actions{min-height:30px;}
- .case-overview-layout .participants-overview .participant-overview-unit>header .case-person-view{min-height:28px;padding:4px 7px;font-size:9px;}
- .case-overview-layout .participants-overview .participant-overview-unit>.overview-group-content{padding:6px!important;}
- .case-overview-layout .participants-overview .participant-overview-person,.case-overview-layout .participants-overview .overview-linked-row .participant-overview-person{grid-template-columns:26px minmax(0,1fr);grid-auto-rows:max-content;align-items:start;gap:2px 6px;padding:6px 7px!important;min-height:0;}
- .case-overview-layout .participants-overview .overview-person-icon{grid-column:1;grid-row:1;width:26px;height:26px;border-radius:8px;}
- .case-overview-layout .participants-overview .participant-overview-person>.overview-person-info{grid-column:2;grid-row:1;min-width:0;font-size:11px;line-height:1.3;}
- .case-overview-layout .participants-overview .participant-overview-person strong{display:block;font-size:11px;line-height:1.3;}
- .case-overview-layout .participants-overview .participant-overview-person p{margin:2px 0 0;font-size:9px;line-height:1.3;}
- .case-overview-layout .participants-overview .participant-overview-person>.case-person-actions{grid-column:2;grid-row:2;margin:2px 0 0;gap:5px;}
- .case-overview-layout .participants-overview .participant-overview-person .case-person-view{min-height:30px;height:30px;padding:4px 8px;font-size:9px;gap:4px;border-radius:8px;box-shadow:0 2px 4px #3567cc18;}
- .case-overview-layout .participants-overview .person-contact-trigger{width:30px;min-width:30px;height:30px;min-height:30px;border-radius:9px;}
- .case-overview-layout .participants-overview .person-contact-trigger svg{width:20px;height:20px;}
- .case-overview-layout .participants-overview .overview-person-role{font-size:9px;margin-bottom:2px;}
- .case-overview-layout .participants-overview .overview-linked-row{gap:4px;margin-bottom:5px;}
- .case-overview-layout .participants-overview .overview-related-people{margin-left:10px;padding-left:6px;}
- .case-overview-layout .participants-overview .overview-role-group[data-tone]{margin:5px 1px 3px;font-size:9px;}
+ .uiat-case-view .case-overview-layout #participantes>.participants-overview{padding:6px!important;border-radius:12px;background:var(--card,#fff);box-shadow:none;backdrop-filter:none;}
+ .uiat-case-view .participants-overview .overview-title-actions{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1fr) minmax(0,1.3fr);gap:5px;margin-bottom:8px;}
+ .uiat-case-view .participants-overview .overview-title-actions h2{display:none;}
+ .uiat-case-view .participants-overview .overview-title-actions .case-command-button{width:100%;min-width:0;height:36px;min-height:36px;padding:5px!important;font-size:9px;border-radius:9px;box-shadow:none;}
+ .uiat-case-view .participants-overview .participant-overview-unit{margin-bottom:8px!important;padding:0!important;border-radius:12px;box-shadow:none;}
+ .uiat-case-view .case-overview-layout .participants-overview .participant-overview-unit>header{display:flex;flex-wrap:wrap;align-items:center;padding:7px 8px!important;gap:6px;background:color-mix(in srgb,var(--unit-accent,#4388ac) 8%,var(--card,#fff));}
+ .uiat-case-view .case-overview-layout .participants-overview .participant-overview-unit>header h3{padding:0;flex:1 1 140px;font-size:11px;line-height:1.4;}
+ .uiat-case-view .case-overview-layout .participants-overview .participant-overview-unit>header>.overview-unit-drivers{display:none;}
+ .uiat-case-view .case-overview-layout .participants-overview .participant-overview-unit>header>.case-person-actions{flex:0 0 auto;min-height:0;padding:0;margin:0;}
+ .uiat-case-view .participants-overview .participant-overview-unit>header .case-person-view{min-height:32px;padding:4px 7px;font-size:10px;}
+ .uiat-case-view .participants-overview .participant-overview-unit>.overview-group-content{padding:5px!important;}
+ .uiat-case-view .participants-overview .overview-unit-vehicle{display:grid;grid-template-columns:30px minmax(0,1fr) auto;width:100%;gap:6px;padding:6px;margin:0 0 6px;border-radius:9px;box-shadow:none;}
+ .uiat-case-view .participants-overview .overview-unit-vehicle-info{min-width:0;}
+ .uiat-case-view .participants-overview .overview-unit-vehicle-info strong{font-size:14px;}
+ .uiat-case-view .participants-overview .overview-unit-vehicle-type{display:block;font-size:10px;padding:0;border:0;background:transparent;}
+ .uiat-case-view .participants-overview .overview-vehicle-icon{width:30px;height:30px;min-width:0;flex-basis:30px;border-radius:8px;}
+ .uiat-case-view .participants-overview .overview-unit-vehicle>.case-person-view{margin:0;min-height:34px;padding:5px 7px;font-size:10px;}
+ .uiat-case-view .case-overview-layout .participants-overview .participant-overview-person,
+ .uiat-case-view .case-overview-layout .participants-overview .overview-linked-row .participant-overview-person{display:grid;grid-template-columns:24px minmax(0,1fr) 36px;grid-template-rows:auto;grid-auto-rows:auto;align-items:start;align-content:start;gap:4px 7px;padding:8px!important;margin:0;min-height:0;height:auto;border-radius:10px;box-shadow:none;background:var(--card,#fff);}
+ .uiat-case-view .participants-overview .participant-overview-person>.overview-person-icon{grid-column:1;grid-row:1;width:24px;height:24px;border-radius:7px;}
+ .uiat-case-view .case-overview-layout .participants-overview .participant-overview-person>.overview-person-info{grid-column:2;grid-row:1;min-width:0;}
+ .uiat-case-view .case-overview-layout .participants-overview .participant-overview-person strong{display:block;font-size:12px;line-height:1.4;}
+ .uiat-case-view .case-overview-layout .participants-overview .participant-overview-person p{margin:3px 0 0;font-size:10px;line-height:1.4;}
+ .uiat-case-view .participants-overview .overview-person-role-glass{font-size:10px;padding:1px 5px;margin:0 0 4px;box-shadow:none;}
+ .uiat-case-view .case-overview-layout .participants-overview .participant-overview-person>.case-person-actions{grid-column:3;grid-row:1;display:flex;flex-direction:column;justify-content:flex-start;align-items:center;gap:4px;margin:0;padding:0;}
+ .uiat-case-view .case-overview-layout .participants-overview .participant-overview-person .case-person-view{width:36px;min-width:36px;height:36px;min-height:36px;padding:7px;font-size:11px;gap:6px;border-radius:8px;box-shadow:none;background:var(--card,#fff);color:var(--text,#315b8b);border:1px solid var(--line,#cbdbea);}
+ .uiat-case-view .case-overview-layout .participants-overview .person-contact-trigger{width:36px;min-width:36px;height:36px;min-height:36px;border-radius:8px;box-shadow:none;}
+ .uiat-case-view .participants-overview .overview-linked-row{display:flex;flex-direction:column;align-items:stretch;gap:6px;margin:6px 0;}
+ .uiat-case-view .participants-overview .overview-linked-row>.participant-overview-person,
+ .uiat-case-view .participants-overview .overview-linked-row>.overview-related-people{flex:0 0 auto;width:100%;max-width:100%;}
+ .uiat-case-view .participants-overview .overview-related-people{margin:0;padding:0 0 0 7px;border:0;border-left:2px solid var(--line,#dce5ef);border-radius:0;background:transparent;}
+ .uiat-case-view .participants-overview .overview-person-role{font-size:11px;}
+ .uiat-case-view .participants-overview .overview-title-actions>:is(.case-new-actions,.case-manifest-actions){min-width:0;width:100%;}
+ .uiat-case-view .participants-overview .overview-title-actions .case-command-icon{width:18px;height:18px;flex-shrink:0;}
+ .uiat-case-view .participants-overview .overview-title-actions .case-command-button{white-space:nowrap;gap:4px;}
+ .uiat-case-view .participants-overview .participant-overview-person .case-person-view>span{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;}
+ .uiat-case-view .participants-overview .participant-overview-person .case-person-view>svg{width:18px;height:18px;flex-shrink:0;}
+ .uiat-case-view .case-mobile-screen-heading{padding:0!important;gap:8px;min-height:40px;}
+ .uiat-case-view .case-mobile-screen-heading>h1{font-size:17px!important;}
+ .uiat-case-view .case-mobile-screen-heading>a{min-height:34px;padding:6px 8px;font-size:11px;}
+ .uiat-case-view .page.case-overview-layout{margin-top:6px;gap:6px;}
+ .uiat-case-view.uiat-has-accountbar.uiat-has-sidebar{padding-top:66px!important;}
+ .uiat-case-view .uiat-user-topbar{min-height:64px;padding:3px 10px 3px 52px;}
+ .uiat-case-view .uiat-user-breadcrumb{min-height:18px;height:18px;gap:6px;font-size:9px;}
+ .uiat-case-view .uiat-user-breadcrumb>a,.uiat-case-view .uiat-user-breadcrumb>i{display:none;}
+ .uiat-case-view .uiat-user-topbar-right{min-height:38px;}
+ .uiat-case-view .uiat-user-avatar{width:28px;height:28px;}
 }

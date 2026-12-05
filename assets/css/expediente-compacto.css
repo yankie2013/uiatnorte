@@ -224,3 +224,54 @@ html[data-theme-resolved="dark"] .uiat-case-view .overview-collapsible-heading .
 @media screen and (max-width:380px) {
   .uiat-case-view .case-module-sidebar #accTabs {grid-template-columns:repeat(2,minmax(0,1fr))!important}
 }
+
+
+/* Medium windows: a compact case header and a single row of module tabs. */
+.case-facts-toggle {display:none}
+.uiat-case-view .case-facts-scroll[hidden] {display:none!important}
+@media screen and (min-width:761px) and (max-width:1100px) {
+  .uiat-case-view .page.case-overview-layout {gap:12px}
+  .uiat-case-view .case-overview-layout .accident-case-header>.case-header-facts-list {
+    padding:12px;gap:10px;border-radius:16px;background:var(--card,#f8fbff);box-shadow:0 3px 12px #29496b0a;
+  }
+  .uiat-case-view .case-overview-layout .case-registration-block {
+    display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;padding:0;border:0;background:transparent;
+  }
+  .uiat-case-view .case-overview-layout .case-registration-block .case-facts-topline {gap:0}
+  .uiat-case-view .case-overview-layout .case-registration-block .case-facts-top-item,
+  .uiat-case-view .case-overview-layout .case-registration-block .case-facts-top-item:first-child {
+    padding:4px 10px;border:0;border-right:1px solid var(--line,#dce5ef);border-radius:0;min-height:40px;background:transparent;box-shadow:none;
+  }
+  .uiat-case-view .case-overview-layout .case-registration-block .case-facts-top-item:last-child {border-right:0}
+  .uiat-case-view .case-registration-block .case-facts-top-item dt {font-size:9px;letter-spacing:0}
+  .uiat-case-view .case-registration-block .case-fact-icon {display:none}
+  .uiat-case-view .case-facts-toggle {
+    display:flex;grid-column:1/-1;align-items:center;justify-content:space-between;width:100%;padding:9px 10px;
+    border:1px solid var(--line,#dce5ef);border-radius:9px;background:var(--card,#fff);color:var(--text,#31567f);
+    font-family:inherit;font-size:11px;font-weight:600;line-height:1.4;cursor:pointer;text-align:left;
+  }
+  .uiat-case-view .case-facts-toggle:focus-visible {outline:2px solid #4388c7;outline-offset:2px}
+  .uiat-case-view .case-overview-layout .case-facts-scroll {gap:10px}
+  .uiat-case-view .case-overview-layout .case-facts-card--authority {grid-column:1/-1;grid-row:auto}
+  .uiat-case-view .case-overview-layout>.case-module-sidebar {
+    padding:8px;border-radius:14px;gap:7px;box-shadow:0 3px 12px #29496b0a;
+  }
+  .uiat-case-view .case-module-sidebar .case-participants-disclosure>summary {
+    min-height:34px;padding:6px 10px;border:0;border-radius:8px;font-size:12px;background:transparent;
+  }
+  .uiat-case-view .case-module-sidebar #accTabs {
+    display:flex;flex-direction:row;flex-wrap:nowrap;gap:6px;overflow-x:auto;max-width:100%;padding:2px 2px 7px;
+    scrollbar-width:thin;overscroll-behavior-x:contain;
+  }
+  .uiat-case-view .case-module-sidebar #accTabs>.nav-link:not([hidden]) {
+    display:flex;align-items:center;flex:0 0 auto;width:auto;min-height:38px;padding:7px 11px;gap:7px;border-radius:9px;
+  }
+  .uiat-case-view .case-module-sidebar #accTabs .main-tab-title {font-size:11px;white-space:nowrap}
+  .uiat-case-view .case-module-sidebar #accTabs .main-tab-icon {width:22px;height:22px;border-radius:6px}
+  .uiat-case-view .case-module-sidebar #accTabs .tab-sub {display:none}
+  .uiat-case-view .case-module-sidebar #accTabs .main-tab-title {line-height:1.3}
+}
+@media screen and (min-width:761px) and (max-width:850px) {
+  .uiat-case-view .case-overview-layout .case-registration-block {grid-template-columns:minmax(0,1fr)}
+  .uiat-case-view .case-registration-block .case-facts-titlebar {justify-content:flex-end}
+}

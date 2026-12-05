@@ -105,6 +105,28 @@
   };
   mobileLayout.addEventListener('change', () => { adaptCaseMobile(); syncMobileScreen(); });
   adaptCaseMobile();
+  // Medium windows keep the case identity visible and disclose the full facts on demand.
+  const compactLayout = window.matchMedia('(min-width:761px) and (max-width:1100px)');
+  const factsList = page.querySelector('.case-facts-scroll');
+  if (factsList) {
+    const factsToggle = document.createElement('button');
+    factsToggle.type = 'button';
+    factsToggle.className = 'case-facts-toggle';
+    factsList.id ||= 'case-general-facts';
+    factsToggle.setAttribute('aria-controls', factsList.id);
+    factsList.before(factsToggle);
+    let expanded = false;
+    const syncFacts = () => {
+      factsList.hidden = compactLayout.matches && !expanded;
+      factsToggle.setAttribute('aria-expanded', String(!factsList.hidden));
+      factsToggle.textContent = expanded ? 'Ocultar datos del accidente ▴' : 'Ver datos del accidente y fiscalía ▾';
+      tabs.setAttribute('aria-orientation', mobileLayout.matches || compactLayout.matches ? 'horizontal' : 'vertical');
+    };
+    factsToggle.addEventListener('click', () => { expanded = !expanded; syncFacts(); });
+    compactLayout.addEventListener('change', syncFacts);
+    mobileLayout.addEventListener('change', syncFacts);
+    syncFacts();
+  }
   // Measure the actual header: wrapped text and zoom change its height.
   const caseFacts = page.querySelector('.case-header-facts-list');
   if (caseFacts) {
@@ -125,7 +147,7 @@
     updateStickyLayout();
   }
 
-  tabs.setAttribute('aria-orientation', mobileLayout.matches ? 'horizontal' : 'vertical');
+  tabs.setAttribute('aria-orientation', mobileLayout.matches || compactLayout.matches ? 'horizontal' : 'vertical');
   details.open = false;
   participantPane?.classList.add('show-participants-overview');
   const activateModuleTab = (trigger) => {

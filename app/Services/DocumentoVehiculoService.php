@@ -42,6 +42,11 @@ final class DocumentoVehiculoService
     {
     }
 
+    public function peritosRegistrados(): array
+    {
+        return $this->repository->peritosRegistrados();
+    }
+
     public function contextoNuevo(int $involucradoVehiculoId): ?array
     {
         return $this->repository->involucradoInfo($involucradoVehiculoId);

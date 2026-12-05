@@ -45,6 +45,17 @@ final class DocumentoVehiculoRepository
         return $found>0?$this->find($found):null;
     }
 
+    /** Reuse names from saved, visible vehicle documents without a separate catalog. */
+    public function peritosRegistrados(): array
+    {
+        $sql = "SELECT DISTINCT TRIM(dv.perito_peritaje) AS perito
+                  FROM documento_vehiculo_activos dv
+                  JOIN involucrados_vehiculos_activos iv ON iv.id = dv.involucrado_vehiculo_id
+                 WHERE dv.perito_peritaje IS NOT NULL AND TRIM(dv.perito_peritaje) <> ''
+                 ORDER BY perito";
+        return $this->pdo->query($sql)->fetchAll(PDO::FETCH_COLUMN);
+    }
+
     public function create(array $payload): int
     {
         $sql = "INSERT INTO documento_vehiculo
