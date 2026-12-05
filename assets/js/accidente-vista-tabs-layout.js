@@ -110,9 +110,13 @@
   if (caseFacts) {
     const updateStickyLayout = () => {
       const headerHeight = Math.ceil(caseFacts.getBoundingClientRect().height);
-      const enoughSpace = window.innerWidth > 900 && window.innerHeight - headerHeight >= 260;
+      const accountbar = document.querySelector('.uiat-global-topbar');
+      const accountbarHeight = Math.ceil(accountbar?.getBoundingClientRect().height || 0);
+      const enoughSpace = window.innerWidth > 1200 && window.innerHeight > 720
+        && window.innerHeight - headerHeight - accountbarHeight >= 320;
       page.classList.toggle('case-sticky-ready', enoughSpace);
-      page.style.setProperty('--case-sticky-offset', (enoughSpace ? headerHeight + 20 : 12) + 'px');
+      page.style.setProperty('--case-accountbar-height', accountbarHeight + 'px');
+      page.style.setProperty('--case-sticky-offset', (enoughSpace ? headerHeight + accountbarHeight + 20 : 12) + 'px');
     };
     if ('ResizeObserver' in window) {
       new ResizeObserver(updateStickyLayout).observe(caseFacts);

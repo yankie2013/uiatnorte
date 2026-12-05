@@ -23,6 +23,7 @@ const dom = new JSDOM(`
 </div>`, { runScripts: 'outside-only', url: 'https://example.test/accidente_vista_tabs.php' });
 const { window } = dom;
 const doc = window.document;
+window.matchMedia = () => ({ matches: false, addEventListener() {}, removeEventListener() {} });
 let shown = 0;
 doc.getElementById('participantes-tab').addEventListener('shown.bs.tab', () => shown++);
 window.eval(readFileSync(join(__dirname, '../assets/js/accidente-vista-tabs-layout.js'), 'utf8'));
