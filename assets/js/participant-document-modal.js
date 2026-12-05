@@ -55,7 +55,8 @@
       dirty=false;saving=false;
       const state={tabs:[...document.querySelectorAll('.nav-link.active[data-bs-target]')].map(node=>node.dataset.bsTarget),scroll:scrollY,block:opener?.closest('[data-block-id]')?.dataset.blockId};
       try{sessionStorage.setItem(restorationKey,JSON.stringify(state));}catch{}
-      status.textContent='Guardado. Actualizando el informe…';location.reload();
+      status.textContent='Guardado. Actualizando el informe…';
+      if(window.UIATCaseWorkspace)window.UIATCaseWorkspace.reload();else location.reload();
     }
   });
   window.addEventListener('beforeunload',event=>{if(dialog.open&&(dirty||saving)){event.preventDefault();event.returnValue='';}});

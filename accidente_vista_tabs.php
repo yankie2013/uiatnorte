@@ -8724,7 +8724,7 @@ $resumenInterventionRows = [
           <?php if (!$itps): ?>
             <div class="empty-state">No hay registros ITP para este accidente.</div>
           <?php else: ?>
-            <div class="module-grid">
+            <div class="module-grid itp-card-list">
               <?php foreach ($itps as $row): ?>
                 <?php
                   $hasVia2 = false;
@@ -8739,13 +8739,19 @@ $resumenInterventionRows = [
                   }
                   $itpShell = 'itp-' . (int) $row['id'];
                 ?>
-                <article class="module-card">
+                <div class="itp-list-row">
+                <button type="button" class="itp-list-card" data-detail-target="itp-detail-<?= (int) $row['id'] ?>" data-detail-title="Inspección técnico policial · ITP #<?= (int) $row['id'] ?>" aria-label="Abrir ITP #<?= (int) $row['id'] ?>">
+                  <span class="itp-list-icon" aria-hidden="true">📋</span>
+                  <span class="itp-list-summary"><strong>ITP #<?= (int) $row['id'] ?></strong><span><?= h(trim((string) ($row['fecha_itp'] ?? '')) ?: 'Fecha no registrada') ?><?= !empty($row['hora_itp']) ? ' · '.h(substr((string) $row['hora_itp'], 0, 5)) : '' ?></span><span class="itp-list-reference"><?= h(trim((string) ($row['punto_referencia'] ?? '')) ?: 'Sin punto de referencia') ?></span></span>
+                  <span class="itp-list-type"><?= $hasVia2 ? 'Intersección' : 'Vía simple' ?></span>
+                  <span class="itp-list-arrow" aria-hidden="true">›</span>
+                </button>
+                  <a class="itp-list-delete btn-shell" href="itp_eliminar.php?id=<?= (int) $row['id'] ?>&amp;return_to=<?= urlencode($_SERVER['REQUEST_URI'] ?? ('accidente_vista_tabs.php?accidente_id=' . $accidente_id)) ?>" aria-label="Eliminar ITP #<?= (int) $row['id'] ?>">Eliminar</a>
+                </div>
+                <div class="itp-detail-store" hidden>
+                <article class="module-card main-panel-itp" id="itp-detail-<?= (int) $row['id'] ?>">
                   <div class="editable-shell" data-edit-shell="<?= h($itpShell) ?>">
                     <div class="editable-toolbar">
-                      <div class="record-actions" style="margin-top:0">
-                        <a class="btn-shell" href="itp_ver.php?id=<?= (int) $row['id'] ?>&return_to=<?= urlencode($_SERVER['REQUEST_URI'] ?? ('accidente_vista_tabs.php?accidente_id=' . $accidente_id)) ?>">Ver</a>
-                        <a class="btn-shell" href="itp_eliminar.php?id=<?= (int) $row['id'] ?>&return_to=<?= urlencode($_SERVER['REQUEST_URI'] ?? ('accidente_vista_tabs.php?accidente_id=' . $accidente_id)) ?>">Eliminar</a>
-                      </div>
                       <div class="editable-actions">
                         <a class="btn-shell js-inline-open" href="itp_editar.php?id=<?= (int) $row['id'] ?>&amp;embed=1" data-workbench="itp-modal" data-frame="itp-modal-frame" data-presentation="modal" data-title="Editar ITP">Editar</a>
                         <div class="editable-actions" data-edit-actions="<?= h($itpShell) ?>" hidden>
@@ -8922,6 +8928,7 @@ $resumenInterventionRows = [
                     </form>
                   </div>
                 </article>
+                </div>
               <?php endforeach; ?>
             </div>
           <?php endif; ?>
@@ -10351,18 +10358,26 @@ $resumenInterventionRows = [
 
             <div class="tab-pane fade" id="documentos-actas" role="tabpanel" aria-labelledby="documentos-actas-tab">
               <div class="inner-panel tab-panel main-module-panel">
-                <div class="module-actions" style="margin-bottom:8px;">
-                  <a class="btn-shell js-inline-open" href="acta_entrega_vehiculo_form.php?accidente_id=<?= (int) $accidente_id ?>&embed=1" data-workbench="documentos-workbench" data-frame="documentos-workbench-frame" data-title="Nueva acta de entrega de vehiculo">+ Acta de entrega de vehiculo</a>
-                  <a class="btn-shell" href="acta_visualizacion_form.php?accidente_id=<?= (int) $accidente_id ?>" target="_blank" rel="noopener">+ Acta de visualizacion</a>
-                  <?php if (safe_table_exists($pdo, 'actas_recepcion_video')): ?><a class="btn-shell js-inline-open" href="acta_recepcion_video_form.php?accidente_id=<?= (int) $accidente_id ?>&embed=1" data-workbench="documentos-workbench" data-frame="documentos-workbench-frame" data-title="Nueva acta de recepción de video">+ Acta de recepción de video</a><?php endif; ?>
+                <div class="actas-list-toolbar">
+                  <details class="actas-new-selector">
+                    <summary><span aria-hidden="true">＋</span> Nuevo <span aria-hidden="true">⌄</span></summary>
+                    <div class="actas-new-options" aria-label="Tipo de acta">
+                      <span class="actas-new-label">Selecciona el acta que deseas realizar</span>
+                      <a class="js-inline-open" href="acta_entrega_vehiculo_form.php?accidente_id=<?= (int) $accidente_id ?>&amp;embed=1" data-workbench="documentos-workbench" data-frame="documentos-workbench-frame" data-title="Nueva acta de entrega de vehículo">Acta de entrega de vehículo</a>
+                      <a href="acta_visualizacion_form.php?accidente_id=<?= (int) $accidente_id ?>" target="_blank" rel="noopener">Acta de visualización</a>
+                      <?php if (safe_table_exists($pdo, 'actas_recepcion_video')): ?><a class="js-inline-open" href="acta_recepcion_video_form.php?accidente_id=<?= (int) $accidente_id ?>&amp;embed=1" data-workbench="documentos-workbench" data-frame="documentos-workbench-frame" data-title="Nueva acta de recepción de video">Acta de recepción de video</a><?php endif; ?>
+                    </div>
+                  </details>
+                  <span class="actas-list-count"><?= count($actas) + count($actasVisualizacion) + count($actasRecepcionVideo) ?> acta(s) registrada(s)</span>
                 </div>
+                <h2 class="actas-list-title">Actas del expediente</h2>
                 <?php if (!$actaEntregaTemplateAvailable): ?>
                   <div class="empty-state" style="margin-bottom:10px;">Para habilitar la descarga, sube la plantilla como <strong>acta_entrega_vehiculo.docx</strong> en la raiz o dentro de <strong>plantillas/</strong>.</div>
                 <?php endif; ?>
                 <?php if (!$actas && !$actasVisualizacion && !$actasRecepcionVideo): ?>
                   <div class="empty-state">No hay actas registradas para este accidente.</div>
                 <?php else: ?>
-                  <div class="module-grid">
+                  <div class="module-grid actas-record-list" aria-label="Listado de actas registradas">
                     <?php foreach ($actasRecepcionVideo as $row): $videoData = $row['datos']; ?>
                       <article class="module-card">
                         <header><div><h4>Acta de recepción de video #<?= (int) $row['id'] ?></h4><p>Recepción, transferencia a PC, grabación y lacrado</p></div></header>
@@ -10401,7 +10416,7 @@ $resumenInterventionRows = [
                         $actaEstado = trim((string) ($row['estado'] ?? 'Pendiente'));
                         $actaEstadoClass = $actaEstado === 'Realizada' ? 'chip-status-ok' : ($actaEstado === 'Anulada' ? 'chip-testigo' : 'chip-status-warn');
                         $conductorNombre = trim((string) (($row['conductor_nombres'] ?? '') . ' ' . ($row['conductor_apellido_paterno'] ?? '') . ' ' . ($row['conductor_apellido_materno'] ?? '')));
-                        $usaConductorComoPropietario = empty($row['propietario_vehiculo_id']);
+                        $usaConductorComoPropietario = empty($row['propietario_vehiculo_id']) && empty($row['receptor']);
                         $propietarioNombre = $usaConductorComoPropietario
                           ? $conductorNombre
                           : ((($row['tipo_propietario'] ?? '') === 'JURIDICA')
@@ -10424,6 +10439,7 @@ $resumenInterventionRows = [
                           <?php if (($row['tipo_propietario'] ?? '') === 'JURIDICA'): ?><span class="chip-simple">Representante: <?= h($representanteNombre !== '' ? $representanteNombre : 'Sin representante') ?></span><?php endif; ?>
                         </div>
                         <?php if (!empty($row['observaciones'])): ?><p style="margin-top:10px;"><?= nl2br(h((string) $row['observaciones'])) ?></p><?php endif; ?>
+                        <?php if (!empty($row['receptor'])): ?><p><strong>Recibe:</strong> <?= h($row['receptor']['nombre']) ?> · <?= h($row['receptor']['tipo_documento'].' '.$row['receptor']['numero_documento']) ?> · <?= h($row['receptor']['calidad']) ?></p><?php endif; ?>
                         <div class="module-actions">
                           <?php if ($actaEntregaTemplateAvailable): ?><a class="btn-shell btn-docx" href="acta_entrega_vehiculo_descargar.php?id=<?= (int) $row['id'] ?>">Descargar Word</a><?php endif; ?>
                           <a class="btn-shell js-inline-open" href="acta_entrega_vehiculo_form.php?id=<?= (int) $row['id'] ?>&embed=1" data-workbench="documentos-workbench" data-frame="documentos-workbench-frame" data-title="Editar acta de entrega de vehiculo">Editar</a>
@@ -10592,6 +10608,7 @@ $resumenInterventionRows = [
 <?php endif; ?>
 <script src="assets/js/case-summary-modal.js?v=<?= filemtime(__DIR__.'/assets/js/case-summary-modal.js') ?>" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="assets/js/case-workspace-state.js?v=<?= filemtime(__DIR__.'/assets/js/case-workspace-state.js') ?>"></script>
 <script>
   (function () {
     const accId = <?= (int) $accidente_id ?>;
@@ -10715,6 +10732,7 @@ $resumenInterventionRows = [
         workbench.parentElement?.classList.remove('has-case-editor');
         workbench.caseOpener?.focus({preventScroll:true});
       }
+      if (workbench.classList.contains('modal-workbench') && workbench.caseOriginTab) window.UIATCaseWorkspace.restore(workbench.caseOriginTab);
       workbenchStates.delete(frame.id);
       if (workbench.classList.contains('modal-workbench')) {
         document.body.classList.remove('modal-workbench-open');
@@ -12315,7 +12333,7 @@ $resumenInterventionRows = [
             throw new Error((data && data.message) ? data.message : 'No se pudo eliminar la manifestación.');
           }
 
-          window.location.reload();
+          window.UIATCaseWorkspace.reload();
         } catch (error) {
           window.alert(error instanceof Error ? error.message : 'No se pudo eliminar la manifestación.');
         } finally {
@@ -12327,7 +12345,7 @@ $resumenInterventionRows = [
     window.addEventListener('message', (event) => {
       const payload = event.data || {};
       if (payload.type === 'docveh:created' || payload.type === 'docveh:updated') {
-        window.location.reload();
+        window.UIATCaseWorkspace.reload();
       }
     });
 
@@ -12652,7 +12670,7 @@ $resumenInterventionRows = [
           setStatus(`Se detectaron ${items.length} diligencias. Guardando...`);
           const saved = await saveItems(items);
           setStatus(saved.message || 'Diligencias creadas correctamente.', true);
-          setTimeout(() => window.location.reload(), 800);
+          setTimeout(() => window.UIATCaseWorkspace.reload(), 800);
         } catch (error) {
           setStatus(error instanceof Error ? error.message : 'No se pudo procesar la imagen.', false);
           busy = false;
@@ -12722,7 +12740,7 @@ $resumenInterventionRows = [
           if (!response.ok || !data || !data.ok) {
             throw new Error(data?.message || 'No se pudo actualizar el estado de la diligencia.');
           }
-          window.location.reload();
+          window.UIATCaseWorkspace.reload();
         } catch (error) {
           checkbox.checked = previous;
           row?.classList.toggle('is-completed', previous);
@@ -12795,7 +12813,7 @@ $resumenInterventionRows = [
             return;
           }
 
-          window.location.reload();
+          window.UIATCaseWorkspace.reload();
         } catch (error) {
           showInlineError(form, 'No se pudo conectar con el servidor.');
         } finally {
@@ -13350,7 +13368,7 @@ $resumenInterventionRows = [
           }
 
           if (message) message.textContent = data.message || 'Imágenes guardadas.';
-          window.location.reload();
+          window.UIATCaseWorkspace.reload();
         } catch (error) {
           if (message) {
             message.textContent = error instanceof Error ? error.message : 'No se pudieron guardar las imágenes.';
@@ -13442,7 +13460,7 @@ $resumenInterventionRows = [
             throw new Error((data && data.message) ? data.message : 'No se pudo eliminar la imagen.');
           }
 
-          window.location.reload();
+          window.UIATCaseWorkspace.reload();
         } catch (error) {
           window.alert(error instanceof Error ? error.message : 'No se pudo eliminar la imagen.');
           deleteButton.disabled = false;
@@ -13518,9 +13536,7 @@ $resumenInterventionRows = [
       const sourceFrame = Array.from(document.querySelectorAll('.inline-frame')).find(frame => frame.contentWindow === event.source);
       if (!sourceFrame) return;
       if (data.type === 'itp.saved' && sourceFrame.id === 'itp-modal-frame') {
-        const url = new URL(window.location.href);
-        url.searchParams.set('tab', 'itp');
-        window.location.assign(url.toString());
+        window.UIATCaseWorkspace.reload();
         return;
       }
       if (data.type === 'itp.close' || data.type === 'occiso.close' || data.type === 'oficio.close' || data.type === 'documento_recibido.close' || data.type === 'diligencia.close' || data.type === 'acta.close') {
@@ -13530,7 +13546,7 @@ $resumenInterventionRows = [
         return;
       }
       if (['lc.saved', 'rml.saved', 'dosaje.saved', 'manifestacion.saved', 'occiso.saved', 'occiso.updated', 'oficio.saved', 'oficio.deleted', 'documento_recibido.saved', 'documento_recibido.deleted', 'diligencia.saved', 'diligencia.deleted', 'acta.saved', 'acta.deleted'].includes(data.type)) {
-        window.location.reload();
+        window.UIATCaseWorkspace.reload();
       }
     });
 
@@ -13708,6 +13724,7 @@ if ($officeDownloadUrl !== '') {
 <link rel="stylesheet" href="assets/css/participant-document-form.css?v=<?= filemtime(__DIR__.'/assets/css/participant-document-form.css') ?>">
 <script src="assets/js/accidente-general-tabs.js?v=<?= filemtime(__DIR__.'/assets/js/accidente-general-tabs.js') ?>"></script>
 <script src="assets/js/participant-document-modal.js?v=<?= filemtime(__DIR__.'/assets/js/participant-document-modal.js') ?>"></script>
+<script src="assets/js/actas-list.js?v=<?= filemtime(__DIR__.'/assets/js/actas-list.js') ?>"></script>
 <script src="assets/js/case-participants.js?v=<?= filemtime(__DIR__ . '/assets/js/case-participants.js') ?>"></script>
 <link rel="stylesheet" href="assets/css/police-occurrences.css?v=<?= filemtime(__DIR__.'/assets/css/police-occurrences.css') ?>">
 <script src="assets/js/police-occurrences.js?v=<?= filemtime(__DIR__.'/assets/js/police-occurrences.js') ?>"></script>

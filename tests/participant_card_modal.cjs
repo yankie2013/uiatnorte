@@ -4,6 +4,7 @@ const dom=new JSDOM(`<div id="participantes" class="show-participants-overview">
 const w=dom.window,d=w.document;
 w.HTMLDialogElement.prototype.showModal=function(){this.setAttribute('open','');};
 w.HTMLDialogElement.prototype.close=function(){this.removeAttribute('open');this.dispatchEvent(new w.Event('close'));};
+d.body.insertAdjacentHTML('beforeend','<button id="itp-open" data-detail-target="itp-detail-9" data-detail-title="ITP #9">ITP #9</button><div class="itp-detail-store" hidden><article id="itp-detail-9"><input value="Inspección"></article></div>');
 w.eval(fs.readFileSync(path.join(__dirname,'../assets/js/participant-card-modal.js'),'utf8'));
 const dialog=d.querySelector('.participant-card-dialog');let actionCount=0;let legacyCalls=0;
 for(const type of types){
@@ -18,4 +19,5 @@ for(const type of types){
 }
 assert.equal(actionCount,5,'Existing action handlers survive the modal');assert.equal(legacyCalls,0,'Old inline navigation must not run');
 d.getElementById('wa').click();assert(!dialog.open,'Contact actions do not open detail modal');
+const itp=d.getElementById('itp-detail-9');d.getElementById('itp-open').click();assert(dialog.open);assert.equal(dialog.querySelector('#itp-detail-9'),itp);assert.equal(dialog.querySelector('h2').textContent,'ITP #9');dialog.querySelector('header button').click();assert(itp.parentElement.hidden,'ITP detail returns to hidden storage');
 dom.window.close();console.log('PASS: five card types open in modal, preserve live forms and handlers, restore state/focus, keep overview and isolate contacts.');

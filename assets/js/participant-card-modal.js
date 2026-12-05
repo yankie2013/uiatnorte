@@ -36,9 +36,9 @@
     source = null;anchor = null;opener?.focus();opener = null;
   });
   document.addEventListener('click', event => {
-    const button = event.target.closest('.js-sidebar-view-person');
+    const button = event.target.closest('.js-sidebar-view-person, [data-detail-target]');
     if (!button || button.disabled) return;
-    const target = document.getElementById(button.dataset.personTarget);
+    const target = document.getElementById(button.dataset.detailTarget || button.dataset.personTarget);
     if (!target) return;
     event.preventDefault();event.stopImmediatePropagation();
     if (dialog.open) return;
@@ -52,7 +52,7 @@
     const tabs = target.querySelectorAll(':scope > .tab-panel > .inner-tabs > [data-bs-target], :scope > .inner-panel > .inner-tabs > [data-bs-target]');
     const first = [...tabs].find(tab => vehicleOnly ? tab.dataset.bsTarget.includes('-vehiculo') : tab.dataset.bsTarget.endsWith('-persona'));
     activate(first);
-    title.textContent = (button.getAttribute('aria-label') || '').replace(/^Abrir ficha(?: del| de)?\s*/i, '')
+    title.textContent = button.dataset.detailTitle || (button.getAttribute('aria-label') || '').replace(/^Abrir ficha(?: del| de)?\s*/i, '')
       || target.querySelector('h3,h4,strong')?.textContent.trim() || (vehicleOnly ? 'Ficha del vehículo' : 'Ficha del participante');
     dialog.showModal();body.scrollTop = 0;close.focus();document.body.classList.add('has-participant-card-dialog');
   }, true);

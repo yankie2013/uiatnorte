@@ -11,11 +11,13 @@ final class ActaRepository
     {
     }
 
+    private ?bool $recipientTableAvailable = null;
+
     public function listByAccidente(int $accidenteId): array
     {
         $st = $this->pdo->prepare($this->detailSql() . ' WHERE ac.accidente_id = ? ORDER BY ac.fecha_entrega DESC, ac.hora_inicio DESC, ac.id DESC');
         $st->execute([$accidenteId]);
-        return $st->fetchAll(PDO::FETCH_ASSOC);
+        return $this->withRecipients($st->fetchAll(PDO::FETCH_ASSOC));
     }
 
     public function find(int $id): ?array
@@ -23,7 +25,7 @@ final class ActaRepository
         $st = $this->pdo->prepare($this->detailSql() . ' WHERE ac.id = ? LIMIT 1');
         $st->execute([$id]);
         $row = $st->fetch(PDO::FETCH_ASSOC);
-        return $row ?: null;
+        return $row ? $this->withRecipients([$row])[0] : null;
     }
 
     public function vehicles(int $accidenteId): array
@@ -122,6 +124,7 @@ final class ActaRepository
                       ORDER BY (primary_iv.orden_participacion=own_iv.orden_participacion) DESC, primary_iv.id ASC
                          LIMIT 1
                     ), ip.vehiculo_id) AS acta_vehiculo_id,
+                    ip.persona_id, ip.lesion, p.domicilio,
                     p.tipo_doc, p.num_doc, p.nombres, p.apellido_paterno, p.apellido_materno
                FROM involucrados_personas_activos ip
                JOIN personas p ON p.id = ip.persona_id
@@ -145,7 +148,8 @@ final class ActaRepository
                       ORDER BY (primary_iv.orden_participacion=own_iv.orden_participacion) DESC, primary_iv.id ASC
                          LIMIT 1
                     ), pv.vehiculo_inv_id) AS acta_vehiculo_inv_id,
-                    pv.tipo_propietario, pv.ruc, pv.razon_social, pv.rol_legal,
+                    pv.tipo_propietario, pv.ruc, pv.razon_social, pv.rol_legal, pv.propietario_persona_id, pv.representante_persona_id,
+                    p.domicilio, rp.domicilio AS representante_domicilio,
                     p.tipo_doc, p.num_doc, p.nombres, p.apellido_paterno, p.apellido_materno,
                     rp.tipo_doc AS representante_tipo_doc, rp.num_doc AS representante_num_doc,
                     rp.nombres AS representante_nombres, rp.apellido_paterno AS representante_apellido_paterno,
@@ -162,21 +166,35 @@ final class ActaRepository
 
     public function create(array $data): int
     {
-        $st = $this->pdo->prepare(
-            'INSERT INTO actas (accidente_id, tipo, involucrado_vehiculo_id, conductor_involucrado_persona_id, propietario_vehiculo_id, fecha_entrega, hora_inicio, hora_culminacion, estado, observaciones)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
-        );
-        $st->execute($this->values($data));
-        return (int) $this->pdo->lastInsertId();
+        if (!$this->hasRecipientTable()) throw new \RuntimeException('Falta instalar la actualización de receptores de actas (2026-12-05_acta_entrega_receptores.sql).');
+        $this->pdo->beginTransaction();
+        try {
+            $st = $this->pdo->prepare(
+                'INSERT INTO actas (accidente_id, tipo, involucrado_vehiculo_id, conductor_involucrado_persona_id, propietario_vehiculo_id, fecha_entrega, hora_inicio, hora_culminacion, estado, observaciones)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+            );
+            $st->execute($this->values($data));
+            $id = (int) $this->pdo->lastInsertId();
+            $this->saveRecipient($id, $data['receptor']);
+            $this->pdo->commit();
+            return $id;
+        } catch (\Throwable $e) {if ($this->pdo->inTransaction()) $this->pdo->rollBack();throw $e;}
     }
 
     public function update(int $id, array $data): void
     {
-        $st = $this->pdo->prepare(
-            'UPDATE actas SET accidente_id=?, tipo=?, involucrado_vehiculo_id=?, conductor_involucrado_persona_id=?, propietario_vehiculo_id=?, fecha_entrega=?, hora_inicio=?, hora_culminacion=?, estado=?, observaciones=? WHERE id=? LIMIT 1'
-        );
-        $st->execute([...$this->values($data), $id]);
+        if (!$this->hasRecipientTable()) throw new \RuntimeException('Falta instalar la actualización de receptores de actas (2026-12-05_acta_entrega_receptores.sql).');
+        $this->pdo->beginTransaction();
+        try {
+            $st = $this->pdo->prepare(
+                'UPDATE actas SET accidente_id=?, tipo=?, involucrado_vehiculo_id=?, conductor_involucrado_persona_id=?, propietario_vehiculo_id=?, fecha_entrega=?, hora_inicio=?, hora_culminacion=?, estado=?, observaciones=? WHERE id=? LIMIT 1'
+            );
+            $st->execute([...$this->values($data), $id]);
+            $this->saveRecipient($id, $data['receptor']);
+            $this->pdo->commit();
+        } catch (\Throwable $e) {if ($this->pdo->inTransaction()) $this->pdo->rollBack();throw $e;}
     }
+
 
     public function delete(int $id): void
     {
@@ -267,6 +285,40 @@ final class ActaRepository
             'conductor_id' => $this->automaticConductor($accidenteId, $involucradoVehiculoId),
             'propietario_id' => $this->automaticOwner($accidenteId, $involucradoVehiculoId),
         ];
+    }
+
+    public function personIsDeceased(int $accidenteId, int $personaId): bool
+    {
+        return $this->exists("SELECT COUNT(*) FROM involucrados_personas_activos WHERE accidente_id=? AND persona_id=? AND LOWER(TRIM(lesion))='fallecido'", [$accidenteId, $personaId]);
+    }
+
+    private function hasRecipientTable(): bool
+    {
+        if ($this->recipientTableAvailable !== null) return $this->recipientTableAvailable;
+        if ($this->pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'sqlite') {
+            $query = "SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='acta_entrega_receptores'";
+        } else {
+            $query = "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name='acta_entrega_receptores'";
+        }
+        return $this->recipientTableAvailable = (bool) $this->pdo->query($query)->fetchColumn();
+    }
+
+    private function withRecipients(array $rows): array
+    {
+        if (!$rows || !$this->hasRecipientTable()) return $rows;
+        $ids = array_column($rows, 'id');
+        $st = $this->pdo->prepare('SELECT * FROM acta_entrega_receptores WHERE acta_id IN ('.implode(',', array_fill(0, count($ids), '?')).')');
+        $st->execute($ids);
+        $recipients = array_column($st->fetchAll(PDO::FETCH_ASSOC), null, 'acta_id');
+        foreach ($rows as &$row) $row['receptor'] = $recipients[$row['id']] ?? null;
+        return $rows;
+    }
+
+    private function saveRecipient(int $id, array $recipient): void
+    {
+        $st = $this->pdo->prepare('DELETE FROM acta_entrega_receptores WHERE acta_id=?');$st->execute([$id]);
+        $st = $this->pdo->prepare('INSERT INTO acta_entrega_receptores (acta_id,tipo,nombre,tipo_documento,numero_documento,calidad,domicilio) VALUES (?,?,?,?,?,?,?)');
+        $st->execute([$id,$recipient['tipo'],$recipient['nombre'],$recipient['tipo_documento'],$recipient['numero_documento'],$recipient['calidad'],$recipient['domicilio']]);
     }
 
     private function exists(string $sql, array $params): bool

@@ -51,7 +51,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             echo '<!doctype html><meta charset="utf-8"><script>window.parent.postMessage({type:"acta.saved"},"*")</script><body style="font:14px system-ui;padding:20px">Acta guardada...</body>';
             exit;
         }
-        header('Location: accidente_vista_tabs.php?accidente_id=' . $accidenteId . '&tab=documentos');
+        header('Location: accidente_vista_tabs.php?accidente_id=' . $accidenteId . '&tab=documentos-actas');
         exit;
     } catch (Throwable $e) {
         $errors[] = $e->getMessage();
@@ -66,7 +66,7 @@ $ctx = $service->context($accidenteId);
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title><?= $id > 0 ? 'Editar' : 'Nueva' ?> acta de entrega de vehiculo</title>
 <style>
-:root{--bg:#f6f7fb;--panel:#fff;--text:#172033;--muted:#667085;--line:#dfe3ea;--primary:#b7791f;--soft:#fff8e7}*{box-sizing:border-box}body{margin:0;padding:20px;background:var(--bg);color:var(--text);font:14px/1.45 Inter,system-ui,sans-serif}.wrap{max-width:760px;margin:auto;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:22px}.head,.actions{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:18px}.full{grid-column:1/-1}label{display:block;font-weight:700;margin-bottom:6px}input:not([type=checkbox]),select{width:100%;padding:12px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--text);font-size:15px}.help{color:var(--muted);font-size:12px;margin-top:5px}.auto,.confirm{grid-column:1/-1;background:var(--soft);border:1px solid #f0d99a;border-radius:11px;padding:13px;color:#694b00}.auto strong{display:block;margin-bottom:4px}.confirm label{display:flex;align-items:flex-start;gap:10px;margin:0}.confirm input{margin-top:3px}.btn{display:inline-flex;padding:9px 13px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--text);font-weight:700;text-decoration:none;cursor:pointer}.btn.primary{background:var(--primary);border-color:var(--primary);color:#fff}.error{background:#fff1f2;color:#9f1239;border:1px solid #fecdd3;padding:10px;border-radius:9px;margin-top:12px}@media(max-width:720px){.grid{grid-template-columns:1fr}.full,.auto,.confirm{grid-column:auto}}
+:root{--bg:#f6f7fb;--panel:#fff;--text:#172033;--muted:#667085;--line:#dfe3ea;--primary:#b7791f;--soft:#fff8e7}*{box-sizing:border-box}body{margin:0;padding:20px;background:var(--bg);color:var(--text);font:14px/1.45 Inter,system-ui,sans-serif}.wrap{max-width:760px;margin:auto;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:22px}.head,.actions{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:18px}.full{grid-column:1/-1}label{display:block;font-weight:700;margin-bottom:6px}input:not([type=checkbox]),select{width:100%;padding:12px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--text);font-size:15px}.help{color:var(--muted);font-size:12px;margin-top:5px}.auto,.confirm{grid-column:1/-1;background:var(--soft);border:1px solid #f0d99a;border-radius:11px;padding:13px;color:#694b00}.auto strong{display:block;margin-bottom:4px}.confirm label{display:flex;align-items:flex-start;gap:10px;margin:0}.confirm input{margin-top:3px}.btn{display:inline-flex;padding:9px 13px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--text);font-weight:700;text-decoration:none;cursor:pointer}.btn.primary{background:var(--primary);border-color:var(--primary);color:#fff}.receiver-fields{margin:0;padding:14px;border:1px solid var(--line);border-radius:10px}.receiver-fields[hidden]{display:none}.receiver-fields legend{font-weight:700;padding:0 5px}.error{background:#fff1f2;color:#9f1239;border:1px solid #fecdd3;padding:10px;border-radius:9px;margin-top:12px}@media(max-width:720px){.grid{grid-template-columns:1fr}.full,.auto,.confirm{grid-column:auto}}
 </style>
 </head>
 <body>
@@ -74,7 +74,7 @@ $ctx = $service->context($accidenteId);
 
 <div class="wrap">
   <div class="head">
-    <div><h1 style="margin:0;font-size:1.25rem"><?= $id > 0 ? 'Editar' : 'Nueva' ?> acta de entrega de vehiculo</h1><div class="help">Selecciona la placa e indica la hora de entrega.</div></div>
+    <div><h1 style="margin:0;font-size:1.25rem"><?= $id > 0 ? 'Editar' : 'Nueva' ?> acta de entrega de vehiculo</h1><div class="help">Selecciona el vehículo, la persona que lo recibe y la hora de entrega.</div></div>
     <?php if ($embed): ?><button class="btn" type="button" onclick="window.parent.postMessage({type:'acta.close'},'*')">Cerrar</button><?php else: ?><button class="btn" type="button" onclick="if(window.history.length>1){window.history.back();}else{window.location.href='accidente_vista_tabs.php?accidente_id=<?= (int) $accidenteId ?>&tab=documentos&subtab=actas';}">← Volver atrás</button><?php endif; ?>
   </div>
   <?php foreach ($errors as $error): ?><div class="error"><?= h($error) ?></div><?php endforeach; ?>
@@ -86,29 +86,48 @@ $ctx = $service->context($accidenteId);
       <label for="vehicle">Placa de rodaje del vehiculo</label>
       <select id="vehicle" name="involucrado_vehiculo_id" required>
         <option value="">Seleccionar...</option>
-        <?php foreach ($ctx['vehicles'] as $vehicle): ?><option value="<?= (int) $vehicle['id'] ?>" data-has-owner="<?= !empty($vehicle['tiene_propietario']) ? '1' : '0' ?>" <?= (string) $data['involucrado_vehiculo_id'] === (string) $vehicle['id'] ? 'selected' : '' ?>><?= h($vehicle['orden_participacion'] . ' - ' . $vehicle['placa'] . (!empty($vehicle['clase']) ? ' - ' . $vehicle['clase'] : '') . (!empty($vehicle['color']) ? ' - ' . $vehicle['color'] : '')) ?></option><?php endforeach; ?>
+        <?php foreach ($ctx['vehicles'] as $vehicle): ?><option value="<?= (int) $vehicle['id'] ?>" data-has-owner="<?= !empty($vehicle['tiene_propietario']) ? '1' : '0' ?>" data-receptores="<?= h(json_encode($vehicle['receptores'], JSON_UNESCAPED_UNICODE)) ?>" <?= (string) $data['involucrado_vehiculo_id'] === (string) $vehicle['id'] ? 'selected' : '' ?>><?= h($vehicle['orden_participacion'] . ' - ' . $vehicle['placa'] . (!empty($vehicle['clase']) ? ' - ' . $vehicle['clase'] : '') . (!empty($vehicle['color']) ? ' - ' . $vehicle['color'] : '')) ?></option><?php endforeach; ?>
       </select>
       <div class="help">Los combinados vehiculares aparecen con ambas placas separadas por /.</div>
     </div>
     <div class="full"><label for="start">Hora de entrega</label><input id="start" type="time" name="hora_inicio" value="<?= h($data['hora_inicio']) ?>" required></div>
-    <div class="confirm" id="owner-confirm" hidden>
-      <label><input id="use-driver-owner" type="checkbox" name="usar_conductor_como_propietario" value="1" <?= (int) ($_POST['usar_conductor_como_propietario'] ?? 0) === 1 ? 'checked' : '' ?>><span>Este vehiculo no tiene propietario registrado. Deseo consignar al conductor como propietario para esta acta.</span></label>
+    <div class="full">
+      <label for="receptor-tipo">¿Quién recibe el vehículo?</label>
+      <select id="receptor-tipo" name="receptor_tipo" required>
+        <option value="propietario" <?= $data['receptor_tipo'] === 'propietario' ? 'selected' : '' ?>>Propietario / representante legal</option>
+        <option value="conductor" <?= $data['receptor_tipo'] === 'conductor' ? 'selected' : '' ?>>Conductor</option>
+        <option value="otra" <?= $data['receptor_tipo'] === 'otra' ? 'selected' : '' ?>>Otra persona</option>
+      </select>
+      <p id="receptor-info" class="help" role="status"></p>
     </div>
-    <div class="auto"><strong>Datos automaticos</strong>El sistema completara conductor, propietario registrado, fecha de hoy, hora de culminacion (+20 minutos) y todos los datos del vehiculo. Si no existe propietario, deberas autorizar el uso del conductor.</div>
+    <fieldset class="full receiver-fields" id="receptor-manual" <?= $data['receptor_tipo'] !== 'otra' ? 'hidden' : '' ?>>
+      <legend>Persona que recoge el vehículo</legend>
+      <div class="grid" style="margin-top:8px">
+        <div class="full"><label for="receptor-nombre">Nombres y apellidos</label><input id="receptor-nombre" name="receptor_nombre" value="<?= h($data['receptor_nombre']) ?>" maxlength="255"></div>
+        <div><label for="receptor-dni">DNI</label><input id="receptor-dni" name="receptor_dni" value="<?= h($data['receptor_dni']) ?>" inputmode="numeric" pattern="[0-9]{8}" maxlength="8"></div>
+        <div><label for="receptor-calidad">Parentesco o calidad en que recibe</label><input id="receptor-calidad" name="receptor_calidad" value="<?= h($data['receptor_calidad']) ?>" maxlength="255" placeholder="Ej.: hijo, cónyuge, apoderado"></div>
+        <div class="full"><label for="receptor-domicilio">Domicilio (opcional)</label><input id="receptor-domicilio" name="receptor_domicilio" value="<?= h($data['receptor_domicilio']) ?>" maxlength="500"></div>
+      </div>
+    </fieldset>
+    <div class="auto"><strong>Datos del acta</strong>La persona que recibe y la calidad indicada aparecerán en el acta. Se conservarán los datos del propietario y conductor registrados. La hora de culminación se calcula a los 20 minutos.</div>
     <div class="full actions"><span class="help">Caso #<?= $accidenteId ?></span><button class="btn primary" type="submit">Guardar acta</button></div>
   </form>
 </div>
 <script>
-const vehicle=document.getElementById('vehicle'), confirmBox=document.getElementById('owner-confirm'), confirmCheck=document.getElementById('use-driver-owner');
-function updateOwnerConfirmation(){
-  const selected=vehicle.options[vehicle.selectedIndex];
-  const needsConfirmation=!!vehicle.value&&selected?.dataset.hasOwner==='0';
-  confirmBox.hidden=!needsConfirmation;
-  confirmCheck.required=needsConfirmation;
-  if(!needsConfirmation) confirmCheck.checked=false;
-}
-vehicle.addEventListener('change',updateOwnerConfirmation);
-updateOwnerConfirmation();
+(() => {
+ const vehicle=document.getElementById('vehicle'), mode=document.getElementById('receptor-tipo'), manual=document.getElementById('receptor-manual'), info=document.getElementById('receptor-info');
+ const preserveInitial=<?= ($id > 0 || $_SERVER['REQUEST_METHOD'] === 'POST') ? 'true' : 'false' ?>;
+ function update(changeDefault=false){
+  let people={};try{people=JSON.parse(vehicle.selectedOptions[0]?.dataset.receptores || '{}');}catch{}
+  for(const option of mode.options) option.disabled=option.value!=='otra'&&(!people[option.value]||people[option.value].fallecido);
+  if(changeDefault){mode.value=people.propietario&&!people.propietario.fallecido?'propietario':people.conductor&&!people.conductor.fallecido?'conductor':'otra';}
+  const isOther=mode.value==='otra';manual.hidden=!isOther;manual.disabled=!isOther;
+  for(const input of manual.querySelectorAll('input')) input.required=isOther&&input.name!=='receptor_domicilio';
+  const person=people[mode.value];
+  info.textContent=!vehicle.value?'Selecciona el vehículo para consultar propietario y conductor.':isOther?'Ingresa los datos de quien recoge el vehículo y la calidad o parentesco en que lo hace.':person?.fallecido?'Esta persona figura como fallecida. Selecciona otra persona.':person?`${person.nombre} · ${person.tipo_documento} ${person.numero_documento} · ${person.calidad}`:'No hay una persona registrada para esta opción.';
+ }
+ vehicle.addEventListener('change',()=>update(true));mode.addEventListener('change',()=>update(false));update(!preserveInitial);
+})();
 </script>
 </body>
 </html>
