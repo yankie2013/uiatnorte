@@ -88,3 +88,27 @@ body.participant-document-form.p{padding:12px;background:#fff}
 .participant-document-form .participant-form-tabs button,
 .participant-document-form .participant-form-tabs button[aria-selected=true]{color:#000;font-weight:700}
 .participant-document-form .participant-form-tabs small{color:var(--pf-muted);font-weight:500}
+
+/* Image OCR dialog inside the vehicle editor iframe. */
+.participant-document-form #daniosOcrModalMask{padding:12px;overflow:auto;background:#14283d70}
+.participant-document-form #daniosOcrModalMask .modal{box-sizing:border-box;width:min(680px,100%);max-width:100%;max-height:calc(100dvh - 24px);margin:auto;padding:16px;border:1px solid #cbd9e8;border-radius:16px;background:#fff;color:#20334b;box-shadow:0 16px 50px #142e4a33}
+.participant-document-form #daniosOcrTitle{color:#000;font-weight:700;font-size:17px;line-height:1.4}
+.participant-document-form #daniosOcrModalMask .help{color:#62758b;font-size:12px;line-height:1.5}
+.participant-document-form #daniosOcrPasteZone{border:1px dashed #9ebbd8;background:#f3f8fd;color:#31567f;padding:12px;border-radius:9px}
+.participant-document-form #daniosOcrPreviewWrap{padding:8px;border:1px solid #d8e3ef;border-radius:10px;background:#f5f8fc}
+.participant-document-form #daniosOcrPreview{width:100%;max-height:220px;object-fit:contain;background:#fff}
+.participant-document-form #daniosOcrModalMask .actions{position:static;margin-top:12px;padding:10px 0 0;background:#fff}
+@media(max-width:650px){.participant-document-form #daniosOcrModalMask{padding:8px}.participant-document-form #daniosOcrModalMask .modal{padding:12px;max-height:calc(100dvh - 16px)}}
+.damage-crop-canvas{display:block;width:100%;height:auto;touch-action:none;cursor:crosshair;background:#fff;border:1px solid #cbd9e8;border-radius:6px}
+.damage-crop-help{margin:0 0 8px;font-size:12px;line-height:1.5;color:#31567f}
+.participant-document-form #daniosOcrPreviewWrap{max-height:330px;overflow:auto}
+.participant-document-form #daniosOcrPreviewWrap>.btn{margin-top:8px}
+.participant-document-form .damage-ocr-review{display:flex;align-items:flex-start;gap:8px;margin-top:12px;font-size:12px;color:#20334b!important;font-weight:500}
+.participant-document-form .damage-ocr-review input{flex:0 0 auto;margin-top:3px}
+.damage-system-preview{margin:12px 0;padding:12px;border:1px solid #b9d4ea;border-radius:10px;background:#f5faff}
+.damage-system-preview[hidden]{display:none!important}
+.damage-system-preview h4{margin:0 0 5px;font-size:13px;color:#000}
+.damage-system-preview>p{font-size:12px;color:#526b83;margin:0 0 10px}
+.damage-system-item{margin-top:10px}
+.participant-document-form .damage-system-item>label{display:flex;align-items:center;gap:7px}
+.damage-system-item input[type=checkbox]{flex:0 0 auto}

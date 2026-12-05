@@ -90,13 +90,13 @@ input[type="text"],input[type="date"],textarea{ width:100%; padding:10px 12px; b
 .section-header{ display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:10px }
 .section-actions{ display:flex; align-items:center; gap:8px; }
 .modal-mask{ position:fixed; inset:0; z-index:1200; display:none; align-items:center; justify-content:center; padding:12px; background:rgba(0,0,0,.48); }
-.modal{ width:min(760px,100%); max-height:calc(100vh - 24px); display:flex; flex-direction:column; overflow:hidden; padding:16px; border-radius:16px; border:1px solid var(--line); background:var(--bg-1,#101827); box-shadow:0 20px 50px rgba(0,0,0,.35); }
-.modal h3{ margin:0 0 8px; }
-.modal .help{ color:var(--fg-2); font-size:12px; }
+.modal{ width:min(760px,100%); max-height:calc(100vh - 24px); display:flex; flex-direction:column; overflow:hidden; padding:16px; border-radius:16px; border:1px solid var(--line); background:#fff;color:#20334b; box-shadow:0 20px 50px rgba(0,0,0,.35); }
+.modal h3{ margin:0 0 8px;color:#000;font-weight:700; }
+.modal .help{ color: #62758b; font-size:12px; }
 .modal .actions{ display:flex; justify-content:flex-end; gap:8px; margin-top:12px; flex:none; }
 .modal .top-actions{ display:flex; justify-content:flex-end; gap:8px; margin-top:10px; }
 .modal-body-scroll{ min-height:0; overflow-y:auto; padding-right:4px; }
-.paste-zone{ margin-top:12px; padding:12px; border-radius:12px; border:1px dashed var(--line); background:var(--bg-2); }
+.paste-zone{ margin-top:12px; padding:12px; border-radius:12px; border:1px dashed var(--line); background:#f5f8fc;color:#31567f; }
 .ocr-preview-wrap{ display:none; margin-top:12px; }
 .ocr-preview-wrap img{ display:block; width:100%; max-width:100%; max-height:180px; border-radius:12px; border:1px solid var(--line); object-fit:contain; }
 .ocr-status{ min-height:18px; margin-top:10px; font-size:12px; }
@@ -233,9 +233,9 @@ input[type="text"],input[type="date"],textarea{ width:100%; padding:10px 12px; b
 
 <div class="modal-mask" id="daniosOcrModalMask" aria-hidden="true">
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="daniosOcrTitle">
-    <h3 id="daniosOcrTitle">Extraer danos desde imagen</h3>
+    <h3 id="daniosOcrTitle">Importar peritaje desde imagen</h3>
     <div class="modal-body-scroll">
-      <div class="help">Sube o pega una imagen. Al aplicar, cada texto separado por punto y coma se convertira en un campo nuevo.</div>
+      <div class="help">Sube o pega la imagen. Selecciona el bloque de sistemas para importarlos a sus campos, o el párrafo de daños para separar cada daño por punto y coma.</div>
       <input type="file" id="daniosOcrImageInput" accept="image/png,image/jpeg,image/jpg,image/webp" style="margin-top:12px;">
       <div class="paste-zone" id="daniosOcrPasteZone" tabindex="0">Pega aqui una imagen con Ctrl+V o Cmd+V</div>
       <div class="top-actions">
@@ -246,14 +246,16 @@ input[type="text"],input[type="date"],textarea{ width:100%; padding:10px 12px; b
       </div>
       <div class="ocr-status" id="daniosOcrStatus"></div>
       <textarea id="daniosOcrTextBox" rows="4" style="margin-top:10px;" placeholder="Aqui aparecera el texto detectado. Puedes corregirlo antes de aplicar."></textarea>
+      <label class="damage-ocr-review"><input id="daniosOcrReviewed" type="checkbox"> Revisé los valores y los campos seleccionados para importar.</label>
     </div>
     <div class="actions">
       <button type="button" class="btn ghost" id="btnDaniosOcrCancel">Cancelar</button>
-      <button type="button" class="btn primary" id="btnDaniosOcrAplicar" disabled>Aplicar danos</button>
+      <button type="button" class="btn primary" id="btnDaniosOcrAplicar" disabled>Aplicar al peritaje</button>
     </div>
   </div>
 </div>
 
+<script src="assets/js/vehicle-damage-ocr.js?v=<?= filemtime(__DIR__.'/assets/js/vehicle-damage-ocr.js') ?>"></script>
 <script>
 (function(){
   const wrap = document.getElementById('danosWrap');
@@ -310,19 +312,32 @@ input[type="text"],input[type="date"],textarea{ width:100%; padding:10px 12px; b
   const cancelBtn = document.getElementById('btnDaniosOcrCancel');
   const processBtn = document.getElementById('btnDaniosOcrProcesar');
   const applyBtn = document.getElementById('btnDaniosOcrAplicar');
-  let clipboardFile = null;
+  const reviewed = document.getElementById('daniosOcrReviewed');
+  const systemReview = window.UIATDamageOCR.review(form, textBox, reviewed, applyBtn);
+  const cropper = window.UIATDamageOCR.attach(previewWrap, preview, () => {
+    reviewed.checked = false;
+    textBox.value = '';
+    systemReview.clear();
+    applyBtn.disabled = true;
+  });
+  let imageReady = Promise.resolve(null);
+  let imageVersion = 0;
 
   function setStatus(message, ok=null){
     status.textContent = message || '';
     status.style.color = ok === true ? '#19a974' : ok === false ? '#ff4d4d' : '';
   }
   function openModal(){
-    clipboardFile = null;
+    imageVersion++;
+    imageReady = Promise.resolve(null);
     imageInput.value = '';
     textBox.value = '';
+    systemReview.clear();
+    reviewed.checked = false;
     previewWrap.style.display = 'none';
     preview.removeAttribute('src');
     applyBtn.disabled = true;
+    processBtn.disabled = true;
     setStatus('Sube una imagen y luego procesa el OCR.');
     modalMask.style.display = 'flex';
     modalMask.setAttribute('aria-hidden', 'false');
@@ -332,26 +347,40 @@ input[type="text"],input[type="date"],textarea{ width:100%; padding:10px 12px; b
     modalMask.style.display = 'none';
     modalMask.setAttribute('aria-hidden', 'true');
   }
-  function loadPreview(file){
-    if(!file){
-      previewWrap.style.display = 'none';
-      preview.removeAttribute('src');
-      return;
-    }
-    const reader = new FileReader();
-    reader.onload = () => {
-      preview.src = String(reader.result || '');
-      previewWrap.style.display = 'block';
-    };
-    reader.readAsDataURL(file);
-  }
-  function setImageFile(file, label){
-    clipboardFile = file || null;
-    loadPreview(file || null);
-    if(file) setStatus(`${label} lista. Presiona "Procesar imagen".`);
-  }
-  function selectedFile(){
-    return (imageInput.files && imageInput.files[0]) || clipboardFile;
+  function setImageFile(file, label) {
+    const version = ++imageVersion;
+    previewWrap.style.display = 'none';
+    preview.removeAttribute('src');
+    textBox.value = '';
+    systemReview.clear();
+    reviewed.checked = false;
+    applyBtn.disabled = true;
+    processBtn.disabled = true;
+    if (!file) { imageReady = Promise.resolve(null); return; }
+    setStatus('Cargando imagen…');
+    // Read clipboard bytes during the paste event; OCR receives the retained data URL.
+    imageReady = new Promise(resolve => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        if (version !== imageVersion) { resolve(null); return; }
+        const data = typeof reader.result === 'string' ? reader.result : '';
+        if (!data.startsWith('data:image/')) {
+          setStatus('El archivo no contiene una imagen compatible.', false);
+          resolve(null); return;
+        }
+        preview.src = data;
+        previewWrap.style.display = 'block';
+        processBtn.disabled = false;
+        setStatus(`${label} lista. Presiona "Procesar imagen".`);
+        resolve(data);
+      };
+      reader.onerror = reader.onabort = () => {
+        if (version === imageVersion) setStatus('No se pudo leer la imagen. Vuelve a copiarla o selecciónala desde un archivo.', false);
+        resolve(null);
+      };
+      try { reader.readAsDataURL(file); }
+      catch (_) { reader.onerror(); }
+    });
   }
   function clipboardImage(event){
     const items = event.clipboardData?.items || [];
@@ -367,7 +396,7 @@ input[type="text"],input[type="date"],textarea{ width:100%; padding:10px 12px; b
     if(window.Tesseract) return window.Tesseract;
     await new Promise((resolve, reject) => {
       const script = document.createElement('script');
-      script.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
+      script.src = new URL('assets/vendor/tesseract/tesseract.min.js', location.href).href;
       script.async = true;
       script.onload = resolve;
       script.onerror = () => reject(new Error('No se pudo cargar el motor OCR.'));
@@ -381,33 +410,20 @@ input[type="text"],input[type="date"],textarea{ width:100%; padding:10px 12px; b
   cancelBtn.addEventListener('click', closeModal);
   modalMask.addEventListener('click', (event) => { if(event.target === modalMask) closeModal(); });
   imageInput.addEventListener('change', () => {
-    const file = imageInput.files && imageInput.files[0];
-    if(!file){
-      clipboardFile = null;
-      loadPreview(null);
-      return;
-    }
-    setImageFile(file, 'Imagen subida');
-  });
-  pasteZone.addEventListener('paste', (event) => {
-    const file = clipboardImage(event);
-    if(!file) return;
-    event.preventDefault();
-    imageInput.value = '';
-    setImageFile(file, 'Imagen pegada');
+    setImageFile(imageInput.files && imageInput.files[0], 'Imagen subida');
   });
   document.addEventListener('paste', (event) => {
-    if(modalMask.getAttribute('aria-hidden') !== 'false') return;
-    const tag = document.activeElement?.tagName || '';
-    if(tag === 'INPUT' || tag === 'TEXTAREA') return;
+    if (modalMask.getAttribute('aria-hidden') !== 'false') return;
     const file = clipboardImage(event);
-    if(!file) return;
+    if (!file) return;
     event.preventDefault();
     imageInput.value = '';
     setImageFile(file, 'Imagen pegada');
   });
   processBtn.addEventListener('click', async () => {
-    const file = selectedFile();
+    const requestVersion = imageVersion;
+    const file = await imageReady;
+    if (requestVersion !== imageVersion) return;
     if(!file){
       setStatus('Selecciona o pega una imagen primero.', false);
       return;
@@ -415,20 +431,37 @@ input[type="text"],input[type="date"],textarea{ width:100%; padding:10px 12px; b
     processBtn.disabled = true;
     applyBtn.disabled = true;
     textBox.value = '';
+    systemReview.clear();
+    reviewed.checked = false;
     try{
       const Tesseract = await ensureTesseractLoaded();
-      const result = await Tesseract.recognize(file, 'spa', {
-        logger: (message) => {
-          if(!message.status) return;
-          const progress = typeof message.progress === 'number' ? ` ${Math.round(message.progress * 100)}%` : '';
-          setStatus(`${message.status}${progress}`);
+      const prepared = await cropper.prepare(file);
+      const vendor = new URL('assets/vendor/tesseract/', location.href);
+      const worker = await Tesseract.createWorker('spa', 1, {
+        workerPath: new URL('worker.min.js', vendor).href,
+        corePath: new URL('core/', vendor).href,
+        langPath: new URL('lang/', vendor).href,
+        workerBlobURL: false,
+        logger: message => {
+          if (message.status === 'recognizing text') setStatus(`Leyendo zona de daños… ${Math.round((message.progress || 0) * 100)}%`);
         }
       });
+      let result;
+      try {
+        await worker.setParameters({tessedit_pageseg_mode: '6', preserve_interword_spaces: '1'});
+        result = await worker.recognize(prepared);
+      } finally { await worker.terminate(); }
+      if (requestVersion !== imageVersion || modalMask.getAttribute('aria-hidden') !== 'false') return;
       const text = String(result?.data?.text || '').trim();
       if(!text) throw new Error('No se pudo extraer texto de la imagen.');
       textBox.value = text;
-      applyBtn.disabled = false;
-      setStatus('Texto extraido. Revisa y aplica los danos.', true);
+      systemReview.render();
+      applyBtn.disabled = true;
+      const confidence = Number(result.data.confidence);
+      setStatus(Number.isFinite(confidence) && confidence < 65
+        ? 'Lectura poco fiable. Recorta solo los daños y vuelve a procesar, o corrige el texto manualmente. No lo apliques sin revisarlo.'
+        : 'Lectura lista para revisar. Corrige cualquier error y marca la confirmación antes de aplicar.',
+        Number.isFinite(confidence) && confidence < 65 ? false : null);
     }catch(error){
       setStatus(error.message || 'No se pudo procesar la imagen.', false);
     }finally{
@@ -436,9 +469,21 @@ input[type="text"],input[type="date"],textarea{ width:100%; padding:10px 12px; b
     }
   });
   textBox.addEventListener('input', () => {
-    applyBtn.disabled = textBox.value.trim() === '';
+    reviewed.checked = false;
+    applyBtn.disabled = true;
+    systemReview.render();
   });
+  reviewed.addEventListener('change', () => { applyBtn.disabled = !reviewed.checked || !textBox.value.trim(); });
   applyBtn.addEventListener('click', () => {
+    if (!reviewed.checked || !textBox.value.trim()) return;
+    if (systemReview.hasSystems()) {
+      if (!systemReview.apply()) {setStatus('Marca al menos un sistema para importar.', false);return;}
+      closeModal();return;
+    }
+    if (systemReview.looksLikeFullDocument()) {
+      setStatus('Se detectó una página completa sin sistemas reconocibles. Selecciona el bloque de sistemas o deja únicamente el texto de daños; no se importará el encabezado como daños.', false);
+      return;
+    }
     const values = textBox.value
       .replace(/\r?\n/g, ' ')
       .split(';')
