@@ -187,7 +187,7 @@ input[type="text"],input[type="date"],textarea{ width:100%; padding:10px 12px; b
           <div><label>Numero</label><input type="text" name="numero_peritaje" value="<?=h($dv['numero_peritaje'])?>"></div>
           <div><label>Fecha</label><input type="date" name="fecha_peritaje" value="<?=h($dv['fecha_peritaje'])?>"></div>
           <div class="col-span-2"><label for="perito_peritaje">Perito</label>
-            <div class="category-combobox" data-creatable-combobox data-options="<?= h(json_encode($peritosRegistrados, JSON_UNESCAPED_UNICODE)) ?>">
+            <div class="category-combobox" data-creatable-combobox data-suggest-on-type data-options="<?= h(json_encode($peritosRegistrados, JSON_UNESCAPED_UNICODE)) ?>">
               <input id="perito_peritaje" type="text" name="perito_peritaje" maxlength="100" value="<?= h($dv['perito_peritaje']) ?>" autocomplete="off" placeholder="Buscar por nombre o apellido, o escribir uno nuevo" role="combobox" aria-autocomplete="list" aria-expanded="false">
             </div></div>
           <div><label>Sistema electrico</label><input type="text" name="sistema_electrico_peritaje" maxlength="255" value="<?=h($dv['sistema_electrico_peritaje'] ?? '')?>"></div>

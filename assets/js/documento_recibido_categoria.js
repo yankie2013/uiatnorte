@@ -50,6 +50,12 @@
 
     function renderList() {
       var query = normalized(input.value.trim());
+      if (root.hasAttribute('data-suggest-on-type') && !query) {
+        visibleOptions = [];
+        list.innerHTML = '';
+        closeList();
+        return;
+      }
       visibleOptions = options.filter(function (option) {
         return (!filterSelect || typeof option === 'string' || !option.tipo || option.tipo === filterSelect.value)
           && normalized(optionSearch(option)).includes(query);

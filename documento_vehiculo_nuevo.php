@@ -264,7 +264,7 @@ textarea{ min-height:96px; resize:vertical; }
           </div>
           <div class="col-span-2">
             <label for="perito_peritaje">Perito</label>
-            <div class="category-combobox" data-creatable-combobox data-options="<?= h(json_encode($peritosRegistrados, JSON_UNESCAPED_UNICODE)) ?>">
+            <div class="category-combobox" data-creatable-combobox data-suggest-on-type data-options="<?= h(json_encode($peritosRegistrados, JSON_UNESCAPED_UNICODE)) ?>">
               <input id="perito_peritaje" type="text" name="perito_peritaje" maxlength="100" value="<?= h($form['perito_peritaje']) ?>" autocomplete="off" placeholder="Buscar por nombre o apellido, o escribir uno nuevo" role="combobox" aria-autocomplete="list" aria-expanded="false">
             </div>
           </div>
