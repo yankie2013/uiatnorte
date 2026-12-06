@@ -48,16 +48,18 @@ Page::start($title, 'assets/css/documentos-consulta.css?v=' . filemtime(__DIR__ 
 </section>
 <section aria-label="Resultados de documentos">
 <p role="status"><?= count($rows) ?> documentos en esta página · Página <?= $filters['pagina'] ?></p>
-<div class="table-scroll document-grid" tabindex="0" role="region" aria-label="Tabla de documentos; desplaza horizontalmente para ver todas las columnas"><table><thead><tr><th scope="col">N°</th><th scope="col">Fecha de recepción</th><th scope="col">Fecha del documento</th><th scope="col">Tipo de documento</th><th scope="col">Número</th><th scope="col">Siglas</th><th scope="col">Asunto</th><th scope="col">Entidad / Remitente</th><th scope="col">Contenido</th><th scope="col">Categoría</th><th scope="col">Expediente / SIDPOL</th><th scope="col">Registrado por</th><th scope="col">Estado</th><th scope="col">Consulta</th></tr></thead><tbody>
-<?php if (!$rows): ?><tr><td colspan="14">No se encontraron documentos con estos filtros.</td></tr><?php endif; ?>
+<div class="table-scroll document-grid" tabindex="0" role="region" aria-label="Tabla de documentos; desplaza horizontalmente para ver todas las columnas"><table><thead><tr><th scope="col">N°</th><th scope="col">Fecha de recepción</th><th scope="col">Fecha del documento</th><th scope="col">Documento</th><th scope="col">Asunto</th><th scope="col">Entidad / Remitente</th><th scope="col">Contenido</th><th scope="col">Categoría</th><th scope="col">Expediente / SIDPOL</th><th scope="col">Registrado por</th><th scope="col">Estado</th><th scope="col">Consulta</th></tr></thead><tbody>
+<?php if (!$rows): ?><tr><td colspan="12">No se encontraron documentos con estos filtros.</td></tr><?php endif; ?>
 <?php foreach ($rows as $index => $row): ?>
 <tr>
 <th scope="row"><?= ($filters['pagina'] - 1) * 50 + $index + 1 ?></th>
 <td><?= Page::escape($row['fecha_recepcion_resuelta'] ?? 'Sin fecha') ?></td>
 <td><?= Page::escape($row['fecha_documento_resuelta'] ?? 'Sin fecha') ?></td>
-<td><?= Page::escape($row['tipo_documento'] ?? '') ?></td>
-<td><?= Page::escape($row['numero_documento'] ?? '') ?></td>
-<td><?= Page::escape($row['siglas_documento'] ?? '') ?></td>
+<td class="document-grid-text"><?= Page::escape(trim(implode(' ', array_filter([
+    trim((string)($row['tipo_documento'] ?? '')),
+    trim((string)($row['numero_documento'] ?? '')),
+    trim((string)($row['siglas_documento'] ?? '')),
+], static fn($part) => $part !== ''))) ?: 'Sin identificación de documento') ?></td>
 <td class="document-grid-text"><?= Page::escape($row['asunto'] ?? '') ?></td>
 <td class="document-grid-text"><?= Page::escape($row['entidad_persona'] ?? '') ?></td>
 <td class="document-grid-content"><?= Page::escape($row['contenido'] ?? '') ?></td>
