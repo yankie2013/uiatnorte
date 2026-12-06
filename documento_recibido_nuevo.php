@@ -528,7 +528,7 @@ body.is-embed .form-actions{justify-content:flex-end;gap:8px}
     const text = String(rawText || '').replace(/\r/g, '').replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim();
     const lines = text.split('\n').map((line) => line.trim()).filter(Boolean);
     const typePattern = /\b(OFICIO|INFORME|CARTA|ACTA|CERTIFICADO|MEMORANDO|SOLICITUD)\b/iu;
-    const documentLineIndex = lines.findIndex((line) => typePattern.test(line));
+    const documentLineIndex = lines.findIndex((line) => /^(?:OFICIO|INFORME|CARTA|ACTA|CERTIFICADO|MEMORANDO|SOLICITUD)\s*(?:N[°ºo.]|NRO|NO\.|[:\d])/iu.test(line));
     const documentLine = documentLineIndex >= 0 ? lines[documentLineIndex] : '';
     const typeMatch = (documentLine || text).match(typePattern);
     const numberMatch = documentLine.match(/(?:N[°ºo.]?|NRO\.?|NO\.?)\s*[:.-]?\s*(.+)$/iu);
@@ -568,10 +568,8 @@ body.is-embed .form-actions{justify-content:flex-end;gap:8px}
       .join(' ')
       .replace(/\s+/g, ' ')
       .trim();
-    const excerpt = bodyText.length > 520 ? bodyText.slice(0, 517).replace(/\s+\S*$/u, '') + '...' : bodyText;
-    const contenido = asunto !== ''
-      ? 'El documento comunica: ' + asunto.replace(/[.\s]+$/u, '') + '. ' + excerpt
-      : excerpt;
+    // OCR local transcribe; no corta el pedido ni simula un resumen inteligente.
+    const contenido = bodyText;
 
     return {
       tipo_documento: String(typeMatch?.[1] || '').toUpperCase(),
@@ -581,7 +579,7 @@ body.is-embed .form-actions{justify-content:flex-end;gap:8px}
       entidad_persona: entity,
       asunto,
       contenido: contenido.trim(),
-      advertencias: ['Lectura realizada con OCR local. Revisa especialmente el número, las siglas y el resumen.']
+      advertencias: ['Lectura OCR local: se transcribió el texto, no es un resumen inteligente. Revisa la integridad y los errores de lectura.']
     };
   }
 
@@ -652,7 +650,7 @@ body.is-embed .form-actions{justify-content:flex-end;gap:8px}
       if (!applied) {
         throw new Error('No se pudo extraer el contenido. Prueba con una imagen más clara.');
       }
-      resultBox.textContent = 'Revisa el resumen antes de guardar el documento.';
+      resultBox.textContent = [data.advertencias?.length ? data.advertencias.join(' ') : '', 'Revisa que incluya el pedido principal, los plazos y las acciones requeridas antes de guardar.'].filter(Boolean).join(' ');
       resultBox.classList.add('is-visible');
       setStatus('Contenido completado correctamente.', 'success');
     } catch (error) {
