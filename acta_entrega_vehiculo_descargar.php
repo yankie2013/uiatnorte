@@ -48,6 +48,7 @@ if (!is_file($template)) { http_response_code(500); exit('Falta la plantilla act
 $vehicles = $repo->vehicles((int) $row['accidente_id']);
 $deliveryVehicles = $repo->deliveryVehicles((int) $row['involucrado_vehiculo_id']);
 $vehicleLines = array_map(static fn(array $v): string => trim($v['orden_participacion'].' - placa '.$v['placa'].(!empty($v['color'])?' - color '.$v['color']:'')), $vehicles);
+$row['propietario_fallecido'] = !empty($row['propietario_persona_id']) && $repo->personIsDeceased((int) $row['accidente_id'], (int) $row['propietario_persona_id']);
 $usesConductorAsOwner = empty($row['propietario_vehiculo_id']) && empty($row['receptor']);
 $ownerType = $usesConductorAsOwner ? 'CONDUCTOR' : (string) $row['tipo_propietario'];
 $ownerName = $usesConductorAsOwner
@@ -79,17 +80,31 @@ if (!$usesConductorAsOwner && $row['tipo_propietario'] === 'JURIDICA') {
 $recipient = $row['receptor'] ?? null;
 $deliveryText = 'Se hace entrega del vehículo a su propietaria por disposición fiscal, en razón de haber presentado documentos que acrediten la propiedad del vehículo antes mencionado y tras haberse realizado el peritaje de constatación de daños y sistemas, siendo entregado conforme fue puesto a disposición.';
 if ($recipient) {
+    $recipientCapacity = trim((string) $recipient['calidad']);
+    if (($recipient['tipo'] ?? '') === 'otra' && trim($ownerName) !== '') {
+        $ownerReference = (!empty($row['propietario_fallecido']) ? 'Q.E.V.F. ' : '') . $ownerName;
+        if (preg_match('/\bX{3,}\b/i', $recipientCapacity)) {
+            $recipientCapacity = preg_replace('/\bX{3,}\b/i', $ownerReference, $recipientCapacity);
+        } elseif (!str_contains(mb_strtolower($recipientCapacity), mb_strtolower($ownerName))) {
+            $recipientCapacity .= ' de ' . $ownerReference;
+        }
+    }
     $presentationPerson = $recipient['nombre'];
     $presentationCompany = '';
     $presentationAfterPerson = ', con '.$recipient['tipo_documento'].' N° '.$recipient['numero_documento']
         . (trim((string)$recipient['domicilio']) !== '' ? ', con domicilio en '.$recipient['domicilio'] : '')
-        . ', en calidad de '.$recipient['calidad'];
+        . ', en calidad de '.$recipientCapacity;
     $presentationClosing = ', para recibir el vehículo de placa de rodaje '.acta_composite($deliveryVehicles, 'placa').', conforme al detalle siguiente:';
     $deliveryText = 'Se hace entrega del vehículo de placa de rodaje '.acta_composite($deliveryVehicles, 'placa').' a '.$recipient['nombre']
-        . ', con '.$recipient['tipo_documento'].' N° '.$recipient['numero_documento'].', en calidad de '.$recipient['calidad']
+        . ', con '.$recipient['tipo_documento'].' N° '.$recipient['numero_documento'].', en calidad de '.$recipientCapacity
         . ', siendo entregado conforme fue puesto a disposición.';
     if (empty($row['propietario_vehiculo_id'])) $ownerName = 'No registrado';
 }
+$annexes = trim((string) ($row['observaciones'] ?? ''));
+$deliveryText = 'Por disposición fiscal, se procede a efectuar la entrega del vehículo de placa de rodaje '
+    . acta_composite($deliveryVehicles, 'placa')
+    . ', en calidad de custodia, luego de haber sido sometido al peritaje de daños correspondiente, no existiendo diligencias pendientes respecto de dicha unidad vehicular. Asimismo, se hace de conocimiento al receptor que deberá conservar el vehículo bajo su custodia y presentarlo cuantas veces sea requerido por la autoridad fiscal o judicial competente, quedando prohibida su venta, transferencia, traspaso o cualquier otro acto de disposición que implique el cambio de titularidad, hasta la culminación del proceso de investigación. Se deja constancia de que el vehículo es entregado en las mismas condiciones en las que fue puesto a disposición de esta Unidad Especializada'
+    . ($annexes !== '' ? ', haciéndose entrega, además, de ' . rtrim($annexes, ". \t\n\r") : '') . '.';
 $ownerPresentation = $presentationOpening . $presentationPerson . $presentationAfterPerson . $presentationCompany . $presentationClosing;
 $composite = [
     'placa' => acta_composite($deliveryVehicles, 'placa'),

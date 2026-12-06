@@ -109,6 +109,7 @@ $ctx = $service->context($accidenteId);
         <div class="full"><label for="receptor-domicilio">Domicilio (opcional)</label><input id="receptor-domicilio" name="receptor_domicilio" value="<?= h($data['receptor_domicilio']) ?>" maxlength="500"></div>
       </div>
     </fieldset>
+    <div class="full"><label for="entrega-anexos">Elementos y documentos que se entregan (opcional)</label><textarea id="entrega-anexos" name="observaciones" rows="3" maxlength="5000" style="width:100%;box-sizing:border-box;padding:12px;border:1px solid #d6dfed;border-radius:10px;font:inherit" placeholder="Ej.: una (01) llave de contacto y una (01) tarjeta de identificación vehicular"><?= h($data['observaciones']) ?></textarea><p class="help">Indica las cantidades y los elementos entregados. Se incluirán al final del párrafo de entrega.</p></div>
     <div class="auto"><strong>Datos del acta</strong>La persona que recibe y la calidad indicada aparecerán en el acta. Se conservarán los datos del propietario y conductor registrados. La hora de culminación se calcula a los 20 minutos.</div>
     <div class="full actions"><span class="help">Caso #<?= $accidenteId ?></span><button class="btn primary" type="submit">Guardar acta</button></div>
   </form>

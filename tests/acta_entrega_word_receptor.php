@@ -9,7 +9,7 @@ $row=array_fill_keys(['propietario_tipo_doc','propietario_num_doc','propietario_
 $row+=['conductor_tipo_doc'=>'DNI','conductor_num_doc'=>'11111111','conductor_nombres'=>'Conductor','conductor_apellido_paterno'=>'Prueba','conductor_apellido_materno'=>'','conductor_domicilio'=>'','conductor_celular'=>'','conductor_email'=>'','fecha_entrega'=>'2026-12-05','hora_inicio'=>'10:00','accidente_distrito'=>'Distrito de prueba','propietario_vehiculo_id'=>null,'receptor'=>['tipo'=>'otra','nombre'=>'Familiar de prueba','tipo_documento'=>'DNI','numero_documento'=>'01234567','calidad'=>'Hijo','domicilio'=>'']];
 eval($logic);
 if(!str_contains($ownerPresentation,'Familiar de prueba')||!str_contains($ownerPresentation,'en calidad de Hijo')||str_contains($ownerPresentation,'en calidad de propietario'))throw new RuntimeException('Recipient wording is wrong.');
-if(!str_contains($deliveryText,'01234567')||str_contains($deliveryText,'su propietaria'))throw new RuntimeException('Delivery clause misidentifies recipient.');
+if(!str_contains($deliveryText,'en calidad de custodia')||!str_contains($deliveryText,'quedando prohibida su venta')||str_contains($deliveryText,'su propietaria'))throw new RuntimeException('Delivery clause misidentifies recipient.');
 // Fill the actual presentation fields and delivery paragraph.
 $template=new PhpOffice\PhpWord\TemplateProcessor(dirname(__DIR__).'/plantillas/acta_entrega_vehiculo.docx');
 foreach($template->getVariables() as $key)$template->setValue($key,match($key){'acta_presentacion_propietario'=>$ownerPresentation,'acta_receptor_entrega'=>$deliveryText,default=>'Dato de prueba'});
@@ -17,3 +17,27 @@ $tmp=tempnam(sys_get_temp_dir(),'acta_recipient_');$template->saveAs($tmp);$zip=
 $doc=new DOMDocument();if(!$doc->loadXML($xml))throw new RuntimeException('Invalid generated Word XML.');
 if(!str_contains($doc->textContent,'Familiar de prueba')||!str_contains($doc->textContent,'01234567')||!str_contains($doc->textContent,'en calidad de Hijo'))throw new RuntimeException('Recipient did not reach Word.');
 echo "PASS: manual receiver presentation, capacity, DNI and generated Word XML.\n";
+$row['propietario_vehiculo_id']=12;
+$row['tipo_propietario']='NATURAL';
+$row['propietario_nombres']='Juanito';
+$row['propietario_apellido_paterno']='TORRES';
+$row['propietario_apellido_materno']='MENDOZA';
+$row['propietario_fallecido']=true;
+$row['receptor']['calidad']='Padre XXXXX';
+eval($logic);
+if(!str_contains($ownerPresentation,'Padre Q.E.V.F. Juanito TORRES MENDOZA') || str_contains($ownerPresentation,'XXXXX')) throw new RuntimeException('Missing deceased owner reference.');
+$row['receptor']['calidad']='Padre';
+eval($logic);
+if(!str_contains($ownerPresentation,'Padre de Q.E.V.F. Juanito TORRES MENDOZA')) throw new RuntimeException('Missing relationship to deceased owner.');
+$row['propietario_fallecido']=false;
+eval($logic);
+if(!str_contains($ownerPresentation,'Padre de Juanito TORRES MENDOZA') || str_contains($ownerPresentation,'Q.E.V.F.')) throw new RuntimeException('Living owner incorrectly identified.');
+echo "PASS: owner reference for living/deceased owners and replacement of XXX.\n";
+
+$row['observaciones']='una (01) llave y una (01) tarjeta de identificación vehicular';
+eval($logic);
+if(!str_contains($deliveryText,'haciéndose entrega, además, de una (01) llave y una (01) tarjeta de identificación vehicular.')) throw new RuntimeException('Attachments missing from delivery paragraph.');
+$row['observaciones']='';
+eval($logic);
+if(str_contains($deliveryText,'haciéndose entrega, además')) throw new RuntimeException('Invented attachments when empty.');
+echo "PASS: custody wording and optional delivered attachments.\n";

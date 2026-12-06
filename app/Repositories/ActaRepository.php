@@ -346,7 +346,7 @@ final class ActaRepository
                        cp.tipo_doc AS conductor_tipo_doc, cp.num_doc AS conductor_num_doc,
                        cp.nombres AS conductor_nombres, cp.apellido_paterno AS conductor_apellido_paterno, cp.apellido_materno AS conductor_apellido_materno,
                        cp.domicilio AS conductor_domicilio, cp.celular AS conductor_celular, cp.email AS conductor_email,
-                       pv.tipo_propietario, pv.ruc, pv.razon_social, pv.domicilio_fiscal, pv.rol_legal,
+                       pv.tipo_propietario, pv.ruc, pv.razon_social, pv.domicilio_fiscal, pv.rol_legal, pv.propietario_persona_id,
                        pp.tipo_doc AS propietario_tipo_doc, pp.num_doc AS propietario_num_doc,
                        pp.nombres AS propietario_nombres, pp.apellido_paterno AS propietario_apellido_paterno, pp.apellido_materno AS propietario_apellido_materno,
                        pp.domicilio AS propietario_domicilio, pp.celular AS propietario_celular, pp.email AS propietario_email,

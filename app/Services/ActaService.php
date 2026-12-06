@@ -156,7 +156,7 @@ final class ActaService
             'hora_inicio' => $start,
             'hora_culminacion' => $end,
             'estado' => $state,
-            'observaciones' => $current['observaciones'] ?? null,
+            'observaciones' => array_key_exists('observaciones', $input) ? trim((string) $input['observaciones']) : ($current['observaciones'] ?? null),
             'receptor' => $recipient,
         ];
     }
