@@ -12150,7 +12150,9 @@ $resumenInterventionRows = [
       const formParent = form.parentNode;
       const formNextSibling = form.nextSibling;
       if (form.classList.contains('persona-edit-modal')) {
-        document.body.appendChild(form);
+        // Keep the editor inside the native modal's top layer; body is inert behind it.
+        const modalHost = shell.closest('dialog[open]') || document.body;
+        modalHost.appendChild(form);
       }
 
       view.hidden = true;
