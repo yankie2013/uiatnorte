@@ -1,0 +1,38 @@
+/* El menú reserva una columna y el contenido recupera el espacio al cerrarlo. */
+.uiat-case-view .page.case-overview-layout:has(>.case-module-sidebar){grid-template-columns:56px minmax(0,1fr)}
+.uiat-case-view .case-overview-layout>.case-module-sidebar{
+  position:sticky!important;top:var(--case-sticky-offset,12px);z-index:110;
+  width:100%;min-width:0;height:auto;max-height:none;padding:5px;
+  overflow:visible!important;box-sizing:border-box;align-self:start;
+}
+.case-module-menu-toggle{
+  display:grid;place-items:center;width:44px;height:44px;padding:0;
+  border:1px solid #b8cde5;border-radius:13px;background:var(--card,#f4f8ff);
+  color:#34649b;font-size:25px;line-height:1;cursor:pointer;
+}
+.case-module-menu-toggle:focus-visible{outline:3px solid #468bd1;outline-offset:3px}
+.uiat-case-view .case-module-sidebar>#accTabs{
+  position:static;display:none!important;flex-direction:column!important;
+  flex-wrap:nowrap!important;width:100%;max-width:none;
+  max-height:min(650px,65dvh);overflow:auto;padding:12px!important;box-sizing:border-box;
+  border:1px solid #b8cde5;border-radius:0 18px 18px 18px;
+  background:var(--card,#f4f8ff);box-shadow:0 16px 36px #193b6233;
+  visibility:hidden;opacity:0;pointer-events:none;
+}
+.uiat-case-view .case-module-sidebar.is-menu-open>#accTabs{
+  display:flex!important;visibility:visible;opacity:1;pointer-events:auto;
+}
+.uiat-case-view .case-module-sidebar>#accTabs>.nav-link:not([hidden]){
+  display:grid;grid-template-columns:32px minmax(0,1fr) auto;width:100%!important;flex:0 0 auto;
+}
+.uiat-case-view .case-module-sidebar>#accTabs .main-tab-title{white-space:normal}
+@media(min-width:761px){
+  .uiat-case-view .page.case-overview-layout:has(>.case-module-sidebar.is-menu-open){grid-template-columns:310px minmax(0,1fr)}
+  .uiat-case-view .case-overview-layout>.case-module-sidebar{grid-column:1;grid-row:3!important}
+  .uiat-case-view .case-overview-layout>.tabs-shell-main{grid-column:2;grid-row:3!important}
+}
+@media(max-width:760px){
+  .uiat-case-view .page.case-overview-layout:has(>.case-module-sidebar){grid-template-columns:minmax(0,1fr)}
+}
+@media(prefers-reduced-motion:reduce){.uiat-case-view .case-module-sidebar>#accTabs{transition:none}}
+@media print{.uiat-case-view .case-overview-layout>.case-module-sidebar{display:none!important}}

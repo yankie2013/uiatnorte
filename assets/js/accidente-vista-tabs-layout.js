@@ -18,6 +18,43 @@
   legacyPeople.append(people);
   sidebar.append(tabs, legacyPeople);
   page.append(sidebar);
+  const menuToggle = document.createElement('button');
+  menuToggle.type = 'button';
+  menuToggle.className = 'case-module-menu-toggle';
+  menuToggle.innerHTML = '<span aria-hidden="true">☰</span>';
+  menuToggle.setAttribute('aria-label', 'Mostrar secciones del expediente');
+  menuToggle.setAttribute('aria-controls', tabs.id);
+  sidebar.prepend(menuToggle);
+  const setMenuOpen = (open) => {
+    sidebar.classList.toggle('is-menu-open', open);
+    menuToggle.setAttribute('aria-expanded', String(open));
+    tabs.inert = !open;
+  };
+  setMenuOpen(false);
+  sidebar.addEventListener('pointerenter', (event) => {
+    if (event.pointerType === 'mouse') setMenuOpen(true);
+  });
+  sidebar.addEventListener('pointerleave', (event) => {
+    if (event.pointerType === 'mouse') setMenuOpen(false);
+  });
+  menuToggle.addEventListener('click', () => setMenuOpen(!sidebar.classList.contains('is-menu-open')));
+  sidebar.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') { menuToggle.focus(); setMenuOpen(false); }
+    if (event.key === 'ArrowDown' && event.target === menuToggle) {
+      event.preventDefault();
+      setMenuOpen(true);
+      tabs.querySelector('.nav-link.active, .nav-link')?.focus();
+    }
+  });
+  sidebar.addEventListener('focusout', (event) => {
+    if (!sidebar.contains(event.relatedTarget)) setMenuOpen(false);
+  });
+  document.addEventListener('pointerdown', (event) => {
+    if (!sidebar.contains(event.target)) setMenuOpen(false);
+  });
+  tabs.addEventListener('click', (event) => {
+    if (event.target.closest('button, a')) setMenuOpen(false);
+  });
   const generalButton = document.createElement('button');
   generalButton.type = 'button';
   generalButton.className = 'case-mobile-general-button';

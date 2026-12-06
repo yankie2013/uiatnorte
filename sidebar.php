@@ -24,11 +24,15 @@ $sidebarIcons = [
     'logout' => '<path d="M9 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h4m6-14 5 5-5 5m-7-5h12"/>',
 ];
 $sidebarSvg = static fn($icon) => '<svg viewBox="0 0 24 24" aria-hidden="true">' . $sidebarIcons[$icon] . '</svg>';
+// Espacio de trabajo: funciones y pendientes propios del usuario.
+// Gestión: consulta general de registros, conforme a los permisos de acceso.
 $sidebarGroups = [
     'ESPACIO DE TRABAJO' => [
         ['grid', 'Inicio', 'index.php', $sidebarPath === 'index.php'],
         ['grid', 'Resumen general', 'dashboard.php', $sidebarPath === 'dashboard.php'],
         ['folder', 'Accidentes', 'accidente_listar.php', in_array($sidebarPath, ['guardia_historial.php','accidente_listar.php','accidente_nuevo.php','accidente_editar.php','accidente_creado.php'], true)],
+        ['folder', 'Pendientes de recepción', 'expedientes_recepcion.php', $sidebarPath === 'expedientes_recepcion.php'],
+        ['file', 'Documentos recepcionados', 'mis_documentos_recepcion.php', $sidebarPath === 'mis_documentos_recepcion.php'],
         ['map', 'Mapa de accidentes', 'accidente_mapa.php', $sidebarPath === 'accidente_mapa.php'],
         ['calendar', \App\Support\CalendarAccess::ownsConnectedCalendar() ? 'Google Calendar' : 'Agenda de citaciones', 'citacion_rapida.php?' . http_build_query($sidebarCalendarParams), in_array($sidebarPath, ['citacion_rapida.php','google_calendar.php'], true)],
     ],
@@ -40,7 +44,7 @@ $sidebarGroups['GESTIÓN'] = [
     ['file', 'Oficios', 'oficios_listar.php', str_starts_with($sidebarPath, 'oficios_')],
     ['file', 'FORMATOS', 'formatos.php', $sidebarPath === 'formatos.php'],
     ['folder', 'Buscador general', 'gestion_expedientes.php', $sidebarPath === 'gestion_expedientes.php'],
-    ['folder', 'En espera de recepción', 'expedientes_recepcion.php', $sidebarPath === 'expedientes_recepcion.php'],
+    ['file', 'Consulta global de documentos', 'documentos_recepcion_consulta.php', $sidebarPath === 'documentos_recepcion_consulta.php'],
 ];
 if (\App\Support\Access::admin()) {
     array_unshift($sidebarGroups['GESTIÓN'], ['folder', 'Listado general', 'listado_general.php', $sidebarPath === 'listado_general.php']);

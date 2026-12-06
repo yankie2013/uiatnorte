@@ -4,6 +4,7 @@ declare(strict_types=1);
 // In-memory fictional fixtures only; never load bootstrap, .env or the application DB.
 require dirname(__DIR__) . '/app/Support/GeneralSearchResultDetails.php';
 require dirname(__DIR__) . '/app/Support/WorkspacePage.php';
+require dirname(__DIR__) . '/app/Support/AccidentPlace.php';
 
 use App\Support\GeneralSearchResultDetails;
 
@@ -27,6 +28,9 @@ INSERT INTO personas VALUES(1,'Ana <Ficticia>','Ensayo','Uno'),(2,'Persona','Pea
 INSERT INTO vehiculos VALUES(10,'TEST-001'),(20,'AJENO-002'),(30,'BORRADO-003'),(40,'SPLACA999');
 INSERT INTO involucrados_vehiculos VALUES(1,53,10,'UT-1',NULL),(2,54,20,'UT-2',NULL),(3,53,30,'UT-3','2000-01-01'),(4,53,40,'UT-4',NULL);
 INSERT INTO involucrados_personas VALUES(1,53,10,1,1,NULL),(2,53,NULL,2,2,NULL),(3,53,20,3,3,NULL),(4,53,30,4,1,'2000-01-01'),(5,54,20,1,1,NULL);");
+// Active views deliberately omit eliminado_en, matching the development schema.
+$pdo->exec("CREATE VIEW involucrados_vehiculos_activos AS SELECT id,accidente_id,vehiculo_id,orden_participacion FROM involucrados_vehiculos WHERE eliminado_en IS NULL;
+CREATE VIEW involucrados_personas_activos AS SELECT id,accidente_id,vehiculo_id,persona_id,rol_id FROM involucrados_personas WHERE eliminado_en IS NULL;");
 $resultDetails = GeneralSearchResultDetails::load($pdo, [53, 53]);
 $people = $resultDetails['participants'][53];
 assertSearch(count($people) === 3, 'Exclude deleted participants and do not duplicate cases.');
@@ -41,6 +45,9 @@ try {
     throw new RuntimeException('Missing page limit.');
 } catch (InvalidArgumentException) {}
 
+// Keep location rendering isolated from the application database.
+$districtCache = new ReflectionProperty(\App\Support\AccidentPlace::class, 'districts');
+$districtCache->setValue(null, [53 => '', 55 => '']);
 $rows = [['id' => 53, 'registro_sidpol' => 'FIC-0001', 'fecha_accidente' => '2000-01-02 15:45:00', 'lugar' => 'Lugar <Ficticio>', 'jurisdiccion' => 'Comisaría de prueba', 'responsable' => 'Responsable ficticio', 'responsable_grado' => 'Grado de prueba', 'estado' => 'Pendiente']];
 $more = true; $page = 2; $q = 'Persona ficticia'; $oficio = '028-2000'; $filter = 'mios';
 ob_start();
@@ -49,7 +56,16 @@ $html = ob_get_clean();
 $document = new DOMDocument();
 @$document->loadHTML('<?xml encoding="utf-8" ?>' . $html);
 $xpath = new DOMXPath($document);
-assertSearch($xpath->query('//h3/a')->item(0)->textContent === 'FIC-0001', 'Show SIDPOL without internal ID.');
+assertSearch($xpath->query('//tbody/tr/td/a')->item(0)->textContent === 'FIC-0001', 'Show SIDPOL without internal ID.');
+$headers = $xpath->query('//thead/tr/th');
+$firstCells = $xpath->query('//tbody/tr[1]/*');
+assertSearch($headers->length === 13 && $firstCells->length === $headers->length, 'Every column must match exactly one cell in the first participant row.');
+assertSearch(trim($firstCells->item(1)->textContent) === 'FIC-0001', 'SIDPOL must occupy the second column.');
+assertSearch(trim($headers->item(11)->textContent) === 'Responsable del caso', 'Responsible header must be immediately before consultation.');
+assertSearch(trim($firstCells->item(11)->textContent) === 'Grado de prueba Responsable ficticio', 'Responsible data must occupy the penultimate column.');
+assertSearch(str_contains($firstCells->item(12)->textContent, 'Ver gestión'), 'Consultation must occupy the final column.');
+assertSearch($xpath->query('//tbody/tr[2]/*')->length === 3, 'Subsequent participant rows must only provide their three unmerged cells.');
+
 foreach (['02/01/2000 15:45', 'Lugar &lt;Ficticio&gt;', 'Comisaría de prueba', 'Grado de prueba Responsable ficticio', 'Ana &lt;Ficticia&gt; Ensayo Uno', 'Peatón', 'Testigo presencial', 'TEST-001', 'Sin placa registrada'] as $expected) {
     assertSearch(str_contains($html, $expected), 'Missing result detail: ' . $expected);
 }

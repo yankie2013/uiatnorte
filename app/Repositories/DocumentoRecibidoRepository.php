@@ -105,7 +105,10 @@ final class DocumentoRecibidoRepository
         $fechaRecepcionExpr = $this->resolvedDateExpression('dr', 'fecha_recepcion', 'fecha');
         $fechaDocumentoExpr = $this->resolvedDateExpression('dr', 'fecha_documento', 'fecha');
 
-        $sql = "SELECT dr.*,
+        $creator = $this->columnExists('documentos_recibidos', 'creado_por')
+            ? 'dr.creado_por'
+            : "(SELECT au.usuario_id FROM auditoria au WHERE au.tabla='documentos_recibidos' AND au.registro_id=CAST(dr.id AS CHAR) AND au.accion='INSERT' ORDER BY au.id LIMIT 1)";
+        $sql = "SELECT dr.*, registrador.nombre AS registrado_por_nombre,
                        {$fechaRecepcionExpr} AS fecha_recepcion_resuelta,
                        {$fechaDocumentoExpr} AS fecha_documento_resuelta,
                        a.lugar AS accidente_lugar,
@@ -119,10 +122,21 @@ final class DocumentoRecibidoRepository
         }
         $sql .= " FROM documentos_recibidos_activos dr
                   LEFT JOIN accidentes_activos a ON a.id = dr.accidente_id
-                  LEFT JOIN oficios_activos o ON o.id = dr.referencia_oficio_id";
+                  LEFT JOIN oficios_activos o ON o.id = dr.referencia_oficio_id
+                  LEFT JOIN usuarios registrador ON registrador.id = {$creator}";
 
         $where = [];
         $params = [];
+        if (isset($filters['registrador_id'])) {
+            $where[] = 'registrador.id = ?';
+            $params[] = (int) $filters['registrador_id'];
+        }
+        foreach (['desde' => '>=', 'hasta' => '<='] as $key => $operator) {
+            if (!empty($filters[$key])) {
+                $where[] = "DATE({$fechaRecepcionExpr}) {$operator} ?";
+                $params[] = $filters[$key];
+            }
+        }
         if (!empty($filters['accidente_id'])) {
             $where[] = 'dr.accidente_id = ?';
             $params[] = (int) $filters['accidente_id'];
@@ -141,18 +155,23 @@ final class DocumentoRecibidoRepository
         }
         if (!empty($filters['q'])) {
             $siglasSearch = $this->columnExists('documentos_recibidos', 'siglas_documento') ? ' OR dr.siglas_documento LIKE ?' : '';
-            $where[] = '(dr.asunto LIKE ? OR dr.entidad_persona LIKE ? OR dr.numero_documento LIKE ?' . $siglasSearch . ' OR dr.contenido LIKE ?)';
+            $where[] = '(dr.asunto LIKE ? OR dr.entidad_persona LIKE ? OR dr.numero_documento LIKE ?' . $siglasSearch . ' OR dr.contenido LIKE ? OR a.registro_sidpol LIKE ?)';
             $like = '%' . $filters['q'] . '%';
             array_push($params, $like, $like, $like);
             if ($siglasSearch !== '') {
                 $params[] = $like;
             }
             $params[] = $like;
+            $params[] = $like;
         }
         if ($where !== []) {
             $sql .= ' WHERE ' . implode(' AND ', $where);
         }
         $sql .= " ORDER BY COALESCE({$fechaRecepcionExpr}, '9999-12-31') DESC, dr.id DESC";
+        if (isset($filters['pagina'])) {
+            $offset = (max(1, (int) $filters['pagina']) - 1) * 50;
+            $sql .= " LIMIT 51 OFFSET {$offset}";
+        }
 
         $st = $this->pdo->prepare($sql);
         $st->execute($params);

@@ -1,27 +1,54 @@
-.gestion .search-results {padding:22px;background:transparent;border:0;box-shadow:none}
-.search-results-heading,.search-case-heading,.search-participants-heading {display:flex;align-items:center;gap:12px;flex-wrap:wrap}
-.search-results-heading {justify-content:space-between;margin-bottom:16px}
-.search-results-heading h2 {margin:0;font-size:19px}
-.search-results-heading>span,.search-participants-heading>span {font-size:12px;color:var(--muted)}
-.search-case {padding:22px;margin-bottom:18px;background:#fff;border:1px solid var(--line);border-radius:18px;box-shadow:0 6px 20px #24433408;overflow-wrap:anywhere}
-.search-case-heading {padding-bottom:18px;border-bottom:1px solid var(--line)}
-.search-case-heading>div {margin-right:auto}
-.search-field-label,.search-case-facts dt {display:block;font-size:10px;font-weight:750;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
-.search-case h3 {margin:2px 0 0;font-size:22px;line-height:1.25}
-.search-case h3 a {text-decoration:none}
-.search-case-status {font-size:12px;font-weight:700;padding:5px 12px;border-radius:20px;background:#e7f1ed;color:#28594c}
-.search-case-facts {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 24px;margin:20px 0;padding:0}
-.search-case-facts>div {min-width:0}
-.search-case-facts dd {margin:4px 0 0;font-size:13px;font-weight:650}
-.search-participants-heading {margin:0 0 10px}
-.search-participants-heading h4 {margin:0;font-size:14px}
-.search-participants {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;list-style:none;padding:0;margin:0}
-.search-participants li {display:flex;align-items:flex-start;flex-direction:column;gap:5px;background:#f5f8f6;border:1px solid #e1ebe5;border-radius:10px;padding:12px;min-width:0}
-.search-person-role {font-size:10px;font-weight:750;color:#426b5d;text-transform:uppercase;letter-spacing:.04em}
-.search-participants strong {font-size:13px;line-height:1.4}
-.search-person-vehicle {font-size:11px;color:#526b65}
-.search-vehicles {display:flex;align-items:center;flex-wrap:wrap;gap:8px;border-top:1px solid var(--line);margin-top:16px;padding-top:14px}
-.search-vehicle-chip {border:1px solid #d5e3dd;border-radius:6px;background:#f5f8f6;padding:4px 8px;font-size:11px;font-weight:650}
-.search-empty {font-size:13px;color:var(--muted);margin:10px 0}
-@media(min-width:1100px) {.search-case-facts {grid-template-columns:1fr 1.5fr 1.3fr 1.3fr}.search-participants {grid-template-columns:repeat(3,minmax(0,1fr))}}
-@media(max-width:700px) {.gestion .search-results{padding:0}.search-case{padding:16px}.search-case-facts,.search-participants{grid-template-columns:minmax(0,1fr)}.search-case-heading .button{padding:8px 12px;font-size:12px}}
+.gestion{max-width:none;min-width:0}
+.gestion .search-results{padding:16px;background:#fff;border:1px solid var(--line);border-radius:12px}
+.search-results-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+.search-results-heading h2{margin:0;font-size:18px}
+.search-results-heading>span,.search-empty{font-size:12px;color:var(--muted)}
+.search-grid{max-width:100%;max-height:70vh;overflow:auto;border:1px solid #bacbc3;border-radius:4px;background:#fff}
+.search-grid:focus-visible{outline:2px solid #277c60;outline-offset:3px}
+.gestion .search-grid table{width:max-content;min-width:100%;border-collapse:separate;border-spacing:0;font-size:12px;line-height:1.4}
+.gestion .search-grid th,.gestion .search-grid td{padding:8px 10px;border-right:1px solid #d2ddd7;border-bottom:1px solid #d2ddd7;vertical-align:top;white-space:nowrap;text-align:left}
+.gestion .search-grid thead th{position:sticky;top:0;z-index:2;background:#e4eee8;color:#244c3b;font-size:12px;box-shadow:0 1px 0 #afc4b8}
+.gestion .search-grid tbody th{position:sticky;left:0;z-index:1;background:#edf3ef;text-align:center;font-weight:500;min-width:42px}
+.gestion .search-grid thead th:first-child{left:0;z-index:3}
+.gestion .search-grid td.search-grid-text{min-width:230px;max-width:300px;white-space:normal;overflow-wrap:anywhere}
+.gestion .search-grid tbody tr:hover td{background:#edf6f0}
+.search-results nav{margin-top:16px}
+
+/* Buscador compacto con superficies de vidrio y controles accesibles. */
+body:has(.general-search-panel){background:radial-gradient(ellipse at 8% 0%,#dceee8 0,transparent 45%),radial-gradient(ellipse at 90% 20%,#e3ebf5 0,transparent 50%),#f2f6f4;background-attachment:fixed}
+.gestion:has(.general-search-panel){margin-top:18px;padding-top:16px}
+.gestion:has(.general-search-panel)>header{margin-bottom:18px}
+.gestion:has(.general-search-panel)>header .eyebrow{margin:0 0 5px;font-size:10px;letter-spacing:.13em}
+.gestion:has(.general-search-panel)>header h1{font-size:clamp(24px,2.3vw,32px);letter-spacing:-.035em;margin:4px 0 6px}
+.gestion:has(.general-search-panel)>header>p:last-child{font-size:12px;margin:0;color:#597168}
+.gestion .general-search-panel,.gestion:has(.general-search-panel) .search-results{
+  padding:18px;margin:16px 0;border:1px solid #ffffffd9;border-radius:22px;
+  background:linear-gradient(125deg,#ffffffc9,#ffffff85);
+  backdrop-filter:blur(24px) saturate(140%);-webkit-backdrop-filter:blur(24px) saturate(140%);
+  box-shadow:inset 0 1px 0 #fff,0 8px 32px #214f3f0a,0 1px 3px #214f3f09;
+}
+.gestion .general-search-form{display:grid;grid-template-columns:minmax(260px,2fr) repeat(3,minmax(145px,1fr));gap:12px;margin:0;align-items:end}
+.gestion .general-search-form label{font-size:11px;font-weight:650;gap:6px;color:#4c685e}
+.gestion .general-search-form input,.gestion .general-search-form select{
+  min-height:42px;height:42px;padding:9px 12px;border:1px solid #b7cdc180;
+  border-radius:12px;background:#ffffffa6;box-shadow:inset 0 1px 2px #284f3e04,0 1px 0 #ffffffb3;
+  font-size:13px;font-weight:500;transition:border-color .18s,box-shadow .18s,background .18s;
+}
+.gestion .general-search-form input::placeholder{color:#7b9087;font-size:12px}
+.gestion .general-search-form :is(input,select):focus-visible{outline:0;border-color:#479b7c;background:#fffffff0;box-shadow:0 0 0 3px #4b9d7926}
+.general-search-form .actions{grid-column:1/-1;gap:8px;align-items:center;padding-top:2px}
+.gestion .general-search-form button,.gestion .general-search-form .button{min-height:38px;padding:10px 17px;border-radius:12px;font-size:12px;line-height:18px;transition:transform .18s,box-shadow .18s,background .18s}
+.gestion .general-search-form button{background:linear-gradient(145deg,#327e65,#195747);box-shadow:inset 0 1px 0 #ffffff40,0 3px 8px #1d654a22}
+.gestion .general-search-form .search-clear{background:#ffffff80;border:1px solid #bbcec4a6;color:#416658;box-shadow:inset 0 1px 0 #fff;padding:9px 15px}
+.gestion .general-search-form :is(button,.button):hover{transform:translateY(-1px);box-shadow:0 4px 12px #295e4120}
+.gestion .general-search-form :is(button,.button):focus-visible{outline:3px solid #55a58680;outline-offset:3px}
+.gestion .general-search-form :is(button,.button):active{transform:translateY(0)}
+.gestion:has(.general-search-panel)>.notice{font-size:13px;padding:12px 16px;border:1px solid #b8d8c67a;border-radius:14px;background:#e2f0e8a6;margin:16px 0}
+.gestion:has(.general-search-panel) .search-results-heading h2{font-size:16px;letter-spacing:-.02em}
+.gestion:has(.general-search-panel) .search-results-heading>span{padding:5px 10px;border-radius:20px;background:#e2eee7b3;color:#527261}
+.gestion:has(.general-search-panel) .search-grid{border-radius:12px;border-color:#c2d5cbb3;max-height:65vh}
+@media(min-width:1400px){.gestion .general-search-form{grid-template-columns:minmax(280px,2fr) repeat(3,minmax(150px,1fr)) auto}.general-search-form .actions{grid-column:auto;flex-wrap:nowrap}}
+@media(max-width:1000px){.gestion .general-search-form{grid-template-columns:repeat(2,minmax(0,1fr))}.general-search-query{grid-column:1/-1}}
+@media(max-width:600px){.gestion .general-search-form{grid-template-columns:minmax(0,1fr)}.gestion .general-search-panel{padding:14px;border-radius:18px}.gestion:has(.general-search-panel) .search-results{padding:12px}.general-search-form .actions{flex-wrap:wrap}}
+@media(prefers-reduced-motion:reduce){.gestion .general-search-form :is(input,select,button,.button){transition:none;transform:none!important}}
+@media(prefers-reduced-transparency:reduce){.gestion .general-search-panel,.gestion:has(.general-search-panel) .search-results{background:#f8fbf9;backdrop-filter:none;-webkit-backdrop-filter:none}}

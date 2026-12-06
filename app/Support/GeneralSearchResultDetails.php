@@ -17,9 +17,9 @@ final class GeneralSearchResultDetails
         if (!$caseIds) return $result;
         $marks = implode(',', array_fill(0, count($caseIds), '?'));
         $statement = $pdo->prepare("SELECT iv.id, iv.accidente_id, iv.vehiculo_id, iv.orden_participacion, v.placa
-            FROM involucrados_vehiculos iv
+            FROM involucrados_vehiculos_activos iv
             JOIN vehiculos v ON v.id = iv.vehiculo_id
-            WHERE iv.accidente_id IN ($marks) AND iv.eliminado_en IS NULL
+            WHERE iv.accidente_id IN ($marks)
             ORDER BY iv.accidente_id, iv.orden_participacion, iv.id");
         $statement->execute($caseIds);
         $vehicleMap = [];
@@ -30,10 +30,10 @@ final class GeneralSearchResultDetails
         }
         $statement = $pdo->prepare("SELECT ip.id, ip.accidente_id, ip.vehiculo_id,
                 p.nombres, p.apellido_paterno, p.apellido_materno, pp.Nombre AS rol
-            FROM involucrados_personas ip
+            FROM involucrados_personas_activos ip
             JOIN personas p ON p.id = ip.persona_id
             LEFT JOIN participacion_persona pp ON pp.Id = ip.rol_id
-            WHERE ip.accidente_id IN ($marks) AND ip.eliminado_en IS NULL
+            WHERE ip.accidente_id IN ($marks)
             ORDER BY ip.accidente_id, pp.Orden, ip.id");
         $statement->execute($caseIds);
         foreach ($statement->fetchAll(PDO::FETCH_ASSOC) as $person) {

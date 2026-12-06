@@ -13843,5 +13843,6 @@ if ($officeDownloadUrl !== '') {
 <script src="assets/js/case-participants.js?v=<?= filemtime(__DIR__ . '/assets/js/case-participants.js') ?>"></script>
 <link rel="stylesheet" href="assets/css/police-occurrences.css?v=<?= filemtime(__DIR__.'/assets/css/police-occurrences.css') ?>">
 <script src="assets/js/police-occurrences.js?v=<?= filemtime(__DIR__.'/assets/js/police-occurrences.js') ?>"></script>
+<link rel="stylesheet" href="assets/css/case-module-menu.css?v=<?= filemtime(__DIR__.'/assets/css/case-module-menu.css') ?>">
 </body>
 </html>

@@ -32,15 +32,27 @@ if($id) {
     require __DIR__.'/app/Views/expedientes/card.php';
     Page::end();exit;
 }
-$q=trim((string)($_GET['q']??''));$oficio=trim((string)($_GET['oficio']??''));$filter=(string)($_GET['filtro']??'todos');
-echo '<section><form method="get"><label>Buscar por SIDPOL, lugar, responsable, nombres, apellidos o placa<input name="q" value="'.Page::escape($q).'"></label><label>Número de oficio<input name="oficio" value="'.Page::escape($oficio).'" placeholder="Ej.: 28 o 028-2025"></label><label>Mostrar<select name="filtro">';
+$q=trim((string)($_GET['q']??''));$filter=(string)($_GET['filtro']??'todos');
+$districtFilter=is_string($_GET['distrito']??null) ? trim($_GET['distrito']) : '';
+$stationFilter=max(0,(int)($_GET['comisaria_id']??0));
+$districtJoin=' LEFT JOIN ubigeo_distrito ud ON ud.cod_dep=a.cod_dep AND ud.cod_prov=a.cod_prov AND ud.cod_dist=a.cod_dist ';
+$districts=$pdo->query("SELECT DISTINCT CONCAT(ud.cod_dep,'-',ud.cod_prov,'-',ud.cod_dist) codigo,ud.nombre FROM accidentes_activos a $districtJoin WHERE ud.nombre IS NOT NULL ORDER BY ud.nombre")->fetchAll();
+$stations=$pdo->query('SELECT id,nombre FROM comisarias ORDER BY nombre')->fetchAll();
+echo '<section class="general-search-panel" aria-label="Filtros de búsqueda"><form method="get" class="general-search-form"><label class="general-search-query">Buscar expedientes<input placeholder="SIDPOL, lugar, responsable, nombres, apellidos o placa" name="q" value="'.Page::escape($q).'"></label><label>Mostrar<select name="filtro">';
 $options=Access::role()==='guardia'
     ? ['todos'=>'Todos','mios'=>'Mis registros']
     : ['todos'=>'Todos','mios'=>'Bajo mi responsabilidad','colaboracion'=>'Mis colaboraciones'];
 if(Access::admin())$options['eliminados']='Eliminados';
-foreach($options as $k=>$v)echo '<option value="'.$k.'" '.($filter===$k?'selected':'').'>'.$v.'</option>';echo '</select></label><button>Buscar</button></form></section>';
-if($q==='' && $oficio===''){Page::notice('Ingresa un dato o un número de oficio para buscar expedientes.');Page::end();exit;}
+foreach($options as $k=>$v)echo '<option value="'.$k.'" '.($filter===$k?'selected':'').'>'.$v.'</option>';echo '</select></label>';
+echo '<label>Distrito<select name="distrito"><option value="">Todos los distritos</option>';
+foreach($districts as $district) echo '<option value="'.Page::escape($district['codigo']).'" '.($districtFilter===$district['codigo']?'selected':'').'>'.Page::escape($district['nombre']).'</option>';
+echo '</select></label><label>Comisaría<select name="comisaria_id"><option value="">Todas las comisarías</option>';
+foreach($stations as $station) echo '<option value="'.(int)$station['id'].'" '.($stationFilter===(int)$station['id']?'selected':'').'>'.Page::escape($station['nombre']).'</option>';
+echo '</select></label><div class="actions"><button>Buscar</button><a class="button search-clear" href="gestion_expedientes.php">Limpiar filtros</a></div></form></section>';
+if($q==='' && $districtFilter==='' && !$stationFilter){Page::notice('Ingresa un dato o selecciona un distrito o una comisaría para buscar expedientes.');Page::end();exit;}
 $where=$filter==='eliminados' && Access::admin()?'a.eliminado_en IS NOT NULL':'a.eliminado_en IS NULL';$params=[];
+if($districtFilter!==''){$where.=" AND CONCAT(ud.cod_dep,'-',ud.cod_prov,'-',ud.cod_dist)=?";$params[]=$districtFilter;}
+if($stationFilter){$where.=' AND a.comisaria_id=?';$params[]=$stationFilter;}
 if($filter==='mios'){
  if(Access::role()==='guardia'){$where.=' AND EXISTS(SELECT 1 FROM comunicaciones_guardia cg WHERE cg.accidente_id=a.id AND cg.creado_por=? AND cg.eliminado_en IS NULL)';}
  elseif($archiveRole){$where.=" AND EXISTS(SELECT 1 FROM expediente_transferencias t WHERE t.accidente_id=a.id AND t.destino_id=? AND t.tipo='archivo' AND t.estado='aceptada')";}
@@ -49,13 +61,8 @@ if($filter==='mios'){
 }
 if($filter==='colaboracion'){$where.=' AND EXISTS(SELECT 1 FROM expediente_colaboradores c WHERE c.accidente_id=a.id AND c.usuario_id=? AND c.revocado_en IS NULL)';$params[]=Access::id();}
 if($q!==''){$where.=" AND (a.registro_sidpol LIKE ? OR a.lugar LIKE ? OR u.nombre LIKE ? OR EXISTS(SELECT 1 FROM involucrados_personas ip JOIN personas p ON p.id=ip.persona_id WHERE ip.accidente_id=a.id AND CONCAT_WS(' ',p.nombres,p.apellido_paterno,p.apellido_materno) LIKE ?) OR EXISTS(SELECT 1 FROM involucrados_vehiculos iv JOIN vehiculos v ON v.id=iv.vehiculo_id WHERE iv.accidente_id=a.id AND v.placa LIKE ?))";for($i=0;$i<5;$i++)$params[]='%'.$q.'%';}
-if($oficio!==''){
- if(!preg_match('/^0*([0-9]+)(?:\s*[-\/]\s*([0-9]{4}))?$/D',$oficio,$match)){Page::notice('Ingresa el número de oficio, por ejemplo 28 o 028-2025.',true);Page::end();exit;}
- $oficiosTable=Access::role()==='guardia'?'oficios':'oficios_activos';
- $where.=" AND EXISTS(SELECT 1 FROM $oficiosTable o WHERE o.accidente_id=a.id AND o.numero=?";$params[]=(int)$match[1];if(isset($match[2])){$where.=' AND o.anio=?';$params[]=(int)$match[2];}$where.=')';
-}
 $page=max(1,(int)($_GET['pagina']??1));$offset=($page-1)*50;
-$s=$pdo->prepare("SELECT a.*,u.nombre responsable,u.grado responsable_grado,c.nombre jurisdiccion FROM accidentes a LEFT JOIN usuarios u ON u.id=a.responsable_id LEFT JOIN comisarias c ON c.id=a.comisaria_id WHERE $where ORDER BY a.id DESC LIMIT 51 OFFSET $offset");$s->execute($params);$rows=$s->fetchAll();$more=count($rows)>50;$rows=array_slice($rows,0,50);
+$s=$pdo->prepare("SELECT a.*,u.nombre responsable,u.grado responsable_grado,c.nombre jurisdiccion,ud.nombre distrito_nombre FROM accidentes a LEFT JOIN usuarios u ON u.id=a.responsable_id LEFT JOIN comisarias c ON c.id=a.comisaria_id $districtJoin WHERE $where ORDER BY a.id DESC LIMIT 51 OFFSET $offset");$s->execute($params);$rows=$s->fetchAll();$more=count($rows)>50;$rows=array_slice($rows,0,50);
 $resultDetails=\App\Support\GeneralSearchResultDetails::load($pdo,array_column($rows,'id'));
 require __DIR__.'/partials/gestion_busqueda_resultados.php';
 ?>
