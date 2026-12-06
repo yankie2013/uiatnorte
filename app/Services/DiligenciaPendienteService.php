@@ -103,8 +103,12 @@ final class DiligenciaPendienteService
         if (!in_array($estado, self::ESTADOS, true)) {
             throw new InvalidArgumentException('Estado inválido.');
         }
-        if ($this->repository->find($id) === null) {
+        $row = $this->repository->find($id);
+        if ($row === null) {
             throw new InvalidArgumentException('Diligencia no encontrada.');
+        }
+        if (!\App\Support\Access::canEdit((int) $row['accidente_id'])) {
+            throw new \RuntimeException('No tienes permiso para modificar esta diligencia.');
         }
         $this->repository->updateEstado($id, $estado);
     }

@@ -3712,7 +3712,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
 
             $estadoUi = trim((string) ($_POST['estado'] ?? 'Pendiente'));
-            $estadoReal = $estadoUi === 'Resuelto' ? 'Realizado' : 'Pendiente';
+            $estadoReal = $estadoUi === 'Resuelto' ? 'Realizado' : $estadoUi;
+            if (!in_array($estadoReal, ['Pendiente', 'En proceso', 'Realizado'], true)) {
+                throw new InvalidArgumentException('Estado inválido.');
+            }
 
             $diligenciaService = new DiligenciaPendienteService(new DiligenciaPendienteRepository($pdo));
             $diligenciaService->cambiarEstado($diligenciaId, $estadoReal);
@@ -4678,7 +4681,9 @@ $renderDiligenciaCards = static function (array $items): string {
             <td class="diligencia-check-cell"><label class="diligencia-completed">
               <input type="checkbox" class="js-quick-diligencia-status" aria-label="Marcar diligencia como realizada" data-diligencia-id="<?= (int) $row['id'] ?>" <?= $estadoDiligenciaRaw === 'Realizado' ? 'checked' : '' ?>>
             </label></td>
-            <td><span class="diligencia-table-status <?= $estadoDiligenciaRaw === 'Realizado' ? 'is-done' : ($estadoDiligenciaRaw === 'En proceso' ? 'is-progress' : 'is-pending') ?>"><?= h($estadoDiligenciaRaw ?: 'Pendiente') ?></span></td>
+            <td><select class="diligencia-table-status js-diligencia-state-select <?= $estadoDiligenciaRaw === 'Realizado' ? 'is-done' : ($estadoDiligenciaRaw === 'En proceso' ? 'is-progress' : 'is-pending') ?>" aria-label="Estado de diligencia #<?= (int) $row['id'] ?>" data-diligencia-id="<?= (int) $row['id'] ?>" data-prev="<?= h($estadoDiligenciaRaw) ?>">
+              <?php foreach (['Pendiente', 'En proceso', 'Realizado'] as $estadoOpcion): ?><option value="<?= h($estadoOpcion) ?>" <?= $estadoDiligenciaRaw === $estadoOpcion ? 'selected' : '' ?>><?= h($estadoOpcion) ?></option><?php endforeach; ?>
+            </select></td>
             <td class="diligencia-created"><?= !empty($row['creado_en']) ? h(fecha_hora_simple($row['creado_en'])) : '—' ?></td>
             <td class="diligencia-list-title"><?= h(trim((string) ($row['accion'] ?? '')) ?: 'Sin acción registrada') ?></td>
             <td><?= h($tipoDiligencia) ?></td>
@@ -7563,7 +7568,7 @@ $resumenInterventionRows = [
 .received-table .received-status-dot:focus-visible{outline:2px solid currentColor;outline-offset:3px}
 .diligencia-table{min-width:760px}
 .diligencia-table th:nth-child(1){width:6%}.diligencia-table th:nth-child(2){width:9%}.diligencia-table th:nth-child(3){width:12%}.diligencia-table th:nth-child(4){width:11%}.diligencia-table th:nth-child(5){width:15%}.diligencia-table th:nth-child(6){width:33%}.diligencia-table th:nth-child(7){width:14%}
-.diligencia-table-status{display:inline-flex;align-items:center;padding:3px 6px;border-radius:999px;font-size:10px;font-weight:600;line-height:1.2}.diligencia-table-status.is-done{background:#e8faf0;color:#137347}.diligencia-table-status.is-progress{background:#fff4d6;color:#8a5b00}.diligencia-table-status.is-pending{background:#fee2e2;color:#b91c1c}
+.diligencia-table-status{max-width:100%;border:1px solid transparent;cursor:pointer;font-family:inherit;display:inline-flex;align-items:center;padding:3px 6px;border-radius:999px;font-size:10px;font-weight:600;line-height:1.2}.diligencia-table-status.is-done{background:#e8faf0;color:#137347}.diligencia-table-status.is-progress{background:#fff4d6;color:#8a5b00}.diligencia-table-status.is-pending{background:#fee2e2;color:#b91c1c}
 .diligencia-table .diligencia-list-row{display:table-row;position:static;isolation:auto;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;overflow:visible;transition:none}
 .diligencia-table .diligencia-list-row::before,.diligencia-table .diligencia-list-title::before{display:none}
 .diligencia-table .diligencia-list-row:hover{transform:none;box-shadow:none;background:rgba(15,159,145,.08)}
@@ -12742,18 +12747,20 @@ $resumenInterventionRows = [
       }
     });
 
-    document.querySelectorAll('.js-quick-diligencia-status').forEach((checkbox) => {
+    document.querySelectorAll('.js-quick-diligencia-status, .js-diligencia-state-select').forEach((checkbox) => {
       checkbox.addEventListener('change', async () => {
-        const previous = !checkbox.checked;
+        const isSelect = checkbox.matches('select');
+        const previous = isSelect ? checkbox.dataset.prev : !checkbox.checked;
+        const nextState = isSelect ? checkbox.value : (checkbox.checked ? 'Realizado' : 'Pendiente');
         const row = checkbox.closest('.diligencia-list-row');
-        row?.classList.toggle('is-completed', checkbox.checked);
+        row?.classList.toggle('is-completed', nextState === 'Realizado');
         checkbox.disabled = true;
         try {
           const formData = new FormData();
           formData.append('action', 'save_diligencia_estado_inline');
           formData.append('_csrf', document.querySelector('meta[name="csrf-token"]')?.content || '');
           formData.append('diligencia_id', checkbox.dataset.diligenciaId || '0');
-          formData.append('estado', checkbox.checked ? 'Resuelto' : 'Pendiente');
+          formData.append('estado', nextState);
           const response = await fetch(window.location.href, {
             method: 'POST', body: formData,
             headers: {'X-Requested-With': 'XMLHttpRequest'}
@@ -12771,8 +12778,9 @@ $resumenInterventionRows = [
           }
           window.UIATCaseWorkspace.reload();
         } catch (error) {
-          checkbox.checked = previous;
-          row?.classList.toggle('is-completed', previous);
+          if (isSelect) checkbox.value = previous;
+          else checkbox.checked = previous;
+          row?.classList.toggle('is-completed', isSelect ? previous === 'Realizado' : previous);
           window.alert(error instanceof Error ? error.message : 'No se pudo actualizar el estado de la diligencia.');
         } finally {
           checkbox.disabled = false;

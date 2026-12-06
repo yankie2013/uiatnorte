@@ -104,13 +104,19 @@ final class DiligenciaPendienteRepository
     public function updateEstado(int $id, string $estado): void
     {
         $sql = 'UPDATE diligencias_pendientes SET estado = ?';
+        $params = [$estado];
+        if ($this->columnExists('diligencias_pendientes', 'estado_manual')) {
+            $sql .= ', estado_manual = ?';
+            $params[] = $estado;
+        }
         if ($this->columnExists('diligencias_pendientes', 'actualizado_en')) {
             $sql .= ', actualizado_en = NOW()';
         }
         $sql .= ' WHERE id = ? LIMIT 1';
 
         $st = $this->pdo->prepare($sql);
-        $st->execute([$estado, $id]);
+        $params[] = $id;
+        $st->execute($params);
     }
 
     public function search(array $filters, int $page, int $perPage): array

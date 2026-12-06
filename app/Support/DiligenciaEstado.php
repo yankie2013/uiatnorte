@@ -4,7 +4,7 @@ namespace App\Support;
 
 use PDO;
 
-/** Effective task status from its own documents. No writes, migrations or case-wide guessing. */
+/** Shared task status: explicit manual choice first, otherwise its own linked documents. */
 final class DiligenciaEstado
 {
     private array $columns = [];
@@ -76,8 +76,14 @@ final class DiligenciaEstado
             $citationsPending = "EXISTS (SELECT 1 $from WHERE $where AND $outcome NOT IN ('realizada','suspendida','cancelada','cancelado','eliminada','reprogramada','no-realizada'))";
             $citationsInvalid = "(($expected)>0 AND ($validCount<($expected) OR EXISTS (SELECT 1 $from WHERE $where AND $outcome IN ('suspendida','cancelada','cancelado','eliminada','reprogramada','no-realizada'))))";
         }
+        $manual = '';
+        if ($this->has('diligencias_pendientes', 'estado_manual')) {
+            $saved = "(SELECT em.estado_manual FROM diligencias_pendientes em WHERE em.id=$alias.id AND em.accidente_id=$alias.accidente_id)";
+            $manual = "WHEN $saved IN ('Pendiente','En proceso','Realizado') THEN $saved";
+        }
         return "CASE
             WHEN $alias.estado='Cancelado' THEN 'Cancelado'
+            $manual
             WHEN ($reply OR $received OR $citationsDone) THEN 'Realizado'
             WHEN ($citationsInvalid AND NOT ($office OR $document OR $citationsPending)) THEN 'Pendiente'
             WHEN $alias.estado='Realizado' THEN 'Realizado'

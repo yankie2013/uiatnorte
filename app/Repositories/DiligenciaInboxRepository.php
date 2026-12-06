@@ -77,8 +77,12 @@ final class DiligenciaInboxRepository
             $caseId = (int)$check->fetchColumn();
             if (!$caseId) throw new RuntimeException('Diligencia no disponible.',404);
             if (!Access::canEdit($caseId)) throw new RuntimeException('No tienes permiso para modificar esta diligencia.',403);
-            $statement = $this->pdo->prepare('UPDATE diligencias_pendientes SET estado=?, actualizado_en=CURRENT_TIMESTAMP WHERE id=?');
-            $statement->execute([$state,$id]);
+            $columns = $this->pdo->getAttribute(PDO::ATTR_DRIVER_NAME)==='sqlite'
+                ? array_column($this->pdo->query('PRAGMA table_info(diligencias_pendientes)')->fetchAll(PDO::FETCH_ASSOC), 'name')
+                : array_column($this->pdo->query('SHOW COLUMNS FROM diligencias_pendientes')->fetchAll(PDO::FETCH_ASSOC), 'Field');
+            $manual = in_array('estado_manual', $columns, true);
+            $statement = $this->pdo->prepare('UPDATE diligencias_pendientes SET estado=?, '.($manual ? 'estado_manual=?, ' : '').'actualizado_en=CURRENT_TIMESTAMP WHERE id=?');
+            $statement->execute($manual ? [$state,$state,$id] : [$state,$id]);
             $row = $this->find($id);
             if (!$row || $row['estado']!==$state) {
                 throw new RuntimeException('Los documentos vinculados determinan el estado '.($row['estado']??'actual').'. Revisa esos documentos antes de cambiarlo.',409);
