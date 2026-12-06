@@ -186,6 +186,51 @@ body.is-embed .form-actions{justify-content:flex-end;gap:8px}
     <input type="hidden" name="return_to" value="<?= h($returnTo) ?>">
 
 
+    <section class="form-section document-data-section">
+      <div class="section-head"><h2>Datos del documento</h2><p>Información que permitirá reconocerlo rápidamente en el listado.</p></div>
+      <div class="form-grid">
+    <div>
+      <label for="tipo_documento">Tipo de documento</label>
+      <input id="tipo_documento" type="text" name="tipo_documento" value="<?= h($data['tipo_documento']) ?>" placeholder="Ej.: Oficio, informe, certificado">
+    </div>
+    <div class="full">
+      <label for="categoria">Categoría</label>
+      <div class="category-combobox" data-creatable-combobox data-options="<?= h(json_encode(array_values($ctx['categorias']), JSON_UNESCAPED_UNICODE)) ?>">
+        <input id="categoria" type="text" name="categoria" value="<?= h($data['categoria']) ?>" maxlength="100" autocomplete="off" placeholder="Escribe para buscar o agregar una categoría" role="combobox" aria-autocomplete="list" aria-expanded="false">
+      </div>
+    </div>
+    <div class="full">
+      <label for="asunto">Asunto</label>
+      <input id="asunto" type="text" name="asunto" value="<?= h($data['asunto']) ?>" placeholder="Ej.: Remisión de resultado de dosaje etílico">
+    </div>
+    <div>
+      <label for="entidad_persona">Entidad o persona remitente</label>
+      <div class="category-combobox" data-creatable-combobox data-options="<?= h(json_encode(array_values($ctx['entidades']), JSON_UNESCAPED_UNICODE)) ?>">
+        <input id="entidad_persona" type="text" name="entidad_persona" value="<?= h($data['entidad_persona']) ?>" maxlength="200" autocomplete="off" placeholder="Nombre de la entidad o persona" role="combobox" aria-autocomplete="list" aria-expanded="false">
+      </div>
+    </div>
+    <div>
+      <label for="numero_documento">Número de documento</label>
+      <input id="numero_documento" type="text" name="numero_documento" value="<?= h($data['numero_documento']) ?>" maxlength="100" placeholder="Número y año, si corresponde">
+    </div>
+    <div>
+      <label for="siglas_documento">Siglas</label>
+      <div class="category-combobox" data-creatable-combobox data-options="<?= h(json_encode(array_values($ctx['siglas_documento']), JSON_UNESCAPED_UNICODE)) ?>">
+        <input id="siglas_documento" type="text" name="siglas_documento" value="<?= h($data['siglas_documento']) ?>" maxlength="100" autocomplete="off" placeholder="Escribe para buscar o agregar siglas" role="combobox" aria-autocomplete="list" aria-expanded="false">
+      </div>
+    </div>
+    <div>
+      <label for="estado">Estado</label>
+      <select id="estado" name="estado">
+        <option value="">Sin estado</option>
+        <?php foreach ($ctx['estados'] as $estado): ?>
+          <option value="<?= h($estado) ?>" <?= ($data['estado'] === $estado) ? 'selected' : '' ?>><?= h($estado) ?></option>
+        <?php endforeach; ?>
+      </select>
+    </div>
+      </div>
+    </section>
+
     <section class="form-section document-dates-section">
       <div class="section-head"><h2><?= $embed && $accidenteFijo ? 'Fechas' : 'Identificación y fechas' ?></h2><?php if (!$embed || !$accidenteFijo): ?><p>El accidente ya viene seleccionado desde la vista actual.</p><?php endif; ?></div>
       <div class="form-grid">
@@ -216,51 +261,6 @@ body.is-embed .form-actions{justify-content:flex-end;gap:8px}
     <div>
       <label for="fecha_documento">Fecha del documento</label>
       <input id="fecha_documento" type="date" name="fecha_documento" value="<?= h($data['fecha_documento']) ?>">
-    </div>
-      </div>
-    </section>
-
-    <section class="form-section document-data-section">
-      <div class="section-head"><h2>Datos del documento</h2><p>Información que permitirá reconocerlo rápidamente en el listado.</p></div>
-      <div class="form-grid">
-    <div class="full">
-      <label for="categoria">Categoría</label>
-      <div class="category-combobox" data-creatable-combobox data-options="<?= h(json_encode(array_values($ctx['categorias']), JSON_UNESCAPED_UNICODE)) ?>">
-        <input id="categoria" type="text" name="categoria" value="<?= h($data['categoria']) ?>" maxlength="100" autocomplete="off" placeholder="Escribe para buscar o agregar una categoría" role="combobox" aria-autocomplete="list" aria-expanded="false">
-      </div>
-    </div>
-    <div class="full">
-      <label for="asunto">Asunto</label>
-      <input id="asunto" type="text" name="asunto" value="<?= h($data['asunto']) ?>" placeholder="Ej.: Remisión de resultado de dosaje etílico">
-    </div>
-    <div>
-      <label for="entidad_persona">Entidad o persona remitente</label>
-      <div class="category-combobox" data-creatable-combobox data-options="<?= h(json_encode(array_values($ctx['entidades']), JSON_UNESCAPED_UNICODE)) ?>">
-        <input id="entidad_persona" type="text" name="entidad_persona" value="<?= h($data['entidad_persona']) ?>" maxlength="200" autocomplete="off" placeholder="Nombre de la entidad o persona" role="combobox" aria-autocomplete="list" aria-expanded="false">
-      </div>
-    </div>
-    <div>
-      <label for="tipo_documento">Tipo de documento</label>
-      <input id="tipo_documento" type="text" name="tipo_documento" value="<?= h($data['tipo_documento']) ?>" placeholder="Ej.: Oficio, informe, certificado">
-    </div>
-    <div>
-      <label for="numero_documento">Número de documento</label>
-      <input id="numero_documento" type="text" name="numero_documento" value="<?= h($data['numero_documento']) ?>" maxlength="100" placeholder="Número y año, si corresponde">
-    </div>
-    <div>
-      <label for="siglas_documento">Siglas</label>
-      <div class="category-combobox" data-creatable-combobox data-options="<?= h(json_encode(array_values($ctx['siglas_documento']), JSON_UNESCAPED_UNICODE)) ?>">
-        <input id="siglas_documento" type="text" name="siglas_documento" value="<?= h($data['siglas_documento']) ?>" maxlength="100" autocomplete="off" placeholder="Escribe para buscar o agregar siglas" role="combobox" aria-autocomplete="list" aria-expanded="false">
-      </div>
-    </div>
-    <div>
-      <label for="estado">Estado</label>
-      <select id="estado" name="estado">
-        <option value="">Sin estado</option>
-        <?php foreach ($ctx['estados'] as $estado): ?>
-          <option value="<?= h($estado) ?>" <?= ($data['estado'] === $estado) ? 'selected' : '' ?>><?= h($estado) ?></option>
-        <?php endforeach; ?>
-      </select>
     </div>
       </div>
     </section>
