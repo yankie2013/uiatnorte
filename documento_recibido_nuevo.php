@@ -49,7 +49,28 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
     $data = $service->defaultData($_POST);
     try {
+        $derivar = ($_POST['accion'] ?? '') === 'guardar_derivar';
+        if ($derivar && (int) ($data['accidente_id'] ?? 0) <= 0) {
+            throw new InvalidArgumentException('Selecciona un accidente para derivar el documento a una diligencia pendiente.');
+        }
         $newId = $service->crear($_POST);
+        if ($derivar) {
+            $derivarUrl = 'diligenciapendiente_nuevo.php?' . http_build_query([
+                'accidente_id' => (int) $data['accidente_id'],
+                'documento_recibido_id' => $newId,
+                'return_to' => 'accidente_vista_tabs.php?accidente_id=' . (int) $data['accidente_id'] . '&tab=documentos',
+            ]);
+            if ($embed) {
+                echo '<!doctype html><meta charset="utf-8"><script>window.parent.postMessage(' . json_encode([
+                    'type' => 'documento_recibido.derivar',
+                    'accidenteId' => (int) $data['accidente_id'],
+                    'documentoId' => $newId,
+                ], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) . ', window.location.origin);</script><body>Documento guardado. Abriendo diligencia pendiente...</body>';
+                exit;
+            }
+            header('Location: ' . $derivarUrl);
+            exit;
+        }
         if ($embed) {
             echo '<!doctype html><meta charset="utf-8"><script>try{ window.parent.postMessage({type:"documento_recibido.saved"}, "*"); }catch(_){ }</script><body style="font:13px Inter,sans-serif;padding:16px">Guardado...</body>';
             exit;
@@ -129,6 +150,7 @@ body.is-embed .form-actions{justify-content:flex-end;gap:8px}
  body.is-embed .document-detail-section .form-grid>.full{grid-column:auto}
 }
 @media(max-width:680px){input[type="text"],input[type="date"],select{height:38px;min-height:38px;font-size:14px}.form-section{padding:10px}.form-actions .btn{min-height:38px}}
+.save-actions{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap}.btn.derive{background:#fff0b3;border-color:#e5b83d;color:#654b08}.form-actions{flex-wrap:wrap}@media(max-width:680px){.save-actions{width:100%}.save-actions .btn{flex:1 1 100%}}
 </style>
 </head>
 <body class="<?= $embed ? 'is-embed' : '' ?>">
@@ -309,7 +331,10 @@ body.is-embed .form-actions{justify-content:flex-end;gap:8px}
         <?php else: ?>
           <a class="btn secondary" href="documento_recibido_listar.php">Cancelar</a>
         <?php endif; ?>
-      <button class="btn primary" type="submit">Guardar documento</button>
+      <div class="save-actions">
+        <button class="btn primary" type="submit">Guardar documento</button>
+        <button class="btn derive" type="submit" name="accion" value="guardar_derivar">Guardar y derivar a diligencia pendiente</button>
+      </div>
     </div>
   </form>
 </div>

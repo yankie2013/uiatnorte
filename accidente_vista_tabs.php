@@ -7537,6 +7537,25 @@ $resumenInterventionRows = [
   @media (prefers-reduced-motion: reduce){
     .tab-panel.driver-panel::before{animation:none}
   }
+.received-table-scroll{width:100%;max-height:70vh;overflow:auto;border:1px solid var(--border,#cdd9eb);border-radius:8px;background:var(--panel,#fff)}
+.received-table{width:100%;min-width:800px;table-layout:fixed;border-collapse:separate;border-spacing:0;font-size:11px;line-height:1.3;font-weight:400;color:inherit}
+.received-table-caption{text-align:left;padding:7px 8px;font-size:11px;font-weight:650}
+.received-table th,.received-table td{padding:6px 7px;text-align:left;vertical-align:top;border-right:1px solid var(--border,#d8e2ee);border-bottom:1px solid var(--border,#d8e2ee);overflow-wrap:anywhere}
+.received-table th{position:sticky;top:0;z-index:1;background:var(--panel,#f0f5fc);font-size:10px;font-weight:700;box-shadow:0 1px 0 var(--border,#d8e2ee)}
+.received-table tbody tr:nth-child(even){background:rgba(120,150,190,.06)}
+.received-table tbody tr:hover{background:rgba(15,159,145,.08)}
+.received-table tr[hidden]{display:none}
+.received-table th:nth-child(1){width:9%}.received-table th:nth-child(2){width:13%}.received-table th:nth-child(3){width:19%}.received-table th:nth-child(4){width:41%}.received-table th:nth-child(5){width:5%}.received-table th:nth-child(6){width:13%}
+.received-table .received-date{white-space:nowrap;font-size:10px}
+.received-table .chip-simple{padding:2px 5px;font-size:10px;line-height:1.2;font-weight:600;white-space:normal}
+.received-table .received-actions{display:flex;flex-wrap:wrap;gap:4px;margin:0}
+.received-table .received-actions .btn-shell{min-height:0;padding:4px 5px;border-radius:5px;font-size:10px;line-height:1.2;font-weight:600;white-space:normal;box-shadow:none}
+.received-table th:last-child,.received-table td:last-child{border-right:0}
+.received-table .received-status-cell{text-align:center;vertical-align:middle}
+.received-table .received-status-dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:#eab308;border:1px solid rgba(0,0,0,.15)}
+.received-table .received-status-dot.chip-status-ok{background:#22c55e}
+.received-table .received-status-dot.chip-testigo{background:#f97316}
+.received-table .received-status-dot:focus-visible{outline:2px solid currentColor;outline-offset:3px}
 </style>
 <link rel="stylesheet" href="assets/css/accidente-header-participantes.css?v=<?= filemtime(__DIR__ . '/assets/css/accidente-header-participantes.css') ?>">
 <link rel="stylesheet" href="assets/css/expediente_estado.css">
@@ -10311,7 +10330,11 @@ $resumenInterventionRows = [
                 <?php if (!$documentosRecibidos): ?>
                   <div class="empty-state">No hay documentos recibidos registrados para este accidente.</div>
                 <?php else: ?>
-                  <div class="module-grid">
+                  <div class="received-table-scroll" role="region" aria-label="Documentos recibidos por columnas" tabindex="0">
+                    <table class="received-table">
+                      <caption class="received-table-caption">Documentos recibidos del expediente</caption>
+                      <thead><tr><th scope="col">Fecha del documento</th><th scope="col">Categoría</th><th scope="col">Entidad / remitente</th><th scope="col">Contenido</th><th scope="col">Estado</th><th scope="col">Acciones</th></tr></thead>
+                      <tbody>
                     <?php foreach ($documentosRecibidos as $row): ?>
                       <?php
                         $documentoIcon = documento_recibido_icon($row);
@@ -10320,37 +10343,27 @@ $resumenInterventionRows = [
                           ? 'chip-status-ok'
                           : (mb_strtolower($docEstado, 'UTF-8') === 'archivado' ? 'chip-testigo' : 'chip-status-warn');
                       ?>
-                      <article class="module-card" data-document-list="recibidos" data-category="<?= h(trim((string) ($row['categoria'] ?? ''))) ?>">
-                        <header>
-                          <div>
-                            <h4>
-                              <?= h($documentoIcon) ?> <?= h((string) (($row['categoria'] ?? '') !== '' ? $row['categoria'] : 'Sin categoría')) ?> — <?= h((string) (($row['entidad_persona'] ?? '') !== '' ? $row['entidad_persona'] : 'Sin entidad / persona')) ?>
-                              <?php if (!empty($row['referencia_oficio_id'])): ?><span class="document-link-check" role="img" aria-label="Oficio vinculado" title="Oficio vinculado">✅</span><?php endif; ?>
-                            </h4>
-                          </div>
-                          <span class="chip-simple <?= h($docEstadoClass) ?>"><?= h($docEstado !== '' ? $docEstado : 'Sin estado') ?></span>
-                        </header>
-                        <div class="module-meta">
-                          <span class="chip-simple"><?= h((string) (($row['tipo_documento'] ?? '') !== '' ? $row['tipo_documento'] : 'Sin tipo')) ?></span>
-                          <span class="chip-simple">N° <?= h((string) (($row['numero_documento'] ?? '') !== '' ? $row['numero_documento'] : '—')) ?><?= !empty($row['siglas_documento']) ? ' · ' . h((string) $row['siglas_documento']) : '' ?></span>
-                          <span class="chip-simple">Recepcion: <?= h(fecha_simple($row['fecha_recepcion_resuelta'] ?? $row['fecha_recepcion'] ?? $row['fecha'] ?? null)) ?></span>
-                          <span class="chip-simple">Documento: <?= h(fecha_simple($row['fecha_documento_resuelta'] ?? $row['fecha_documento'] ?? $row['fecha'] ?? null)) ?></span>
-                          <?php if (!empty($row['oficio_numero']) || !empty($row['oficio_anio'])): ?><span class="chip-simple">Oficio <?= h((string) ($row['oficio_numero'] ?? '')) ?>/<?= h((string) ($row['oficio_anio'] ?? '')) ?></span><?php endif; ?>
-                        </div>
-                        <?php if (!empty($row['contenido'])): ?><p style="margin-top:10px;"><?= nl2br(h((string) $row['contenido'])) ?></p><?php endif; ?>
+                      <tr data-document-list="recibidos" data-category="<?= h(trim((string) ($row['categoria'] ?? ''))) ?>">
+                        <td class="received-date"><?= h(fecha_simple($row['fecha_documento_resuelta'] ?? $row['fecha_documento'] ?? $row['fecha'] ?? null)) ?></td>
+                        <td><?= h($documentoIcon) ?> <?= h(trim((string) ($row['categoria'] ?? '')) ?: 'Sin categoría') ?></td>
+                        <td><?= h(trim((string) ($row['entidad_persona'] ?? '')) ?: 'Sin entidad / persona') ?></td>
+                        <td class="received-content"><?= nl2br(h(trim((string) ($row['contenido'] ?? '')) ?: '—')) ?></td>
+                        <td class="received-status-cell"><span class="received-status-dot <?= h($docEstadoClass) ?>" role="img" title="<?= h($docEstado !== '' ? $docEstado : 'Sin estado') ?>" aria-label="<?= h($docEstado !== '' ? $docEstado : 'Sin estado') ?>" tabindex="0"></span></td>
                         <?php
                           $docDerivarUrl = 'diligenciapendiente_nuevo.php?accidente_id=' . (int) $accidente_id
                             . '&documento_recibido_id=' . (int) $row['id']
                             . '&return_to=' . urlencode('accidente_vista_tabs.php?accidente_id=' . (int) $accidente_id . '&tab=documentos');
                         ?>
-                        <div class="module-actions">
-                          <a class="btn-shell btn-primary" href="<?= h($docDerivarUrl) ?>">Derivar a diligencia</a>
-                          <a class="btn-shell js-inline-open" href="documento_recibido_ver.php?id=<?= (int) $row['id'] ?>&embed=1&return_to=<?= urlencode($_SERVER['REQUEST_URI'] ?? ('accidente_vista_tabs.php?accidente_id=' . $accidente_id)) ?>" data-workbench="documento-recibido-modal" data-frame="documento-recibido-modal-frame" data-title="Ver documento recibido">Ver</a>
-                          <a class="btn-shell js-inline-open" href="documento_recibido_editar.php?id=<?= (int) $row['id'] ?>&embed=1&return_to=<?= urlencode($_SERVER['REQUEST_URI'] ?? ('accidente_vista_tabs.php?accidente_id=' . $accidente_id)) ?>" data-workbench="documento-recibido-modal" data-frame="documento-recibido-modal-frame" data-title="Editar documento recibido">Editar</a>
-                          <a class="btn-shell js-inline-open" href="documento_recibido_eliminar.php?id=<?= (int) $row['id'] ?>&embed=1&return_to=<?= urlencode($_SERVER['REQUEST_URI'] ?? ('accidente_vista_tabs.php?accidente_id=' . $accidente_id)) ?>" data-workbench="documentos-workbench" data-frame="documentos-workbench-frame" data-title="Eliminar documento recibido">Eliminar</a>
-                        </div>
-                      </article>
+                        <td><div class="module-actions received-actions">
+                          <a class="btn-shell btn-primary" href="<?= h($docDerivarUrl) ?>">Derivar</a>
+                          <a class="btn-shell js-inline-open" href="documento_recibido_ver.php?id=<?= (int) $row['id'] ?>&embed=1&return_to=<?= urlencode($_SERVER['REQUEST_URI'] ?? ('accidente_vista_tabs.php?accidente_id=' . $accidente_id)) ?>" data-workbench="documento-recibido-modal" data-frame="documento-recibido-modal-frame" data-title="Ver documento recibido" data-presentation="modal" title="Ver" aria-label="Ver documento recibido"><span aria-hidden="true">👁️</span></a>
+                          <a class="btn-shell js-inline-open" href="documento_recibido_editar.php?id=<?= (int) $row['id'] ?>&embed=1&return_to=<?= urlencode($_SERVER['REQUEST_URI'] ?? ('accidente_vista_tabs.php?accidente_id=' . $accidente_id)) ?>" data-workbench="documento-recibido-modal" data-frame="documento-recibido-modal-frame" data-title="Editar documento recibido" data-presentation="modal" title="Editar" aria-label="Editar documento recibido"><span aria-hidden="true">✏️</span></a>
+                          <a class="btn-shell js-inline-open" href="documento_recibido_eliminar.php?id=<?= (int) $row['id'] ?>&embed=1&return_to=<?= urlencode($_SERVER['REQUEST_URI'] ?? ('accidente_vista_tabs.php?accidente_id=' . $accidente_id)) ?>" data-workbench="documentos-workbench" data-frame="documentos-workbench-frame" data-title="Eliminar documento recibido" title="Eliminar" aria-label="Eliminar documento recibido"><span aria-hidden="true">X</span></a>
+                        </div></td>
+                      </tr>
                     <?php endforeach; ?>
+                      </tbody>
+                    </table>
                   </div>
                 <?php endif; ?>
               </div>
@@ -13535,6 +13548,18 @@ $resumenInterventionRows = [
       if (event.origin !== window.location.origin) return;
       const sourceFrame = Array.from(document.querySelectorAll('.inline-frame')).find(frame => frame.contentWindow === event.source);
       if (!sourceFrame) return;
+      if (data.type === 'documento_recibido.derivar') {
+        const accidenteId = Number(data.accidenteId);
+        const documentoId = Number(data.documentoId);
+        if (!Number.isSafeInteger(accidenteId) || accidenteId <= 0 || !Number.isSafeInteger(documentoId) || documentoId <= 0) return;
+        const params = new URLSearchParams({
+          accidente_id: String(accidenteId),
+          documento_recibido_id: String(documentoId),
+          return_to: 'accidente_vista_tabs.php?accidente_id=' + accidenteId + '&tab=documentos'
+        });
+        window.location.assign('diligenciapendiente_nuevo.php?' + params.toString());
+        return;
+      }
       if (data.type === 'itp.saved' && sourceFrame.id === 'itp-modal-frame') {
         window.UIATCaseWorkspace.reload();
         return;
