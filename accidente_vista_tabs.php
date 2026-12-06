@@ -4590,6 +4590,13 @@ $documentosRecibidos = safe_query_all(
     [$accidente_id]
 );
 
+$receivedAnnexes = [];
+if (safe_table_exists($pdo, 'documentos_recibidos_anexos')) {
+    foreach (safe_query_all($pdo, 'SELECT an.documento_recibido_id, an.descripcion FROM documentos_recibidos_anexos an JOIN documentos_recibidos_activos dr ON dr.id=an.documento_recibido_id WHERE dr.accidente_id=? ORDER BY an.orden,an.id', [$accidente_id]) as $annex) {
+        $receivedAnnexes[(int)$annex['documento_recibido_id']][] = (string)$annex['descripcion'];
+    }
+}
+
 $actas = safe_table_exists($pdo, 'actas')
     ? (new \App\Repositories\ActaRepository($pdo))->listByAccidente((int) $accidente_id)
     : [];
@@ -7563,7 +7570,11 @@ $resumenInterventionRows = [
 .received-table tbody tr:nth-child(even){background:rgba(120,150,190,.06)}
 .received-table tbody tr:hover{background:rgba(15,159,145,.08)}
 .received-table tr[hidden]{display:none}
-.received-table th:nth-child(1){width:9%}.received-table th:nth-child(2){width:16%}.received-table th:nth-child(3){width:10%}.received-table th:nth-child(4){width:18%}.received-table th:nth-child(5){width:29%}.received-table th:nth-child(6){width:5%}.received-table th:nth-child(7){width:13%}
+.received-table th:nth-child(1){width:8%}.received-table th:nth-child(2){width:16%}.received-table th:nth-child(3){width:10%}.received-table th:nth-child(4){width:17%}.received-table th:nth-child(5){width:26%}.received-table th:nth-child(6){width:6%}.received-table th:nth-child(7){width:4%}.received-table th:nth-child(8){width:13%}
+.received-annex-trigger{border:1px solid #b9cfe4;border-radius:9px;padding:5px 8px;background:#edf6ff;color:#285783;font:inherit;cursor:pointer;white-space:nowrap}
+.received-annex-trigger:focus-visible{outline:2px solid #438ac6;outline-offset:3px}
+.received-annex-popover{position:fixed;inset:auto;margin:0;width:min(340px,calc(100vw - 24px));max-height:300px;overflow:auto;box-sizing:border-box;padding:15px;border:1px solid #c4d5e5;border-radius:16px;background:#f9fcfff5;color:#263e58;box-shadow:0 14px 40px #173c6233;backdrop-filter:blur(18px);font:13px/1.5 system-ui}
+.received-annex-popover ol{padding-left:20px;margin:8px 0 0}.received-annex-popover li+li{margin-top:8px}.received-annex-popover li{overflow-wrap:anywhere}
 .received-table .received-document{font-weight:600;overflow-wrap:anywhere}
 .received-table .received-content-toggle{display:block;width:100%;min-height:0;margin:0;padding:0;border:0;border-radius:4px;background:transparent;box-shadow:none;color:inherit;font:inherit;line-height:inherit;letter-spacing:normal;text-transform:none;text-align:left;cursor:pointer;white-space:normal}
 .received-table .received-content-text{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden}
@@ -10370,7 +10381,7 @@ $resumenInterventionRows = [
                   <div class="received-table-scroll" role="region" aria-label="Documentos recibidos por columnas" tabindex="0">
                     <table class="received-table">
                       <caption class="received-table-caption">Documentos recibidos del expediente</caption>
-                      <thead><tr><th scope="col">Fecha del documento</th><th scope="col">Documento</th><th scope="col">Categoría</th><th scope="col">Entidad / remitente</th><th scope="col">Contenido</th><th scope="col">Estado</th><th scope="col">Acciones</th></tr></thead>
+                      <thead><tr><th scope="col">Fecha del documento</th><th scope="col">Documento</th><th scope="col">Categoría</th><th scope="col">Entidad / remitente</th><th scope="col">Contenido</th><th scope="col">Anexos</th><th scope="col">Estado</th><th scope="col">Acciones</th></tr></thead>
                       <tbody>
                     <?php foreach ($documentosRecibidos as $row): ?>
                       <?php
@@ -10390,6 +10401,16 @@ $resumenInterventionRows = [
                         <td><?= h($documentoIcon) ?> <?= h(trim((string) ($row['categoria'] ?? '')) ?: 'Sin categoría') ?></td>
                         <td><?= h(trim((string) ($row['entidad_persona'] ?? '')) ?: 'Sin entidad / persona') ?></td>
                         <td class="received-content"><button type="button" class="received-content-toggle" aria-expanded="false" title="Haz clic para leer el contenido completo"><span class="received-content-text"><?= nl2br(h(trim((string) ($row['contenido'] ?? '')) ?: '—')) ?></span></button></td>
+                        <td class="received-annex-cell">
+                          <?php $annexes = $receivedAnnexes[(int)$row['id']] ?? []; ?>
+                          <?php if ($annexes): ?>
+                            <button type="button" class="received-annex-trigger" popovertarget="received-annexes-<?= (int)$row['id'] ?>" aria-label="Ver <?= count($annexes) ?> anexos">📎 <?= count($annexes) ?></button>
+                            <div class="received-annex-popover" id="received-annexes-<?= (int)$row['id'] ?>" popover>
+                              <strong>Anexos del documento</strong>
+                              <ol><?php foreach ($annexes as $description): ?><li><?= nl2br(h($description)) ?></li><?php endforeach; ?></ol>
+                            </div>
+                          <?php else: ?><span class="received-no-annex">—</span><?php endif; ?>
+                        </td>
                         <td class="received-status-cell"><span class="received-status-dot <?= h($docEstadoClass) ?>" role="img" title="<?= h($docEstado !== '' ? $docEstado : 'Sin estado') ?>" aria-label="<?= h($docEstado !== '' ? $docEstado : 'Sin estado') ?>" tabindex="0"></span></td>
                         <?php
                           $docDerivarUrl = 'diligenciapendiente_nuevo.php?accidente_id=' . (int) $accidente_id
