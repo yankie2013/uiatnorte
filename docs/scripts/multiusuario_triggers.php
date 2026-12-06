@@ -33,7 +33,9 @@ foreach($tables as $table) {
     $has=fn($c)=>in_array($c,$columns,true);
     foreach(['INSERT'=>'NEW','UPDATE'=>'NEW','DELETE'=>'OLD'] as $event=>$row) {
         $guard=''; $extra=''; $case='NULL';
-        if (in_array($table, $additiveCatalogs, true)) {
+        if ($table === 'tipo_diligencia') {
+            $guard = $event === 'INSERT' ? $operational : 'rbac_admin()';
+        } elseif (in_array($table, $additiveCatalogs, true)) {
             $guard = $event === 'INSERT' ? $activeActor : 'rbac_admin()';
         } elseif ($table === 'catalogo_aportaciones') {
             $guard = $event === 'INSERT' ? "($activeActor AND NEW.usuario_id=@actor_id)" : 'rbac_admin()';
