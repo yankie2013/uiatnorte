@@ -3718,7 +3718,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
 
             $diligenciaService = new DiligenciaPendienteService(new DiligenciaPendienteRepository($pdo));
-            $diligenciaService->cambiarEstado($diligenciaId, $estadoReal);
+            $documentoRealizado = null;
+            if ($estadoReal === 'Realizado') {
+                $documentoRealizado = trim((string) ($_POST['documento_realizado'] ?? ''));
+                if ($documentoRealizado === '') {
+                    throw new InvalidArgumentException('Indica el documento realizado para completar la diligencia.');
+                }
+            }
+            $diligenciaService->cambiarEstado($diligenciaId, $estadoReal, $documentoRealizado);
 
             json_response(['ok' => true, 'message' => 'Estado de la diligencia actualizado correctamente.']);
         } catch (Throwable $e) {
@@ -4677,7 +4684,7 @@ $renderDiligenciaCards = static function (array $items): string {
             $contenidoLista = trim((string) preg_replace('/\s+/u', ' ', (string) ($row['contenido'] ?? '')));
             $contenidoLista = $contenidoLista !== '' ? $contenidoLista : 'Sin contenido registrado.';
           ?>
-          <tr class="diligencia-list-row<?= $estadoDiligenciaRaw === 'Realizado' ? ' is-completed' : '' ?>">
+          <tr class="diligencia-list-row<?= $estadoDiligenciaRaw === 'Realizado' ? ' is-completed' : '' ?>" data-documento-realizado="<?= h((string) ($row['documento_realizado'] ?? '')) ?>">
             <td class="diligencia-check-cell"><label class="diligencia-completed">
               <input type="checkbox" class="js-quick-diligencia-status" aria-label="Marcar diligencia como realizada" data-diligencia-id="<?= (int) $row['id'] ?>" <?= $estadoDiligenciaRaw === 'Realizado' ? 'checked' : '' ?>>
             </label></td>
@@ -4689,6 +4696,7 @@ $renderDiligenciaCards = static function (array $items): string {
             <td><?= h($tipoDiligencia) ?></td>
             <td class="diligencia-list-summary"><?= h($contenidoLista) ?></td>
             <td><div class="diligencia-list-actions">
+              <a class="btn-shell js-inline-open" href="diligenciapendiente_realizar.php?id=<?= (int) $row['id'] ?>" data-workbench="diligencia-modal" data-frame="diligencia-modal-frame" data-presentation="modal" data-title="Realizar acción de la diligencia #<?= (int) $row['id'] ?>">Realizar acción</a>
               <?php foreach (\App\Support\DiligenciaDocumentLink::optionsForAction((string) ($row['accion'] ?? '')) as $documentMode => $documentLabel): ?>
                 <a class="btn-shell js-inline-open" href="<?= $documentMode === 'actas' ? 'diligenciapendiente_actas.php' : 'diligenciapendiente_ver.php' ?>?id=<?= (int) $row['id'] ?>&amp;embed=1&amp;mode=<?= h($documentMode) ?>" data-workbench="diligencia-modal" data-frame="diligencia-modal-frame" data-presentation="modal" data-title="<?= h($documentLabel) ?> de la diligencia #<?= (int) $row['id'] ?>"><?= h($documentLabel) ?></a>
               <?php endforeach; ?>
@@ -7577,6 +7585,7 @@ $resumenInterventionRows = [
 .diligencia-table .diligencia-created{font-size:10px}
 .diligencia-table .diligencia-list-actions{display:flex;flex-wrap:wrap;gap:4px;white-space:normal}
 .diligencia-table .diligencia-list-actions .btn-shell{min-height:0;padding:4px 6px;border-radius:5px;font-size:10px;line-height:1.2;box-shadow:none}
+.diligencia-completar-modal{width:min(480px,94vw);padding:20px;border:1px solid var(--line,#d8e2ee);border-radius:14px;background:var(--card,#fff);color:var(--ink,#172033);box-shadow:0 24px 70px rgba(15,23,42,.2)}.diligencia-completar-modal::backdrop{background:rgba(15,23,42,.4);backdrop-filter:blur(3px)}.completion-head{display:flex;align-items:center;justify-content:space-between;gap:12px}.completion-head h3{margin:0;font-size:17px}.diligencia-completar-modal p{font-size:12px;line-height:1.5;color:var(--muted,#66758a);margin:10px 0 16px}.diligencia-completar-modal label{display:block;font-size:12px;font-weight:700;margin-bottom:6px}.diligencia-completar-modal input{width:100%;padding:10px;border:1px solid var(--line,#d8e2ee);border-radius:8px;background:var(--card,#fff);color:inherit;font:inherit;font-size:13px}.completion-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
 </style>
 <link rel="stylesheet" href="assets/css/accidente-header-participantes.css?v=<?= filemtime(__DIR__ . '/assets/css/accidente-header-participantes.css') ?>">
 <link rel="stylesheet" href="assets/css/expediente_estado.css">
@@ -10496,6 +10505,15 @@ $resumenInterventionRows = [
               <iframe class="inline-frame" id="diligencia-modal-frame" src="about:blank" loading="lazy" title="Detalle y edición de diligencia"></iframe>
             </div>
           </div>
+          <dialog id="diligencia-completar-modal" class="diligencia-completar-modal" aria-labelledby="diligencia-completar-title">
+            <form id="diligencia-completar-form">
+              <div class="completion-head"><h3 id="diligencia-completar-title">Completar diligencia</h3><button type="button" class="btn-shell js-completion-cancel" aria-label="Cerrar">×</button></div>
+              <p>Registra el documento elaborado para marcar la diligencia como realizada.</p>
+              <label for="diligencia-completar-documento">Documento realizado</label>
+              <input id="diligencia-completar-documento" name="documento_realizado" type="text" maxlength="255" required placeholder="Ej.: Acta de visualización de video" autocomplete="off">
+              <div class="completion-actions"><button type="button" class="btn-shell js-completion-cancel">Cancelar</button><button type="submit" class="btn-shell btn-primary">Guardar como realizado</button></div>
+            </form>
+          </dialog>
           <div class="module-actions" style="margin-bottom:8px;">
             <button type="button" class="btn-shell btn-primary js-diligencias-ocr-open" data-accidente-id="<?= (int) $accidente_id ?>">Subir lista por imagen</button>
             <a class="btn-shell js-inline-open" href="diligenciapendiente_nuevo.php?accidente_id=<?= (int) $accidente_id ?>&amp;embed=1" data-workbench="diligencia-modal" data-frame="diligencia-modal-frame" data-title="Nueva diligencia pendiente" data-presentation="modal">Nueva diligencia</a>
@@ -12747,20 +12765,68 @@ $resumenInterventionRows = [
       }
     });
 
+    const completionModal = document.getElementById('diligencia-completar-modal');
+    if (completionModal) document.body.appendChild(completionModal);
+    function requestCompletedDocument(initialValue) {
+      if (!completionModal || completionModal.open) return Promise.resolve(null);
+      const form = completionModal.querySelector('form');
+      const input = completionModal.querySelector('input');
+      input.value = initialValue || '';
+      input.setCustomValidity('');
+      return new Promise(resolve => {
+        let result = null;
+        const submit = event => {
+          event.preventDefault();
+          if (!input.value.trim()) {
+            input.setCustomValidity('Indica el documento realizado.');
+            input.reportValidity();
+            return;
+          }
+          result = input.value.trim();
+          completionModal.close();
+        };
+        const cancel = () => completionModal.close();
+        const clearValidity = () => input.setCustomValidity('');
+        const cancelButtons = completionModal.querySelectorAll('.js-completion-cancel');
+        const close = () => {
+          form.removeEventListener('submit', submit);
+          input.removeEventListener('input', clearValidity);
+          cancelButtons.forEach(button => button.removeEventListener('click', cancel));
+          resolve(result);
+        };
+        form.addEventListener('submit', submit);
+        input.addEventListener('input', clearValidity);
+        cancelButtons.forEach(button => button.addEventListener('click', cancel));
+        completionModal.addEventListener('close', close, {once: true});
+        completionModal.showModal();
+        input.focus();
+      });
+    }
+
     document.querySelectorAll('.js-quick-diligencia-status, .js-diligencia-state-select').forEach((checkbox) => {
       checkbox.addEventListener('change', async () => {
         const isSelect = checkbox.matches('select');
         const previous = isSelect ? checkbox.dataset.prev : !checkbox.checked;
         const nextState = isSelect ? checkbox.value : (checkbox.checked ? 'Realizado' : 'Pendiente');
         const row = checkbox.closest('.diligencia-list-row');
-        row?.classList.toggle('is-completed', nextState === 'Realizado');
         checkbox.disabled = true;
         try {
+          let completedDocument = null;
+          if (nextState === 'Realizado') {
+            completedDocument = await requestCompletedDocument(row?.dataset.documentoRealizado);
+            if (completedDocument === null) {
+              if (isSelect) checkbox.value = previous;
+              else checkbox.checked = previous;
+              return;
+            }
+          }
+          row?.classList.toggle('is-completed', nextState === 'Realizado');
           const formData = new FormData();
           formData.append('action', 'save_diligencia_estado_inline');
           formData.append('_csrf', document.querySelector('meta[name="csrf-token"]')?.content || '');
           formData.append('diligencia_id', checkbox.dataset.diligenciaId || '0');
           formData.append('estado', nextState);
+          if (completedDocument !== null) formData.append('documento_realizado', completedDocument);
           const response = await fetch(window.location.href, {
             method: 'POST', body: formData,
             headers: {'X-Requested-With': 'XMLHttpRequest'}

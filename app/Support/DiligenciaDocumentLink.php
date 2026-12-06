@@ -63,4 +63,33 @@ final class DiligenciaDocumentLink
         }
         exit;
     }
+
+    public static function completeLinked(PDO $pdo, int $id, int $caseId, string $kind): void
+    {
+        self::validate($pdo, $id, $caseId);
+        Access::requireEdit($caseId);
+        $service = new DiligenciaPendienteService(new DiligenciaPendienteRepository($pdo));
+        $detail = $service->detalle($id);
+        $labels = [];
+        if ($kind === 'oficio' && !empty($detail['row']['oficio_id'])) {
+            $labels[] = $detail['oficio_label'];
+        } elseif ($kind === 'citacion') {
+            $labels = array_values($detail['citaciones_labels']);
+        } elseif (isset(DiligenciaActas::TYPES[$kind])) {
+            $options = DiligenciaActas::options($pdo, $caseId);
+            foreach (DiligenciaActas::selected($pdo, $id) as $key) {
+                if (isset($options[$key]) && $options[$key]['type'] === $kind) {
+                    $labels[] = 'Acta de ' . $options[$key]['label'];
+                }
+            }
+        } else {
+            throw new InvalidArgumentException('Tipo de documento inválido o sin vínculo.');
+        }
+        if (!$labels) throw new InvalidArgumentException('Primero guarda el documento y su vínculo con la diligencia.');
+        $document = implode(' · ', $labels);
+        $previous = trim((string) ($detail['row']['documento_realizado'] ?? ''));
+        if ($previous !== '' && !str_contains($previous, $document)) $document .= ' · ' . $previous;
+        elseif ($previous !== '') $document = $previous;
+        $service->cambiarEstado($id, 'Realizado', mb_substr($document, 0, 255));
+    }
 }

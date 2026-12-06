@@ -101,10 +101,14 @@ final class DiligenciaPendienteRepository
         $st->execute([$id]);
     }
 
-    public function updateEstado(int $id, string $estado): void
+    public function updateEstado(int $id, string $estado, ?string $documentoRealizado = null): void
     {
         $sql = 'UPDATE diligencias_pendientes SET estado = ?';
         $params = [$estado];
+        if ($documentoRealizado !== null) {
+            $sql .= ', documento_realizado = ?';
+            $params[] = $documentoRealizado;
+        }
         if ($this->columnExists('diligencias_pendientes', 'estado_manual')) {
             $sql .= ', estado_manual = ?';
             $params[] = $estado;

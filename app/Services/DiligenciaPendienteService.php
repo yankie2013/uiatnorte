@@ -98,10 +98,16 @@ final class DiligenciaPendienteService
         $this->repository->delete($id);
     }
 
-    public function cambiarEstado(int $id, string $estado): void
+    public function cambiarEstado(int $id, string $estado, ?string $documentoRealizado = null): void
     {
         if (!in_array($estado, self::ESTADOS, true)) {
             throw new InvalidArgumentException('Estado inválido.');
+        }
+        if ($documentoRealizado !== null) {
+            $documentoRealizado = trim($documentoRealizado);
+            if ($documentoRealizado === '' || mb_strlen($documentoRealizado) > 255) {
+                throw new InvalidArgumentException('Indica el documento realizado (máximo 255 caracteres).');
+            }
         }
         $row = $this->repository->find($id);
         if ($row === null) {
@@ -110,7 +116,7 @@ final class DiligenciaPendienteService
         if (!\App\Support\Access::canEdit((int) $row['accidente_id'])) {
             throw new \RuntimeException('No tienes permiso para modificar esta diligencia.');
         }
-        $this->repository->updateEstado($id, $estado);
+        $this->repository->updateEstado($id, $estado, $documentoRealizado);
     }
 
     public function defaultData(?array $row = null): array
