@@ -7563,7 +7563,8 @@ $resumenInterventionRows = [
 .received-table tbody tr:nth-child(even){background:rgba(120,150,190,.06)}
 .received-table tbody tr:hover{background:rgba(15,159,145,.08)}
 .received-table tr[hidden]{display:none}
-.received-table th:nth-child(1){width:9%}.received-table th:nth-child(2){width:13%}.received-table th:nth-child(3){width:19%}.received-table th:nth-child(4){width:41%}.received-table th:nth-child(5){width:5%}.received-table th:nth-child(6){width:13%}
+.received-table th:nth-child(1){width:9%}.received-table th:nth-child(2){width:16%}.received-table th:nth-child(3){width:10%}.received-table th:nth-child(4){width:18%}.received-table th:nth-child(5){width:29%}.received-table th:nth-child(6){width:5%}.received-table th:nth-child(7){width:13%}
+.received-table .received-document{font-weight:600;overflow-wrap:anywhere}
 .received-table .received-date{white-space:nowrap;font-size:10px}
 .received-table .chip-simple{padding:2px 5px;font-size:10px;line-height:1.2;font-weight:600;white-space:normal}
 .received-table .received-actions{display:flex;flex-wrap:wrap;gap:4px;margin:0}
@@ -10363,7 +10364,7 @@ $resumenInterventionRows = [
                   <div class="received-table-scroll" role="region" aria-label="Documentos recibidos por columnas" tabindex="0">
                     <table class="received-table">
                       <caption class="received-table-caption">Documentos recibidos del expediente</caption>
-                      <thead><tr><th scope="col">Fecha del documento</th><th scope="col">Categoría</th><th scope="col">Entidad / remitente</th><th scope="col">Contenido</th><th scope="col">Estado</th><th scope="col">Acciones</th></tr></thead>
+                      <thead><tr><th scope="col">Fecha del documento</th><th scope="col">Documento</th><th scope="col">Categoría</th><th scope="col">Entidad / remitente</th><th scope="col">Contenido</th><th scope="col">Estado</th><th scope="col">Acciones</th></tr></thead>
                       <tbody>
                     <?php foreach ($documentosRecibidos as $row): ?>
                       <?php
@@ -10375,6 +10376,11 @@ $resumenInterventionRows = [
                       ?>
                       <tr data-document-list="recibidos" data-category="<?= h(trim((string) ($row['categoria'] ?? ''))) ?>">
                         <td class="received-date"><?= h(fecha_simple($row['fecha_documento_resuelta'] ?? $row['fecha_documento'] ?? $row['fecha'] ?? null)) ?></td>
+                        <td class="received-document"><?= h(trim(implode(' ', array_filter([
+                          trim((string) ($row['tipo_documento'] ?? '')),
+                          trim((string) ($row['numero_documento'] ?? '')),
+                          trim((string) ($row['siglas_documento'] ?? '')),
+                        ], static fn($part) => $part !== ''))) ?: 'Sin identificación de documento') ?></td>
                         <td><?= h($documentoIcon) ?> <?= h(trim((string) ($row['categoria'] ?? '')) ?: 'Sin categoría') ?></td>
                         <td><?= h(trim((string) ($row['entidad_persona'] ?? '')) ?: 'Sin entidad / persona') ?></td>
                         <td class="received-content"><?= nl2br(h(trim((string) ($row['contenido'] ?? '')) ?: '—')) ?></td>
