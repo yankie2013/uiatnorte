@@ -4662,7 +4662,10 @@ $renderDiligenciaCards = static function (array $items): string {
     if (!$items): ?>
       <div class="empty-state">No hay diligencias en esta pestaña.</div>
     <?php else: ?>
-      <div class="diligencia-list">
+      <div class="received-table-scroll diligencia-table-scroll" role="region" aria-label="Diligencias por columnas" tabindex="0">
+        <table class="received-table diligencia-table">
+          <thead><tr><th scope="col">Realizada</th><th scope="col">Estado</th><th scope="col">Fecha de creación</th><th scope="col">Acción</th><th scope="col">Tipo de diligencia</th><th scope="col">Contenido</th><th scope="col">Opciones</th></tr></thead>
+          <tbody>
         <?php foreach ($items as $row): ?>
           <?php
             $estadoDiligenciaRaw = trim((string) ($row['estado'] ?? 'Pendiente'));
@@ -4671,24 +4674,26 @@ $renderDiligenciaCards = static function (array $items): string {
             $contenidoLista = trim((string) preg_replace('/\s+/u', ' ', (string) ($row['contenido'] ?? '')));
             $contenidoLista = $contenidoLista !== '' ? $contenidoLista : 'Sin contenido registrado.';
           ?>
-          <article class="diligencia-list-row<?= $estadoDiligenciaRaw === 'Realizado' ? ' is-completed' : '' ?>">
-            <label class="diligencia-completed">
+          <tr class="diligencia-list-row<?= $estadoDiligenciaRaw === 'Realizado' ? ' is-completed' : '' ?>">
+            <td class="diligencia-check-cell"><label class="diligencia-completed">
               <input type="checkbox" class="js-quick-diligencia-status" aria-label="Marcar diligencia como realizada" data-diligencia-id="<?= (int) $row['id'] ?>" <?= $estadoDiligenciaRaw === 'Realizado' ? 'checked' : '' ?>>
-            </label>
-            <div class="diligencia-list-body">
-              <div class="diligencia-list-title"><?= h(trim((string) ($row['accion'] ?? '')) ?: 'Sin acción registrada') ?></div>
-              <div class="diligencia-list-summary"><?= h($tipoDiligencia . ' · ' . $contenidoLista) ?></div>
-              <?php if (!empty($row['creado_en'])): ?><div class="diligencia-list-date">Creada: <?= h(fecha_hora_simple($row['creado_en'])) ?></div><?php endif; ?>
-            </div>
-            <div class="diligencia-list-actions">
+            </label></td>
+            <td><span class="diligencia-table-status <?= $estadoDiligenciaRaw === 'Realizado' ? 'is-done' : ($estadoDiligenciaRaw === 'En proceso' ? 'is-progress' : 'is-pending') ?>"><?= h($estadoDiligenciaRaw ?: 'Pendiente') ?></span></td>
+            <td class="diligencia-created"><?= !empty($row['creado_en']) ? h(fecha_hora_simple($row['creado_en'])) : '—' ?></td>
+            <td class="diligencia-list-title"><?= h(trim((string) ($row['accion'] ?? '')) ?: 'Sin acción registrada') ?></td>
+            <td><?= h($tipoDiligencia) ?></td>
+            <td class="diligencia-list-summary"><?= h($contenidoLista) ?></td>
+            <td><div class="diligencia-list-actions">
               <?php foreach (\App\Support\DiligenciaDocumentLink::optionsForAction((string) ($row['accion'] ?? '')) as $documentMode => $documentLabel): ?>
                 <a class="btn-shell js-inline-open" href="<?= $documentMode === 'actas' ? 'diligenciapendiente_actas.php' : 'diligenciapendiente_ver.php' ?>?id=<?= (int) $row['id'] ?>&amp;embed=1&amp;mode=<?= h($documentMode) ?>" data-workbench="diligencia-modal" data-frame="diligencia-modal-frame" data-presentation="modal" data-title="<?= h($documentLabel) ?> de la diligencia #<?= (int) $row['id'] ?>"><?= h($documentLabel) ?></a>
               <?php endforeach; ?>
               <a class="btn-shell js-inline-open" href="diligenciapendiente_ver.php?id=<?= (int) $row['id'] ?>&embed=1&return_to=<?= urlencode($_SERVER['REQUEST_URI'] ?? ('accidente_vista_tabs.php?accidente_id=' . ((int) ($row['accidente_id'] ?? 0)))) ?>" data-workbench="diligencia-modal" data-frame="diligencia-modal-frame" data-title="Ver diligencia #<?= (int) $row['id'] ?>">Ver</a>
               <a class="btn-shell danger js-inline-open" href="diligenciapendiente_eliminar.php?id=<?= (int) $row['id'] ?>&embed=1&return_to=<?= urlencode($_SERVER['REQUEST_URI'] ?? ('accidente_vista_tabs.php?accidente_id=' . ((int) ($row['accidente_id'] ?? 0)))) ?>" data-workbench="diligencia-modal" data-frame="diligencia-modal-frame" data-title="Eliminar diligencia #<?= (int) $row['id'] ?>">Eliminar</a>
-            </div>
-          </article>
+            </div></td>
+          </tr>
         <?php endforeach; ?>
+          </tbody>
+        </table>
       </div>
     <?php endif;
     return (string) ob_get_clean();
@@ -7556,6 +7561,17 @@ $resumenInterventionRows = [
 .received-table .received-status-dot.chip-status-ok{background:#22c55e}
 .received-table .received-status-dot.chip-testigo{background:#f97316}
 .received-table .received-status-dot:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+.diligencia-table{min-width:760px}
+.diligencia-table th:nth-child(1){width:6%}.diligencia-table th:nth-child(2){width:9%}.diligencia-table th:nth-child(3){width:12%}.diligencia-table th:nth-child(4){width:11%}.diligencia-table th:nth-child(5){width:15%}.diligencia-table th:nth-child(6){width:33%}.diligencia-table th:nth-child(7){width:14%}
+.diligencia-table-status{display:inline-flex;align-items:center;padding:3px 6px;border-radius:999px;font-size:10px;font-weight:600;line-height:1.2}.diligencia-table-status.is-done{background:#e8faf0;color:#137347}.diligencia-table-status.is-progress{background:#fff4d6;color:#8a5b00}.diligencia-table-status.is-pending{background:#fee2e2;color:#b91c1c}
+.diligencia-table .diligencia-list-row{display:table-row;position:static;isolation:auto;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;overflow:visible;transition:none}
+.diligencia-table .diligencia-list-row::before,.diligencia-table .diligencia-list-title::before{display:none}
+.diligencia-table .diligencia-list-row:hover{transform:none;box-shadow:none;background:rgba(15,159,145,.08)}
+.diligencia-table .diligencia-list-title,.diligencia-table .diligencia-list-summary{position:static;color:inherit;font-size:11px;line-height:1.4;font-weight:400}
+.diligencia-table .diligencia-check-cell{text-align:center;vertical-align:middle}.diligencia-table .diligencia-completed{display:inline-flex;margin:0;padding:0}.diligencia-table .diligencia-completed input{width:14px;height:14px;margin:0;accent-color:#16a34a;cursor:pointer}
+.diligencia-table .diligencia-created{font-size:10px}
+.diligencia-table .diligencia-list-actions{display:flex;flex-wrap:wrap;gap:4px;white-space:normal}
+.diligencia-table .diligencia-list-actions .btn-shell{min-height:0;padding:4px 6px;border-radius:5px;font-size:10px;line-height:1.2;box-shadow:none}
 </style>
 <link rel="stylesheet" href="assets/css/accidente-header-participantes.css?v=<?= filemtime(__DIR__ . '/assets/css/accidente-header-participantes.css') ?>">
 <link rel="stylesheet" href="assets/css/expediente_estado.css">
