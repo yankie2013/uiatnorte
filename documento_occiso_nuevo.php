@@ -166,6 +166,10 @@ input:focus,select:focus,textarea:focus{ border-color:var(--primary); box-shadow
 
  <form method="post" autocomplete="off">
 
+  <?php if ($persona_id_get > 0 && $accidente_id_get > 0): ?>
+    <input type="hidden" name="persona_id" value="<?= (int)$persona_id_get ?>">
+    <input type="hidden" name="accidente_id" value="<?= (int)$accidente_id_get ?>">
+  <?php else: ?>
   <!-- Relaciones arriba, ancho completo -->
   <div class="card" style="margin-bottom:16px;">
     <div class="card-h">Relaciones</div>
@@ -202,6 +206,8 @@ input:focus,select:focus,textarea:focus{ border-color:var(--primary); box-shadow
       </div>
     </div>
   </div>
+
+  <?php endif; ?>
 
   <!-- Resto en dos columnas -->
   <div class="cols">

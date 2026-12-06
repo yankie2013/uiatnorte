@@ -145,6 +145,7 @@ input:focus,select:focus,textarea:focus{ border-color:var(--primary); box-shadow
 
  <form method="post" autocomplete="off">
 
+  <?php if (!$embed): ?>
   <!-- Relaciones arriba, ancho completo (solo lectura, igual estilo) -->
   <div class="card" style="margin-bottom:16px;">
     <div class="card-h">Relaciones</div>
@@ -161,6 +162,8 @@ input:focus,select:focus,textarea:focus{ border-color:var(--primary); box-shadow
       </div>
     </div>
   </div>
+
+  <?php endif; ?>
 
   <!-- Resto en dos columnas -->
   <div class="cols">

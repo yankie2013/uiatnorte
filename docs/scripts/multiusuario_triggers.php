@@ -14,7 +14,7 @@ RETURN rbac_admin() OR (denied=0 AND (total>0 OR EXISTS(SELECT 1 FROM personas W
 END");
 $p->exec("CREATE FUNCTION rbac_vehicle(vehicle_id INT) RETURNS BOOLEAN READS SQL DATA RETURN rbac_admin() OR (EXISTS(SELECT 1 FROM usuarios WHERE id=@actor_id AND activo=1 AND rol IN ('jefe_emi','adjunto')) AND NOT EXISTS(SELECT 1 FROM involucrados_vehiculos WHERE vehiculo_id=vehicle_id AND NOT rbac_case(accidente_id)) AND (EXISTS(SELECT 1 FROM involucrados_vehiculos WHERE vehiculo_id=vehicle_id) OR EXISTS(SELECT 1 FROM vehiculos WHERE id=vehicle_id AND creado_por=@actor_id)))");
 $tables=$p->query("SHOW FULL TABLES WHERE Table_type='BASE TABLE'")->fetchAll(PDO::FETCH_COLUMN);
-$internal=['accidente_modalidad','accidente_consecuencia','actas_visualizacion_participantes','actas_visualizacion_documentos','actas_visualizacion_discos','actas_visualizacion_archivos','actas_visualizacion_descripciones'];
+$internal=['documentos_recibidos_anexos','accidente_modalidad','accidente_consecuencia','actas_visualizacion_participantes','actas_visualizacion_documentos','actas_visualizacion_discos','actas_visualizacion_archivos','actas_visualizacion_descripciones'];
 $skip=['app_migrations','auditoria','api_persona_cache'];
 // Los botones + aportan valores nuevos; modificar o eliminar sigue reservado al administrador.
 $additiveCatalogs = [
@@ -77,6 +77,10 @@ IF NOT (NEW.eliminado_en <=> OLD.eliminado_en) AND NOT rbac_admin() THEN SIGNAL 
         } elseif($has('accidente_id')) {
             $case="$row.accidente_id"; $guard="rbac_case($case)";
             if($event==='UPDATE') $guard.=' AND rbac_case(OLD.accidente_id)';
+        } elseif($table==='documentos_recibidos_anexos') {
+            $case="(SELECT accidente_id FROM documentos_recibidos WHERE id=$row.documento_recibido_id)";
+            $guard="rbac_case($case)";
+            if($event==='UPDATE') $guard.=' AND rbac_case((SELECT accidente_id FROM documentos_recibidos WHERE id=OLD.documento_recibido_id))';
         } elseif($has('acta_visualizacion_id')) {
             $case="(SELECT accidente_id FROM actas_visualizacion WHERE id=$row.acta_visualizacion_id)";$guard="rbac_case($case)";
             if($event==='UPDATE') $guard.=' AND rbac_case((SELECT accidente_id FROM actas_visualizacion WHERE id=OLD.acta_visualizacion_id))';
