@@ -7565,6 +7565,12 @@ $resumenInterventionRows = [
 .received-table tr[hidden]{display:none}
 .received-table th:nth-child(1){width:9%}.received-table th:nth-child(2){width:16%}.received-table th:nth-child(3){width:10%}.received-table th:nth-child(4){width:18%}.received-table th:nth-child(5){width:29%}.received-table th:nth-child(6){width:5%}.received-table th:nth-child(7){width:13%}
 .received-table .received-document{font-weight:600;overflow-wrap:anywhere}
+.received-table .received-content-toggle{display:block;width:100%;min-height:0;margin:0;padding:0;border:0;border-radius:4px;background:transparent;box-shadow:none;color:inherit;font:inherit;line-height:inherit;letter-spacing:normal;text-transform:none;text-align:left;cursor:pointer;white-space:normal}
+.received-table .received-content-text{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden}
+.received-table .received-content-toggle[aria-expanded="true"] .received-content-text{display:block;overflow:visible;-webkit-line-clamp:unset}
+.received-table .received-content-toggle:hover{background:rgba(70,120,170,.06);transform:none;color:inherit}
+.received-table .received-content-toggle:focus-visible{outline:2px solid #438ac6;outline-offset:3px}
+
 .received-table .received-date{white-space:nowrap;font-size:10px}
 .received-table .chip-simple{padding:2px 5px;font-size:10px;line-height:1.2;font-weight:600;white-space:normal}
 .received-table .received-actions{display:flex;flex-wrap:wrap;gap:4px;margin:0}
@@ -10383,7 +10389,7 @@ $resumenInterventionRows = [
                         ], static fn($part) => $part !== ''))) ?: 'Sin identificación de documento') ?></td>
                         <td><?= h($documentoIcon) ?> <?= h(trim((string) ($row['categoria'] ?? '')) ?: 'Sin categoría') ?></td>
                         <td><?= h(trim((string) ($row['entidad_persona'] ?? '')) ?: 'Sin entidad / persona') ?></td>
-                        <td class="received-content"><?= nl2br(h(trim((string) ($row['contenido'] ?? '')) ?: '—')) ?></td>
+                        <td class="received-content"><button type="button" class="received-content-toggle" aria-expanded="false" title="Haz clic para leer el contenido completo"><span class="received-content-text"><?= nl2br(h(trim((string) ($row['contenido'] ?? '')) ?: '—')) ?></span></button></td>
                         <td class="received-status-cell"><span class="received-status-dot <?= h($docEstadoClass) ?>" role="img" title="<?= h($docEstado !== '' ? $docEstado : 'Sin estado') ?>" aria-label="<?= h($docEstado !== '' ? $docEstado : 'Sin estado') ?>" tabindex="0"></span></td>
                         <?php
                           $docDerivarUrl = 'diligenciapendiente_nuevo.php?accidente_id=' . (int) $accidente_id
@@ -13850,5 +13856,6 @@ if ($officeDownloadUrl !== '') {
 <link rel="stylesheet" href="assets/css/police-occurrences.css?v=<?= filemtime(__DIR__.'/assets/css/police-occurrences.css') ?>">
 <script src="assets/js/police-occurrences.js?v=<?= filemtime(__DIR__.'/assets/js/police-occurrences.js') ?>"></script>
 <link rel="stylesheet" href="assets/css/case-module-menu.css?v=<?= filemtime(__DIR__.'/assets/css/case-module-menu.css') ?>">
+<script src="assets/js/received-content-toggle.js?v=<?= filemtime(__DIR__ . '/assets/js/received-content-toggle.js') ?>"></script>
 </body>
 </html>
