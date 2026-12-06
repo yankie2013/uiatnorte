@@ -1,0 +1,14 @@
+.acta-source-tabs,.acta-file-tabs{display:flex;gap:7px;overflow-x:auto;max-width:100%;padding:4px 0 10px;margin:12px 0;border-bottom:1px solid #d5e2ed;scrollbar-width:thin;}
+.acta-source-tabs>button,.acta-file-tabs>button{flex:0 0 auto;max-width:260px;min-height:40px;padding:8px 12px;border:1px solid #ccdae7;border-radius:9px;background:#f5f8fc;color:#526c83;font:inherit;font-size:12px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;}
+.acta-source-tabs>button[aria-selected=true],.acta-file-tabs>button[aria-selected=true]{border-color:#5a9aca;background:#eaf4ff;color:#1f5a88;box-shadow:inset 0 3px #4388c3;}
+.acta-source-tabs>button:focus-visible,.acta-file-tabs>button:focus-visible{outline:3px solid #9bc6e7;outline-offset:2px;}
+.acta-source-heading{font-size:14px;line-height:1.5;margin:0 0 12px;color:#203c52;}
+.acta-sources-tabbed .office[hidden],.acta-sources-tabbed #direct-videos[hidden],.acta-files-tabbed>.file[hidden]{display:none!important;}
+.acta-sources-tabbed .office{border:0;border-radius:0;background:transparent;overflow:visible;margin:0;}
+.acta-sources-tabbed .office>summary{display:none;}
+.acta-sources-tabbed .office-body{padding:0;}
+.acta-sources-tabbed #direct-videos{padding:0;margin:0;border:0;box-shadow:none;}
+.acta-sources-tabbed #direct-videos>h2{display:none;}
+.acta-files-tabbed>.file>.file-head .file-title{cursor:default;font-size:13px;}
+.acta-files-tabbed>.file>.file-head .file-title::before{content:none;}
+@media(max-width:650px){.acta-source-tabs>button,.acta-file-tabs>button{max-width:210px;min-height:42px;font-size:11px;}.acta-source-heading{font-size:13px;}}

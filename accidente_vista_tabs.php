@@ -10364,7 +10364,7 @@ $resumenInterventionRows = [
                     <div class="actas-new-options" aria-label="Tipo de acta">
                       <span class="actas-new-label">Selecciona el acta que deseas realizar</span>
                       <a class="js-inline-open" href="acta_entrega_vehiculo_form.php?accidente_id=<?= (int) $accidente_id ?>&amp;embed=1" data-workbench="documentos-workbench" data-frame="documentos-workbench-frame" data-title="Nueva acta de entrega de vehículo">Acta de entrega de vehículo</a>
-                      <a href="acta_visualizacion_form.php?accidente_id=<?= (int) $accidente_id ?>" target="_blank" rel="noopener">Acta de visualización</a>
+                      <a class="js-inline-open" href="acta_visualizacion_form.php?accidente_id=<?= (int) $accidente_id ?>&amp;embed=1" data-workbench="documentos-workbench" data-frame="documentos-workbench-frame" data-presentation="modal" data-title="Nueva acta de visualización">Acta de visualización</a>
                       <?php if (safe_table_exists($pdo, 'actas_recepcion_video')): ?><a class="js-inline-open" href="acta_recepcion_video_form.php?accidente_id=<?= (int) $accidente_id ?>&amp;embed=1" data-workbench="documentos-workbench" data-frame="documentos-workbench-frame" data-title="Nueva acta de recepción de video">Acta de recepción de video</a><?php endif; ?>
                     </div>
                   </details>
@@ -10405,7 +10405,7 @@ $resumenInterventionRows = [
                         </div>
                         <?php if(!empty($row['observaciones'])):?><p style="margin-top:10px"><?=nl2br(h((string)$row['observaciones']))?></p><?php endif?>
                         <div class="module-actions">
-                          <a class="btn-shell" href="acta_visualizacion_form.php?id=<?=(int)$row['id']?>" target="_blank" rel="noopener">Editar</a>
+                          <a class="btn-shell js-inline-open" href="acta_visualizacion_form.php?id=<?=(int)$row['id']?>&amp;embed=1" data-workbench="documentos-workbench" data-frame="documentos-workbench-frame" data-presentation="modal" data-title="Editar acta de visualización">Editar</a>
                           <?php if ($actaVisualizacionTemplateAvailable): ?><a class="btn-shell btn-docx" href="acta_visualizacion_descargar.php?id=<?=(int)$row['id']?>">Descargar Word</a><?php endif; ?>
                           <a class="btn-shell js-inline-open" href="acta_visualizacion_eliminar.php?id=<?=(int)$row['id']?>&embed=1" data-workbench="documentos-workbench" data-frame="documentos-workbench-frame" data-title="Eliminar acta de visualizacion">Eliminar</a>
                         </div>
