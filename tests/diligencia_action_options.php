@@ -2,7 +2,7 @@
 declare(strict_types=1);
 require dirname(__DIR__).'/bootstrap/app.php';
 function h($value):string{return htmlspecialchars((string)$value,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');}
-foreach (['Solicitar'=>'oficio','Remitir'=>'oficio','Citar'=>'citacion','Realizar'=>'actas',''=>'editar'] as $action=>$expected) {
+foreach (['Solicitar'=>'oficio','Remitir'=>'oficio','Citar'=>'citacion','Realizar'=>'actas','Coordinar'=>'editar',''=>'editar'] as $action=>$expected) {
     $row=['accion'=>$action];$id=7;$embed=true;$returnTo='diligencias_pendientes.php';
     ob_start();require dirname(__DIR__).'/app/Views/diligencias/action_options.php';$html=ob_get_clean();
     $dom=new DOMDocument();@$dom->loadHTML($html);$x=new DOMXPath($dom);$links=$x->query('//a');

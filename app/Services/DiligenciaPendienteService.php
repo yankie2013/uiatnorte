@@ -142,7 +142,7 @@ final class DiligenciaPendienteService
             }
         }
         $accion = trim((string) ($input['accion'] ?? ''));
-        if (!in_array($accion, ['', 'Solicitar', 'Remitir', 'Citar', 'Realizar'], true)) {
+        if (!in_array($accion, ['', 'Solicitar', 'Remitir', 'Citar', 'Realizar', 'Coordinar'], true)) {
             $errors[] = 'Acción de diligencia inválida.';
         }
         $estado = trim((string) ($input['estado'] ?? 'Pendiente'));

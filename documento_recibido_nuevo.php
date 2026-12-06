@@ -151,6 +151,7 @@ body.is-embed .form-actions{justify-content:flex-end;gap:8px}
 }
 @media(max-width:680px){input[type="text"],input[type="date"],select{height:38px;min-height:38px;font-size:14px}.form-section{padding:10px}.form-actions .btn{min-height:38px}}
 .save-actions{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap}.btn.derive{background:#fff0b3;border-color:#e5b83d;color:#654b08}.form-actions{flex-wrap:wrap}@media(max-width:680px){.save-actions{width:100%}.save-actions .btn{flex:1 1 100%}}
+.content-assistant{border:0;border-radius:10px;margin-bottom:8px;background:transparent}.content-assistant-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px}.content-assistant-head label{margin:0}.content-assistant-head .ai-toggle{width:auto;gap:7px;font-size:.8rem}.content-assistant-head .ai-badge{text-transform:none;letter-spacing:0}.content-assistant-head .ai-toggle-icon{width:24px;height:24px}.content-assistant .scan-grid{padding:12px;margin-bottom:10px;border:1px solid rgba(15,159,145,.3);border-radius:10px;background:var(--soft)}
 </style>
 </head>
 <body class="<?= $embed ? 'is-embed' : '' ?>">
@@ -183,27 +184,7 @@ body.is-embed .form-actions{justify-content:flex-end;gap:8px}
   <form method="POST" class="form-stack" novalidate>
     <input type="hidden" name="embed" value="<?= $embed ? 1 : 0 ?>">
     <input type="hidden" name="return_to" value="<?= h($returnTo) ?>">
-    <section class="form-section ai-section" id="analisis_inteligente">
-      <div class="section-head">
-        <button class="ai-toggle" id="analisis_inteligente_toggle" type="button" aria-expanded="false" aria-controls="analisis_inteligente_contenido">
-          <span class="ai-toggle-copy"><span class="ai-title-row"><h2>Escanear documento</h2><span class="ai-badge">ANÁLISIS INTELIGENTE</span></span><p>Opcional. Presiona para escanear y completar automáticamente los campos.</p></span>
-          <span class="ai-toggle-icon" aria-hidden="true">⌄</span>
-        </button>
-      </div>
-      <div class="scan-grid" id="analisis_inteligente_contenido" hidden>
-        <div class="scan-upload">
-          <input class="scan-file" id="documento_scan_imagen" type="file" accept="image/jpeg,image/png,image/webp" capture="environment">
-          <div class="scan-paste" id="documento_scan_pegar" tabindex="0">También puedes pegar una imagen aquí con Ctrl+V</div>
-          <img class="scan-preview" id="documento_scan_preview" alt="Vista previa del documento seleccionado">
-        </div>
-        <div class="scan-controls">
-          <button class="btn primary" id="documento_scan_analizar" type="button">Analizar imagen y completar</button>
-          <div class="scan-status" id="documento_scan_estado" aria-live="polite">Selecciona una foto del documento.</div>
-          <div class="scan-result" id="documento_scan_resultado"></div>
-          <div class="help">La imagen se utiliza para extraer la información; no se guarda como adjunto.</div>
-        </div>
-      </div>
-    </section>
+
 
     <section class="form-section document-dates-section">
       <div class="section-head"><h2><?= $embed && $accidenteFijo ? 'Fechas' : 'Identificación y fechas' ?></h2><?php if (!$embed || !$accidenteFijo): ?><p>El accidente ya viene seleccionado desde la vista actual.</p><?php endif; ?></div>
@@ -288,7 +269,27 @@ body.is-embed .form-actions{justify-content:flex-end;gap:8px}
       <div class="section-head"><h2>Detalle y relación</h2><p>Resume el contenido y enlázalo con un oficio del accidente cuando corresponda.</p></div>
       <div class="form-grid">
     <div class="full">
-      <label for="contenido">Contenido</label>
+      <div class="content-assistant ai-section" id="analisis_inteligente">
+        <div class="content-assistant-head">
+          <label for="contenido">Contenido</label>
+          <button class="ai-toggle" id="analisis_inteligente_toggle" type="button" aria-expanded="false" aria-controls="analisis_inteligente_contenido">
+            <span class="ai-badge">Análisis inteligente</span><span class="ai-toggle-icon" aria-hidden="true">⌄</span>
+          </button>
+        </div>
+      <div class="scan-grid" id="analisis_inteligente_contenido" hidden>
+        <div class="scan-upload">
+          <input class="scan-file" id="documento_scan_imagen" type="file" accept="image/jpeg,image/png,image/webp" capture="environment">
+          <div class="scan-paste" id="documento_scan_pegar" tabindex="0">También puedes pegar una imagen aquí con Ctrl+V</div>
+          <img class="scan-preview" id="documento_scan_preview" alt="Vista previa del documento seleccionado">
+        </div>
+        <div class="scan-controls">
+          <button class="btn primary" id="documento_scan_analizar" type="button">Analizar y completar contenido</button>
+          <div class="scan-status" id="documento_scan_estado" aria-live="polite">Selecciona una imagen para resumir su contenido.</div>
+          <div class="scan-result" id="documento_scan_resultado"></div>
+          <div class="help">Solo se completará Contenido. La imagen no se guarda como adjunto.</div>
+        </div>
+      </div>
+      </div>
       <textarea id="contenido" name="contenido" placeholder="Describe brevemente la información recibida..."><?= h($data['contenido']) ?></textarea>
     </div>
     <div class="full">
@@ -483,7 +484,7 @@ body.is-embed .form-actions{justify-content:flex-end;gap:8px}
     pastedFile = source === 'paste' ? file : null;
     showPreview(file);
     resultBox.classList.remove('is-visible');
-    setStatus('Imagen lista. Presiona “Analizar imagen y completar”.');
+    setStatus('Imagen lista. Presiona “Analizar y completar contenido”.');
   }
 
   function currentFile() {
@@ -627,7 +628,7 @@ body.is-embed .form-actions{justify-content:flex-end;gap:8px}
     analyzeButton.disabled = true;
     analyzeButton.textContent = 'Analizando documento...';
     resultBox.classList.remove('is-visible');
-    setStatus('Leyendo membrete, fecha, número, asunto y contenido...');
+    setStatus('Leyendo y resumiendo el contenido del documento...');
 
     try {
       const payload = new FormData();
@@ -647,29 +648,18 @@ body.is-embed .form-actions{justify-content:flex-end;gap:8px}
         data = json.data || {};
       }
 
-      const applied = [
-        applyValue('tipo_documento', data.tipo_documento),
-        applyValue('fecha_documento', data.fecha_documento),
-        applyValue('numero_documento', data.numero_documento),
-        applyValue('siglas_documento', data.siglas_documento || data.siglas_unidad),
-        applyValue('entidad_persona', data.entidad_persona),
-        applyValue('asunto', data.asunto),
-        applyValue('contenido', data.contenido)
-      ].filter(Boolean).length;
-
-      const details = [];
-      if (data.siglas_unidad) details.push('<strong>Siglas detectadas:</strong> ' + escapeHtml(data.siglas_unidad));
-      if (Array.isArray(data.advertencias) && data.advertencias.length) {
-        details.push('<strong>Revisar:</strong> ' + data.advertencias.map(escapeHtml).join(' · '));
+      const applied = applyValue('contenido', data.contenido);
+      if (!applied) {
+        throw new Error('No se pudo extraer el contenido. Prueba con una imagen más clara.');
       }
-      resultBox.innerHTML = details.join('<br>') || '<strong>Lectura completa.</strong> Revisa los campos antes de guardar.';
+      resultBox.textContent = 'Revisa el resumen antes de guardar el documento.';
       resultBox.classList.add('is-visible');
-      setStatus(applied + ' campos completados automáticamente.', 'success');
+      setStatus('Contenido completado correctamente.', 'success');
     } catch (error) {
       setStatus(error instanceof Error ? error.message : 'No se pudo analizar la imagen.', 'error');
     } finally {
       analyzeButton.disabled = false;
-      analyzeButton.textContent = 'Analizar imagen y completar';
+      analyzeButton.textContent = 'Analizar y completar contenido';
     }
   });
 

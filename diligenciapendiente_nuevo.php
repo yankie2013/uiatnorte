@@ -323,7 +323,7 @@ select[multiple] { min-height: 130px; }
       <label for="accion">Acción</label>
       <select id="accion" name="accion" class="input">
         <option value="">Selecciona una acción</option>
-        <?php foreach (['Solicitar', 'Remitir', 'Citar', 'Realizar'] as $accion): ?>
+        <?php foreach (['Solicitar', 'Remitir', 'Citar', 'Realizar', 'Coordinar'] as $accion): ?>
           <option value="<?= h($accion) ?>" <?= ($data['accion'] ?? '') === $accion ? 'selected' : '' ?>><?= h($accion) ?></option>
         <?php endforeach; ?>
       </select>

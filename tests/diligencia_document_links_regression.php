@@ -39,7 +39,7 @@ try {
     checkDiligenciaLink((int) $detail['row']['oficio_id'] === (int) $case['oficio_id'], 'Debe conservar el oficio al vincular citaciones.');
     checkDiligenciaLink($detail['citacion_ids'] === [(int) $case['citacion_id']], 'Debe conservar la citación sin duplicarla al vincular el oficio.');
     checkDiligenciaLink($detail['row']['estado'] === 'Pendiente', 'Vincular documentos no debe marcar la diligencia como realizada.');
-    foreach (['Solicitar', 'Remitir', 'Citar', 'Realizar'] as $action) {
+    foreach (['Solicitar', 'Remitir', 'Citar', 'Realizar', 'Coordinar'] as $action) {
         $data = $service->defaultData($service->detalle($id)['row']);
         $data['accion'] = $action;
         $service->actualizar($id, $data);

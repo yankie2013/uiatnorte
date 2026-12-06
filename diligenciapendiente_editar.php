@@ -201,7 +201,7 @@ label.citation-option{display:flex;align-items:flex-start;gap:9px;margin:0;paddi
       <label for="accion">Acción</label>
       <select id="accion" name="accion" class="input">
         <option value="">Selecciona una acción</option>
-        <?php foreach (['Solicitar', 'Remitir', 'Citar', 'Realizar'] as $accion): ?>
+        <?php foreach (['Solicitar', 'Remitir', 'Citar', 'Realizar', 'Coordinar'] as $accion): ?>
           <option value="<?= h($accion) ?>" <?= ($data['accion'] ?? '') === $accion ? 'selected' : '' ?>><?= h($accion) ?></option>
         <?php endforeach; ?>
       </select>
