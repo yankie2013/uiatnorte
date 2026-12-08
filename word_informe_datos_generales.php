@@ -74,7 +74,7 @@ if ($useTemplate) {
         exit('No se pudo crear el archivo temporal.');
     }
 
-    save_template_doc_dg($templatePath, $tmp, $markers, $report['intervention']['data']);
+    save_template_doc_dg($templatePath, $tmp, $markers, $report['intervention']['wordData']);
 
     while (ob_get_level()) {
         @ob_end_clean();
@@ -123,7 +123,7 @@ add_pairs_doc($section, $generalPairs);
 $phpWord->addNumberingStyle('InterventionDashes', ['type'=>'singleLevel', 'levels'=>[['format'=>'bullet','text'=>'-','left'=>1134,'hanging'=>397,'tabPos'=>1134,'font'=>'Arial']]]);
 foreach (\App\Support\InterventionSections::TITLES as $key=>$title) {
     $section->addText($title, ['bold'=>true,'underline'=>'single','size'=>12,'color'=>'000000'], ['indentation'=>['left'=>340],'keepNext'=>true,'spaceBefore'=>160]);
-    foreach (\App\Support\InterventionSections::lines((string)($report['intervention']['data'][$key]??'')) as $line) {
+    foreach (\App\Support\InterventionSections::lines((string)($report['intervention']['wordData'][$key]??'')) as $line) {
         $section->addListItem($line,0,['name'=>'Arial','size'=>12],'InterventionDashes',['alignment'=>'both','spaceAfter'=>0]);
     }
 }

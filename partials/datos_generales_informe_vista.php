@@ -82,6 +82,14 @@ $renderPerson = static function (array $person) use ($esc, $editable): void {
     <section class="tab-pane fade" id="dgi-<?= $key ?>" role="tabpanel" aria-labelledby="dgi-<?= $key ?>-tab">
       <article class="dgi-paper dgi-intervention-section">
         <h3><?= $esc($title) ?></h3>
+        <?php if($key==='diligencias'&&!empty($report['intervention']['automaticDiligencias'])): ?>
+          <p class="dgi-note">ITP, manifestaciones y actas de visualización · sincronizadas con los registros guardados del expediente.</p>
+          <ul class="dgi-dash-list"><?php foreach($report['intervention']['automaticDiligencias'] as $text): ?><li><?= $esc($text) ?></li><?php endforeach; ?></ul>
+        <?php endif; ?>
+        <?php if($key==='documentos'&&!empty($report['intervention']['automaticDocuments'])): ?>
+          <p class="dgi-note">Peritajes y dosajes etílicos · sincronizados con los registros guardados del expediente.</p>
+          <ul class="dgi-dash-list"><?php foreach($report['intervention']['automaticDocuments'] as $text): ?><li><?= $esc($text) ?></li><?php endforeach; ?></ul>
+        <?php endif; ?>
         <?php if($editable): ?>
           <div data-dgi-list-editor="<?= $key ?>">
             <input type="hidden" form="dgi-intervention-form" name="<?= $key ?>" value="<?= $esc($report['intervention']['data'][$key]??'') ?>">

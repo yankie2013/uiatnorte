@@ -27,7 +27,7 @@ final class DgiConnection extends PDO {
     public function __construct(array $fixtures) {$this->fixtures = $fixtures;}
     public function prepare(string $query, array $options = []): PDOStatement|false {
         preg_match('/\bFROM\s+(\w+)/i', $query, $match);
-        $table = $match[1] ?? '';
+        $table = str_starts_with($query, 'SELECT m.id,') ? 'Manifestacion_activos' : ($match[1] ?? '');
         checkDgi(array_key_exists($table, $this->fixtures), 'Unexpected query: ' . $table);
         $intervention = str_contains($query, 'SELECT contenido, version FROM accidente_analisis_informe');
         $rows = $intervention ? array_values(array_filter($this->fixtures[$table], static fn($row)=>$row['seccion'] === \App\Support\InterventionSections::SECTION)) : $this->fixtures[$table];
@@ -40,6 +40,11 @@ $person = static fn(int $id, string $role, ?int $vehicle, string $ut, string $le
     'nombres'=>'Persona ' . $id, 'apellido_paterno'=>'Prueba', 'edad'=>44, 'nacionalidad'=>'Peruana',
 ];
 $fixtures = [
+    'Manifestacion_activos'=>[],
+    'documento_vehiculo_activos'=>[],
+    'documento_dosaje'=>[],
+    'actas_visualizacion_activos'=>[],
+    'propietario_vehiculo_activos'=>[],
     'accidentes_activos'=>[['id'=>50, 'lugar'=>'Av. Prueba 100', 'distrito_nombre'=>'Los Olivos', 'comisaria_nombre'=>'PRO', 'nro_informe_policial'=>'075-2026', 'fiscalia_nombre'=>'Fiscalía de prueba', 'fecha_accidente'=>'2026-06-15 05:15:00']],
     'accidente_modalidad_activos'=>[['nombre'=>'Atropello'], ['nombre'=>'Fuga']],
     'accidente_consecuencia_activos'=>[['nombre'=>'Muerte']],
@@ -219,6 +224,66 @@ try {
     foreach($items as $item){checkDgi($xp->evaluate('string(w:pPr/w:spacing/@w:after)',$item)==='0','Intervention lists must have no space after each paragraph.');checkDgi($xp->evaluate('string(w:pPr/w:jc/@w:val)',$item)==='both','List must be justified.');checkDgi($xp->evaluate('string(w:pPr/w:ind/@w:hanging)',$item)==='397','List must use hanging indentation.');}
     checkDgi(str_contains($numbers,'w:val="-"'),'Numbering definition must use a dash.');
 }finally{unlink($tmpSections);}
+$manifestDb=new DgiConnection($fixtures);
+$manifestRow=['id'=>1,'nombres'=>'Giancarlo','apellido_paterno'=>'MERINO','apellido_materno'=>'SANCHO','rol_descripcion'=>'conductor del vehículo de placa ABC-123','modalidad'=>'Presencial','fecha'=>'2026-12-02','horario_inicio'=>'10:00:00'];
+$manifestDb->fixtures['Manifestacion_activos']=[$manifestRow];
+$manifestReport=load($manifestDb,50);
+$automatic=$manifestReport['intervention']['manifestations'];
+checkDgi(count($automatic)===1&&str_contains($automatic[0],'Giancarlo MERINO SANCHO, conductor del vehículo de placa ABC-123, de manera presencial, realizada el día 02DIC2026 a las 10:00 horas'),'Saved manifestation must supply name, role, vehicle, modality and time.');
+checkDgi(str_contains($manifestReport['intervention']['wordData']['diligencias'],$automatic[0]),'Word must include synchronized manifestations.');
+checkDgi(!str_contains((string)($manifestReport['intervention']['data']['diligencias']??''),'Se recibió'),'Generated entries must not be persisted as manual paragraphs.');
+checkDgi(str_contains($render($manifestReport,true),$automatic[0]),'Synchronized paragraph must appear in Diligencias.');
+$manifestDb->fixtures['Manifestacion_activos'][0]['modalidad']='Virtual';
+$manifestDb->fixtures['Manifestacion_activos'][0]['rol_descripcion']='testigo';
+$updatedManifest=load($manifestDb,50);
+checkDgi(str_contains($updatedManifest['intervention']['manifestations'][0],'testigo, de manera virtual'),'Source edits and other roles must synchronize.');
+$manifestDb->fixtures['Manifestacion_activos']=[];
+checkDgi(load($manifestDb,50)['intervention']['manifestations']===[],'Removed or unsaved manifestations must not remain.');
+$ownerBase=['propietario_persona_id'=>20,'representante_persona_id'=>21,'unidad_id'=>1,'orden_participacion'=>'UT-1','placa'=>'ABC-123'];
+$ownerTexts=\App\Support\InterventionSections::ownerDescriptions([$ownerBase]);
+checkDgi($ownerTexts[20]==='propietario del vehículo de placa de rodaje ABC-123','Owner must include vehicle plate.');
+$ownerTexts=\App\Support\InterventionSections::ownerDescriptions([$ownerBase,array_replace($ownerBase,['unidad_id'=>2,'placa'=>'DEF-456'])]);
+checkDgi($ownerTexts[20]==='propietario del combinado vehicular de placas de rodaje ABC-123 y DEF-456','Combined vehicle must include both plates.');
+checkDgi(str_contains($ownerTexts[21],'ABC-123 y DEF-456'),'Representative must include both plates too.');
+$ownerTexts=\App\Support\InterventionSections::ownerDescriptions([array_replace($ownerBase,['orden_participacion'=>'']),array_replace($ownerBase,['unidad_id'=>2,'orden_participacion'=>'','placa'=>'DEF-456'])]);
+checkDgi(!str_contains($ownerTexts[20],'combinado'),'Vehicles without a shared transit unit must not be combined.');
+$inspection=\App\Support\InterventionSections::inspectionText(['lugar'=>'Av. Prueba 100','fecha_itp'=>'2026-12-02','hora_itp'=>'10:00:00','fiscal_nombre'=>'Fiscal de prueba','fiscalia_nombre'=>'Fiscalía de Tránsito']);
+checkDgi(str_contains($inspection,'Av. Prueba 100, el día 02DIC2026 a las 10:00 horas, con presencia del fiscal Fiscal de prueba, de la Fiscalía de Tránsito'),'ITP must include place, inspection date/time and prosecutor context.');
+checkDgi(str_contains($report['intervention']['wordData']['diligencias'],'Inspección Técnico Policial'),'Saved ITP must be included in Word.');
+$noItp=new DgiConnection($fixtures);$noItp->fixtures['itp_activos']=[];
+checkDgi(!str_contains(load($noItp,50)['intervention']['wordData']['diligencias'],'Inspección Técnico Policial'),'Missing ITP must not create a performed inspection.');
+checkDgi(!str_contains(\App\Support\InterventionSections::inspectionText([]),'con presencia'),'Missing prosecutor must not create a name or presence.');
+$videoDb=new DgiConnection($fixtures);
+$videoDb->fixtures['actas_visualizacion_activos']=[['id'=>10,'fecha_visualizacion'=>'2026-12-02','hora_inicio'=>'10:35:00']];
+$videoReport=load($videoDb,50);
+$expectedVideo='Se realizó el acta de visualización de videos de cámaras de video, el día 02DIC2026 a las 10:35 horas.';
+checkDgi(in_array($expectedVideo,$videoReport['intervention']['automaticDiligencias'],true),'Saved video act must synchronize date and start time.');
+checkDgi(str_contains($videoReport['intervention']['wordData']['diligencias'],$expectedVideo),'Word must include the video act paragraph.');
+checkDgi(str_contains($render($videoReport,true),$expectedVideo),'Diligencias tab must include the video act paragraph.');
+$videoDb->fixtures['actas_visualizacion_activos']=[];
+checkDgi(!str_contains(load($videoDb,50)['intervention']['wordData']['diligencias'],'acta de visualización'),'Missing/deleted video acts must not appear.');
+$documentsDb=new DgiConnection($fixtures);
+$documentsDb->fixtures['documento_vehiculo_activos']=[
+ ['id'=>1,'numero_peritaje'=>'P-01','fecha_peritaje'=>'2026-12-02','vehiculo_tipo'=>'Automóvil','placa'=>'ABC-123'],
+ ['id'=>2,'numero_peritaje'=>'P-02','fecha_peritaje'=>'2026-12-03','vehiculo_tipo'=>'Camión','placa'=>'DEF-456'],
+ ['id'=>3,'numero_peritaje'=>'P-03','fecha_peritaje'=>'2026-12-04','vehiculo_tipo'=>'Remolque','placa'=>'GHI-789'],
+ ['id'=>4,'numero_soat'=>'SOAT-ONLY','placa'=>'JKL-000'],
+];
+$documentsDb->fixtures['documento_dosaje']=[
+ ['id'=>1,'numero'=>'D-01','numero_registro'=>'R-01','nombres'=>'Persona','apellido_paterno'=>'UNO','resultado_cualitativo'=>'Negativo','resultado_cuantitativo'=>'0.00'],
+ ['id'=>2,'numero'=>'D-02','numero_registro'=>'R-02','nombres'=>'Persona','apellido_paterno'=>'DOS','resultado_cualitativo'=>'Positivo','resultado_cuantitativo'=>'1.25'],
+ ['id'=>3,'numero'=>'D-03','nombres'=>'Persona','apellido_paterno'=>'TRES','resultado_cualitativo'=>'No concluyente','resultado_cuantitativo'=>null],
+];
+$documentsReport=load($documentsDb,50);$automaticDocuments=$documentsReport['intervention']['automaticDocuments'];
+checkDgi(count($automaticDocuments)===6,'All three vehicle certificates and all three dosage certificates must appear; SOAT-only record must not become a peritaje.');
+foreach(['ABC-123','DEF-456','GHI-789'] as $plate)checkDgi(str_contains(implode(' ',$automaticDocuments),$plate),'Every vehicle plate must be included.');
+checkDgi(str_contains($automaticDocuments[0],'Nro. P-01, de fecha 02DIC2026, correspondiente al vehículo tipo Automóvil de placa de rodaje ABC-123'),'Peritaje must use certificate number, date, type and plate.');
+checkDgi(str_contains($automaticDocuments[3],'Nro. D-01 (registro Nro. R-01), correspondiente a la persona de Persona UNO, con el resultado "Negativo", cantidad cero gramos cero centigramos de alcohol por litro de sangre (0.00 g/L)'),'Negative result must retain zero in words and figures.');
+checkDgi(str_contains($automaticDocuments[4],'"Positivo"')&&str_contains($automaticDocuments[4],'veinticinco centigramos')&&str_contains($automaticDocuments[4],'1.25 g/L'),'Positive result must use actual quantitative result.');
+checkDgi(!str_contains($automaticDocuments[5],'0.00')&&!str_contains($automaticDocuments[5],'cantidad'),'Missing quantity must not be replaced with zero.');
+checkDgi(str_contains($documentsReport['intervention']['wordData']['documentos'],$automaticDocuments[4]),'Word must receive the same synchronized certificates.');
+checkDgi(str_contains($render($documentsReport,true),htmlspecialchars($automaticDocuments[3],ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8')),'Documents tab must render the synchronized certificates.');
+checkDgi(!str_contains((string)($documentsReport['intervention']['data']['documentos']??''),'D-01'),'Automatic certificates must not be copied to manual paragraphs.');
 $readonly = $render($report, false);
 checkDgi(!str_contains($readonly, 'Editar ocurrencia') && !str_contains($readonly, 'js-header-edit-general'), 'Read-only report must not offer editing.');
 
