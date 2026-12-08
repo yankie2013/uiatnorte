@@ -19,7 +19,7 @@ $renderPerson = static function (array $person) use ($esc, $editable): void {
     <a class="btn-shell btn-docx" href="word_informe_datos_generales.php?accidente_id=<?= $case ?>">Descargar Word</a>
   </div>
   <div class="inner-tabs nav nav-tabs flex-nowrap" id="datos-generales-informe-tabs" role="tablist" aria-label="Apartados de datos generales">
-    <?php foreach (['presentacion'=>'1. Presentación', 'ocurrencia'=>'2. Ocurrencia policial', 'situacion'=>'3. Situación', 'intervinientes'=>'4. Intervinientes'] as $id=>$label): ?>
+    <?php foreach (['presentacion'=>'1. Presentación', 'ocurrencia'=>'2. Ocurrencia policial', 'situacion'=>'3. Situación'] as $id=>$label): ?>
     <button class="nav-link <?= $id === 'presentacion' ? 'active' : '' ?>" id="dgi-<?= $id ?>-tab" data-bs-toggle="tab" data-bs-target="#dgi-<?= $id ?>" type="button" role="tab" aria-controls="dgi-<?= $id ?>" aria-selected="<?= $id === 'presentacion' ? 'true' : 'false' ?>"><?= $esc($label) ?></button>
     <?php endforeach; ?>
   </div>
@@ -71,8 +71,25 @@ $renderPerson = static function (array $person) use ($esc, $editable): void {
         <?php endforeach; ?>
         </dl>
       </article>
+      <form class="dgi-intervention-form" data-dgi-intervention action="accidente_intervencion_guardar.php" method="post">
+        <input type="hidden" name="accidente_id" value="<?= $case ?>">
+        <input type="hidden" name="_csrf" value="<?= $esc(\App\Support\Access::csrf()) ?>">
+        <input type="hidden" name="version" value="<?= (int)$report['intervention']['version'] ?>">
+        <?php foreach(\App\Support\InterventionSections::TITLES as $key=>$title): ?>
+          <article class="dgi-paper dgi-intervention-section">
+            <h3><label for="dgi-intervention-<?= $key ?>"><?= $esc($title) ?></label></h3>
+            <?php if($editable): ?>
+              <p class="dgi-note" id="dgi-help-<?= $key ?>">Escribe un elemento por línea. Se exportará como lista con guiones.</p>
+              <textarea id="dgi-intervention-<?= $key ?>" name="<?= $key ?>" rows="5" aria-describedby="dgi-help-<?= $key ?>"><?= $esc($report['intervention']['data'][$key]??'') ?></textarea>
+            <?php else: ?>
+              <ul class="dgi-dash-list"><?php foreach(\App\Support\InterventionSections::lines((string)($report['intervention']['data'][$key]??'')) as $line): ?><li><?= $esc($line) ?></li><?php endforeach; ?></ul>
+            <?php endif; ?>
+          </article>
+        <?php endforeach; ?>
+        <?php if($editable): ?><div class="dgi-intervention-actions"><button type="submit" class="btn-shell">Guardar antecedentes, diligencias y documentos</button><span role="status" data-dgi-intervention-status></span></div><?php endif; ?>
+      </form>
     </section>
-    <section class="tab-pane fade" id="dgi-intervinientes" role="tabpanel" aria-labelledby="dgi-intervinientes-tab">
+    <section class="tab-pane fade" id="dgi-intervinientes" hidden>
       <article class="dgi-paper">
         <div class="dgi-section-head"><h3>Unidades participantes e intervinientes</h3><button class="btn-shell" type="button" data-dgi-participants>Ver participantes del expediente</button></div>
         <p class="dgi-note">Agrupados por unidad de tránsito. Los peatones y otros participantes sin unidad se muestran por separado.</p>

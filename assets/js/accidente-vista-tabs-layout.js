@@ -5,6 +5,40 @@
   const tabs = document.getElementById('accTabs');
   const participantTab = document.getElementById('participantes-tab');
   const participantPane = document.getElementById('participantes');
+  const reportSections = ['datos-generales-informe', 'unidades-informe', 'analisis'];
+  const reportTabs = document.getElementById('informe-policial-tabs');
+  const activateReportSection = id => {
+    if (!reportSections.includes(id)) return;
+    reportTabs?.querySelectorAll('[data-bs-target]').forEach(button => {
+      const selected = button.dataset.bsTarget === '#' + id;
+      button.classList.toggle('active', selected);
+      button.setAttribute('aria-selected', String(selected));
+      button.tabIndex = selected ? 0 : -1;
+      const pane = document.getElementById(button.dataset.bsTarget.slice(1));
+      pane?.classList.toggle('active', selected);
+      pane?.classList.toggle('show', selected);
+    });
+  };
+  reportTabs?.addEventListener('click', event => {
+    const button = event.target.closest('[data-bs-target]');
+    if (!button || button.parentElement !== reportTabs) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const id = button.dataset.bsTarget.slice(1);
+    if (window.matchMedia('(max-width:760px)').matches) {
+      const url = new URL(location.href);
+      url.searchParams.set('tab', 'informe-policial');
+      url.searchParams.set('mobile_section', 'informe-policial');
+      url.searchParams.set('informe_seccion', id);
+      location.assign(url.href);
+      return;
+    }
+    activateModuleTab(document.getElementById('informe-policial-tab'));
+    activateReportSection(id);
+    const url = new URL(location.href);
+    url.searchParams.set('informe_seccion', id);
+    history.replaceState(history.state, '', url);
+  });
   // La columna lateral y las pestañas no deben depender del botón de pestaña
   // Participantes: en algunas versiones del marcado ese botón está ausente.
   if (!page || !people || !tabs) return;
@@ -25,35 +59,32 @@
   menuToggle.setAttribute('aria-label', 'Mostrar secciones del expediente');
   menuToggle.setAttribute('aria-controls', tabs.id);
   sidebar.prepend(menuToggle);
+  const menuStateKey = 'uiat-case-sidebar-open';
   const setMenuOpen = (open) => {
+    sidebar.dataset.menuOpen = String(open);
     sidebar.classList.toggle('is-menu-open', open);
     menuToggle.setAttribute('aria-expanded', String(open));
+    menuToggle.setAttribute('aria-label', open ? 'Ocultar secciones del expediente' : 'Mostrar secciones del expediente');
     tabs.inert = !open;
+    try { sessionStorage.setItem(menuStateKey, String(open)); } catch (_) {}
   };
-  setMenuOpen(false);
-  sidebar.addEventListener('pointerenter', (event) => {
-    if (event.pointerType === 'mouse') setMenuOpen(true);
+  let menuInitiallyOpen = false;
+  try { menuInitiallyOpen = sessionStorage.getItem(menuStateKey) === 'true'; } catch (_) {}
+  setMenuOpen(menuInitiallyOpen);
+  // El botón permite abrir y cerrar el menú, también con Enter o Espacio.
+  menuToggle.addEventListener('click', event => {
+    event.preventDefault();
+    event.stopPropagation();
+    setMenuOpen(sidebar.dataset.menuOpen !== 'true');
   });
-  sidebar.addEventListener('pointerleave', (event) => {
-    if (event.pointerType === 'mouse') setMenuOpen(false);
-  });
-  menuToggle.addEventListener('click', () => setMenuOpen(!sidebar.classList.contains('is-menu-open')));
-  sidebar.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape') { menuToggle.focus(); setMenuOpen(false); }
-    if (event.key === 'ArrowDown' && event.target === menuToggle) {
-      event.preventDefault();
-      setMenuOpen(true);
-      tabs.querySelector('.nav-link.active, .nav-link')?.focus();
-    }
-  });
-  sidebar.addEventListener('focusout', (event) => {
-    if (!sidebar.contains(event.relatedTarget)) setMenuOpen(false);
-  });
-  document.addEventListener('pointerdown', (event) => {
-    if (!sidebar.contains(event.target)) setMenuOpen(false);
-  });
-  tabs.addEventListener('click', (event) => {
-    if (event.target.closest('button, a')) setMenuOpen(false);
+  // Cerrar desde el contenido libre, sin interferir con acciones o formularios.
+  document.addEventListener('click', event => {
+    if (sidebar.dataset.menuOpen !== 'true') return;
+    const target = event.target;
+    if (!(target instanceof Element) || sidebar.contains(target)) return;
+    if (!target.closest('.tabs-shell-main')) return;
+    if (target.closest('button, a, input, textarea, select, label, summary, [role="button"], [role="tab"], [contenteditable]:not([contenteditable="false"]), dialog, [role="dialog"]')) return;
+    setMenuOpen(false);
   });
   const generalButton = document.createElement('button');
   generalButton.type = 'button';
@@ -70,7 +101,7 @@
   tabs.addEventListener('click', event => {
     if (!mobileLayout.matches) return;
     const trigger = event.target.closest('.nav-link[data-bs-target]');
-    if (!trigger) return;
+    if (!trigger || trigger.id === 'informe-policial-tab') return;
     event.preventDefault();
     event.stopImmediatePropagation();
     navigateMobileSection(trigger.dataset.bsTarget.slice(1));
@@ -114,7 +145,8 @@
   };
   const syncMobileScreen = () => {
     const params = new URLSearchParams(window.location.search);
-    const requested = params.get('mobile_section') || params.get('tab') || '';
+    const rawRequested = params.get('mobile_section') || params.get('tab') || '';
+    const requested = reportSections.includes(rawRequested) ? 'informe-policial' : rawRequested;
     const selected = requested === 'datos-generales' || document.getElementById(requested + '-tab') ? requested : 'participantes';
     page.classList.toggle('case-mobile-hub', mobileLayout.matches && !selected);
     page.classList.toggle('case-mobile-section', mobileLayout.matches && !!selected);
@@ -181,6 +213,7 @@
     });
     page.querySelectorAll('.tabs-shell-main > .tab-content > .tab-pane').forEach((pane) => pane.classList.remove('show', 'active'));
     targetPane.classList.add('show', 'active');
+    document.getElementById('informe-policial-tab')?.setAttribute('aria-expanded', String(trigger.id === 'informe-policial-tab'));
     trigger.dispatchEvent(new CustomEvent('shown.bs.tab', {
       bubbles: true,
       detail: { relatedTarget: previous && previous !== trigger ? previous : null }
@@ -193,12 +226,23 @@
     if (!trigger || !tabs.contains(trigger)) return;
     event.preventDefault();
     event.stopPropagation();
-    if (trigger === participantTab) showParticipants();
+    if (trigger.id === 'informe-policial-tab') {
+      const expanded = trigger.getAttribute('aria-expanded') === 'true';
+      activateModuleTab(trigger);
+      trigger.setAttribute('aria-expanded', String(!expanded));
+    } else if (trigger === participantTab) showParticipants();
     else activateModuleTab(trigger);
   });
   const requestedTab = new URLSearchParams(window.location.search).get('tab') || '';
   const tabAliases = { documentos: 'documentos-recibidos', resumen: 'resumen-integral' };
-  const requestedTabId = tabAliases[requestedTab] || requestedTab;
+  const requestedTabId = reportSections.includes(requestedTab) ? 'informe-policial' : (tabAliases[requestedTab] || requestedTab);
+  const requestedReportSection = reportSections.includes(requestedTab) ? requestedTab : (new URLSearchParams(location.search).get('informe_seccion') || 'datos-generales-informe');
+  activateReportSection(requestedReportSection);
+  if (reportSections.includes(requestedTab)) {
+    const url = new URL(location.href);
+    url.searchParams.set('informe_seccion', requestedReportSection);
+    history.replaceState(history.state, '', url);
+  }
   const requestedTrigger = requestedTabId ? document.getElementById(requestedTabId + '-tab') : null;
   activateModuleTab(requestedTrigger || participantTab);
   syncMobileScreen();

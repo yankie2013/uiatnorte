@@ -8250,9 +8250,7 @@ $resumenInterventionRows = [
             ['id' => 'documentos-recibidos', 'label' => 'Documentos recibidos', 'count' => count($documentosRecibidos)],
             ['id' => 'documentos-actas', 'label' => 'Actas', 'count' => count($actas) + count($actasVisualizacion) + count($actasRecepcionVideo)],
             ['id' => 'diligencias-pendientes', 'label' => 'Diligencias pendientes', 'count' => count($diligencias)],
-            ['id' => 'datos-generales-informe', 'label' => 'Datos Generales Informe', 'sub' => 'Datos de la intervención'],
-            ['id' => 'unidades-informe', 'label' => 'Unidades participantes', 'sub' => 'Informe por unidad'],
-            ['id' => 'analisis', 'label' => 'Análisis', 'count' => $analysisTabCount],
+            ['id' => 'informe-policial', 'label' => 'Informe Policial', 'sub' => 'Secciones'],
             ['id' => 'componentes-informe', 'label' => 'Componentes Informe', 'sub' => 'Descargos Word'],
             ['id' => 'estado', 'label' => 'ESTADO', 'sub' => 'Gestión del expediente'],
             ['id' => 'resumen-integral', 'label' => 'Resumen', 'count' => $summaryBlocksCount],
@@ -8265,7 +8263,7 @@ $resumenInterventionRows = [
             'documentos-recibidos' => 'M3 12v8h18v-8 M12 3v11 M8 10l4 4 4-4 M3 12h4l2 4h6l2-4h4',
             'documentos-actas' => 'M3 7h7l2 2h9v11H3z M3 7V4h7l2 3',
             'diligencias-pendientes' => 'M9 5h11 M9 12h11 M9 19h11 M3 5l1 1 2-3 M3 12l1 1 2-3 M3 19l1 1 2-3',
-            'datos-generales-informe' => 'M5 3h14v18H5z M9 7h6 M9 11h6 M9 15h4',
+            'informe-policial' => 'M5 3h14v18H5z M9 7h6 M9 11h6 M9 15h4',
             'unidades-informe' => 'M3 16V9l2-5h14l2 5v7 M3 9h18 M5 16v4 M19 16v4 M6 12h2 M16 12h2',
             'analisis' => 'M4 3v18h17 M8 16v-5 M13 16V7 M18 16v-8',
             'componentes-informe' => 'M5 3h14v18H5z M9 7h6 M9 11h6 M9 15h4',
@@ -8274,20 +8272,115 @@ $resumenInterventionRows = [
         ];
       ?>
       <?php foreach ($mainTabs as $index => $tab): ?>
-        <button class="nav-link tab-<?= h((string) $tab['id']) ?> <?= $index === 0 ? 'active' : '' ?>" id="<?= h($tab['id']) ?>-tab" data-bs-toggle="tab" data-bs-target="#<?= h($tab['id']) ?>" type="button" role="tab">
+        <button class="nav-link tab-<?= h((string) $tab['id']) ?> <?= $index === 0 ? 'active' : '' ?>" id="<?= h($tab['id']) ?>-tab" <?= $tab['id'] === 'informe-policial' ? 'aria-expanded="false" aria-controls="informe-policial-tabs"' : '' ?> data-bs-toggle="tab" data-bs-target="#<?= h($tab['id']) ?>" type="button" role="tab">
           <span class="main-tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="<?= h($tabIcons[$tab['id']]) ?>"/></svg></span>
           <span class="main-tab-title"><?= h($tab['label']) ?></span>
           <span class="tab-sub" <?= isset($tab['count']) ? 'aria-label="' . (int) $tab['count'] . ' registros"' : '' ?>><?= h((string) ($tab['sub'] ?? (string) $tab['count'])) ?></span>
         </button>
+        <?php if ($tab['id'] === 'informe-policial'): ?>
+          <div class="report-sidebar-subtabs" id="informe-policial-tabs" role="tablist" aria-label="Secciones del Informe Policial">
+            <button class="report-sidebar-subtab active" id="datos-generales-informe-tab" data-bs-target="#datos-generales-informe" type="button" role="tab" aria-controls="datos-generales-informe" aria-selected="true">Datos generales del informe</button>
+            <button class="report-sidebar-subtab" id="unidades-informe-tab" data-bs-target="#unidades-informe" type="button" role="tab" aria-controls="unidades-informe" aria-selected="false">Unidades participantes</button>
+            <button class="report-sidebar-subtab" id="analisis-tab" data-bs-target="#analisis" type="button" role="tab" aria-controls="analisis" aria-selected="false">Análisis <span class="tab-sub"><?= (int) $analysisTabCount ?></span></button>
+          </div>
+        <?php endif; ?>
       <?php endforeach; ?>
     </div>
 
     <div class="tab-content mt-2">
-      <div class="tab-pane fade" id="datos-generales-informe" role="tabpanel" aria-labelledby="datos-generales-informe-tab">
+      <div class="tab-pane fade" id="informe-policial" role="tabpanel" aria-labelledby="informe-policial-tab">
+        <div class="tab-panel">
+          <div class="tab-content mt-2">
+      <div class="tab-pane fade show active" id="datos-generales-informe" role="tabpanel" aria-labelledby="datos-generales-informe-tab">
         <?php require __DIR__ . '/partials/accidente_datos_generales_informe.php'; ?>
       </div>
       <div class="tab-pane fade" id="unidades-informe" role="tabpanel" aria-labelledby="unidades-informe-tab">
         <?php require __DIR__ . '/partials/accidente_unidades_informe.php'; ?>
+      </div>
+      <div class="tab-pane fade" id="analisis" role="tabpanel" aria-labelledby="analisis-tab">
+        <div class="tab-panel main-module-panel main-panel-analisis">
+          <div class="module-actions" style="margin-bottom:8px;">
+            <button type="button" class="btn-shell analysis-compare-btn js-analysis-compare-open">Ver cuadro comparativo</button>
+          </div>
+
+          <div class="analysis-compare-modal" id="analysis-compare-modal" role="dialog" aria-modal="true" aria-labelledby="analysis-compare-title" hidden>
+            <div class="analysis-compare-dialog">
+              <div class="analysis-compare-head">
+                <div>
+                  <h3 id="analysis-compare-title">Cuadro comparativo de daños y lesiones</h3>
+                  <p>Accidente #<?= (int) $accidente_id ?> · información registrada en peritajes y documentos del fallecido.</p>
+                </div>
+                <button type="button" class="btn-shell js-analysis-compare-close">Cerrar</button>
+              </div>
+              <div class="analysis-compare-grid">
+                <section class="analysis-compare-side damage">
+                  <div class="analysis-compare-side-head">
+                    <span class="analysis-compare-icon">V</span>
+                    <div><h4>Daños del peritaje</h4><span><?= count($analysisComparisonDamageRows) ?> peritaje(s) registrado(s)</span></div>
+                  </div>
+                  <?php if (!$analysisComparisonDamageRows): ?>
+                    <div class="summary-empty">No hay peritajes vehiculares registrados para este accidente.</div>
+                  <?php else: ?>
+                    <div class="analysis-compare-records">
+                      <?php foreach ($analysisComparisonDamageRows as $driver): ?>
+                        <article class="analysis-compare-record">
+                          <h5><?= h((string) ($driver['nombre'] ?? 'Conductor sin nombre')) ?></h5>
+                          <div class="analysis-compare-meta">
+                            <span><?= h((string) ($driver['vehiculo'] ?? 'Sin vehículo')) ?></span>
+                            <span><?= h((string) (($driver['peritaje']['numero_peritaje'] ?? '') !== '' ? ('Peritaje N° ' . $driver['peritaje']['numero_peritaje']) : 'Peritaje sin número')) ?></span>
+                          </div>
+                          <div class="section-block"><?= render_analysis_peritaje_story((array) ($driver['peritaje'] ?? [])) ?></div>
+                        </article>
+                      <?php endforeach; ?>
+                    </div>
+                  <?php endif; ?>
+                </section>
+
+                <section class="analysis-compare-side injury">
+                  <div class="analysis-compare-side-head">
+                    <span class="analysis-compare-icon">P</span>
+                    <div><h4>Lesiones de la persona fallecida</h4><span><?= count($analysisFallecidoRows) ?> persona(s) fallecida(s)</span></div>
+                  </div>
+                  <?php if (!$analysisFallecidoRows): ?>
+                    <div class="summary-empty">No hay personas fallecidas registradas para este accidente.</div>
+                  <?php else: ?>
+                    <div class="analysis-compare-records">
+                      <?php foreach ($analysisFallecidoRows as $fallecido): ?>
+                        <article class="analysis-compare-record">
+                          <h5><?= h((string) ($fallecido['nombre'] ?? 'Persona fallecida sin nombre')) ?></h5>
+                          <div class="section-block">
+                            <div class="field-label">Lesiones registradas</div>
+                            <div class="field-value"><?= ($fallecido['lesiones'] ?? '') !== '' ? render_hyphen_list_html((string) $fallecido['lesiones']) : 'Sin lesiones registradas' ?></div>
+                          </div>
+                        </article>
+                      <?php endforeach; ?>
+                    </div>
+                  <?php endif; ?>
+                </section>
+              </div>
+            </div>
+          </div>
+
+          <div class="inner-tabs nav nav-tabs flex-nowrap" id="analisis-tabs" role="tablist">
+            <?php foreach (['descripcion' => '1. Descripción analítica', 'velocidad' => '2. Determinación de velocidad', 'danos-lesiones' => '3. Análisis de daños y lesiones', 'evidencias' => '4. Análisis de evidencias', 'integral' => '5. Análisis integral', 'causalidad' => '6. Causalidad del accidente', 'infracciones' => '7. Infracciones administrativas'] as $analysisKey => $analysisLabel): ?>
+            <button class="nav-link <?= $analysisKey === 'velocidad' ? 'active' : '' ?>" data-bs-toggle="tab" data-bs-target="#analisis-<?= h($analysisKey) ?>" type="button" role="tab"><?= h($analysisLabel) ?></button>
+            <?php endforeach; ?>
+          </div>
+
+          <div class="tab-content mt-2">
+            <?php require __DIR__ . '/partials/accidente_analisis_informe.php'; ?>
+            <div class="tab-pane fade" id="analisis-danos-lesiones" role="tabpanel">
+              <?php
+              $section = 'danos-lesiones';
+              $title = 'Análisis de daños y lesiones';
+              require __DIR__ . '/partials/accidente_analisis_formulario.php';
+              ?>
+            </div>
+          </div>
+        </div>
+      </div>
+          </div>
+        </div>
       </div>
       <div class="tab-pane fade" id="estado" role="tabpanel">
         <div class="expediente-state">
@@ -10591,88 +10684,6 @@ $resumenInterventionRows = [
             </div>
             <div class="tab-pane fade" id="diligencias-realizados" role="tabpanel">
               <?= $renderDiligenciaCards($diligenciasRealizadas) ?>
-            </div>
-          </div>
-        </div>
-      </div>
-      <div class="tab-pane fade" id="analisis" role="tabpanel">
-        <div class="tab-panel main-module-panel main-panel-analisis">
-          <div class="module-actions" style="margin-bottom:8px;">
-            <button type="button" class="btn-shell analysis-compare-btn js-analysis-compare-open">Ver cuadro comparativo</button>
-          </div>
-
-          <div class="analysis-compare-modal" id="analysis-compare-modal" role="dialog" aria-modal="true" aria-labelledby="analysis-compare-title" hidden>
-            <div class="analysis-compare-dialog">
-              <div class="analysis-compare-head">
-                <div>
-                  <h3 id="analysis-compare-title">Cuadro comparativo de daños y lesiones</h3>
-                  <p>Accidente #<?= (int) $accidente_id ?> · información registrada en peritajes y documentos del fallecido.</p>
-                </div>
-                <button type="button" class="btn-shell js-analysis-compare-close">Cerrar</button>
-              </div>
-              <div class="analysis-compare-grid">
-                <section class="analysis-compare-side damage">
-                  <div class="analysis-compare-side-head">
-                    <span class="analysis-compare-icon">V</span>
-                    <div><h4>Daños del peritaje</h4><span><?= count($analysisComparisonDamageRows) ?> peritaje(s) registrado(s)</span></div>
-                  </div>
-                  <?php if (!$analysisComparisonDamageRows): ?>
-                    <div class="summary-empty">No hay peritajes vehiculares registrados para este accidente.</div>
-                  <?php else: ?>
-                    <div class="analysis-compare-records">
-                      <?php foreach ($analysisComparisonDamageRows as $driver): ?>
-                        <article class="analysis-compare-record">
-                          <h5><?= h((string) ($driver['nombre'] ?? 'Conductor sin nombre')) ?></h5>
-                          <div class="analysis-compare-meta">
-                            <span><?= h((string) ($driver['vehiculo'] ?? 'Sin vehículo')) ?></span>
-                            <span><?= h((string) (($driver['peritaje']['numero_peritaje'] ?? '') !== '' ? ('Peritaje N° ' . $driver['peritaje']['numero_peritaje']) : 'Peritaje sin número')) ?></span>
-                          </div>
-                          <div class="section-block"><?= render_analysis_peritaje_story((array) ($driver['peritaje'] ?? [])) ?></div>
-                        </article>
-                      <?php endforeach; ?>
-                    </div>
-                  <?php endif; ?>
-                </section>
-
-                <section class="analysis-compare-side injury">
-                  <div class="analysis-compare-side-head">
-                    <span class="analysis-compare-icon">P</span>
-                    <div><h4>Lesiones de la persona fallecida</h4><span><?= count($analysisFallecidoRows) ?> persona(s) fallecida(s)</span></div>
-                  </div>
-                  <?php if (!$analysisFallecidoRows): ?>
-                    <div class="summary-empty">No hay personas fallecidas registradas para este accidente.</div>
-                  <?php else: ?>
-                    <div class="analysis-compare-records">
-                      <?php foreach ($analysisFallecidoRows as $fallecido): ?>
-                        <article class="analysis-compare-record">
-                          <h5><?= h((string) ($fallecido['nombre'] ?? 'Persona fallecida sin nombre')) ?></h5>
-                          <div class="section-block">
-                            <div class="field-label">Lesiones registradas</div>
-                            <div class="field-value"><?= ($fallecido['lesiones'] ?? '') !== '' ? render_hyphen_list_html((string) $fallecido['lesiones']) : 'Sin lesiones registradas' ?></div>
-                          </div>
-                        </article>
-                      <?php endforeach; ?>
-                    </div>
-                  <?php endif; ?>
-                </section>
-              </div>
-            </div>
-          </div>
-
-          <div class="inner-tabs nav nav-tabs flex-nowrap" id="analisis-tabs" role="tablist">
-            <?php foreach (['descripcion' => '1. Descripción analítica', 'velocidad' => '2. Determinación de velocidad', 'danos-lesiones' => '3. Análisis de daños y lesiones', 'evidencias' => '4. Análisis de evidencias', 'integral' => '5. Análisis integral', 'causalidad' => '6. Causalidad del accidente', 'infracciones' => '7. Infracciones administrativas'] as $analysisKey => $analysisLabel): ?>
-            <button class="nav-link <?= $analysisKey === 'velocidad' ? 'active' : '' ?>" data-bs-toggle="tab" data-bs-target="#analisis-<?= h($analysisKey) ?>" type="button" role="tab"><?= h($analysisLabel) ?></button>
-            <?php endforeach; ?>
-          </div>
-
-          <div class="tab-content mt-2">
-            <?php require __DIR__ . '/partials/accidente_analisis_informe.php'; ?>
-            <div class="tab-pane fade" id="analisis-danos-lesiones" role="tabpanel">
-              <?php
-              $section = 'danos-lesiones';
-              $title = 'Análisis de daños y lesiones';
-              require __DIR__ . '/partials/accidente_analisis_formulario.php';
-              ?>
             </div>
           </div>
         </div>
@@ -13743,7 +13754,7 @@ document.querySelectorAll('.js-document-category-filter, .js-document-type-filte
 });
 </script>
 <script src="assets/js/participant-card-modal.js?v=<?= filemtime(__DIR__ . '/assets/js/participant-card-modal.js') ?>"></script>
-<script src="assets/js/accidente-vista-tabs-layout.js?v=<?= filemtime(__DIR__ . '/assets/js/accidente-vista-tabs-layout.js') ?>"></script>
+<script src="assets/js/accidente-vista-tabs-layout.js?v=<?= hash_file('sha256', __DIR__ . '/assets/js/accidente-vista-tabs-layout.js') ?>"></script>
 <script>
 (() => {
   document.querySelectorAll('.participants-overview .participant-overview-unit, .participants-overview .overview-police-group').forEach((group, index) => {

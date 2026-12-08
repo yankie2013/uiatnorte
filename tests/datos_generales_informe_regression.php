@@ -12,9 +12,9 @@ function checkDgi(bool $ok, string $message): void {
 // Read-only query fixture: exercises the shared loader without a running MySQL server.
 final class DgiStatement extends PDOStatement {
     private int $index = 0;
-    public function __construct(private array $rows, private int $case) {}
+    public function __construct(private array $rows, private int $case, private bool $intervention = false) {}
     public function execute(?array $params = null): bool {
-        checkDgi(array_values($params ?? []) === [$this->case], 'Query must stay scoped to the requested case.');
+        checkDgi(array_values($params ?? []) === ($this->intervention ? [$this->case, \App\Support\InterventionSections::SECTION] : [$this->case]), 'Query must stay scoped to the requested case.');
         return true;
     }
     public function fetch(int $mode = PDO::FETCH_DEFAULT, int $cursorOrientation = PDO::FETCH_ORI_NEXT, int $cursorOffset = 0): mixed {
@@ -29,7 +29,9 @@ final class DgiConnection extends PDO {
         preg_match('/\bFROM\s+(\w+)/i', $query, $match);
         $table = $match[1] ?? '';
         checkDgi(array_key_exists($table, $this->fixtures), 'Unexpected query: ' . $table);
-        return new DgiStatement($this->fixtures[$table], 50);
+        $intervention = str_contains($query, 'SELECT contenido, version FROM accidente_analisis_informe');
+        $rows = $intervention ? array_values(array_filter($this->fixtures[$table], static fn($row)=>$row['seccion'] === \App\Support\InterventionSections::SECTION)) : $this->fixtures[$table];
+        return new DgiStatement($rows, 50, $intervention);
     }
 }
 $person = static fn(int $id, string $role, ?int $vehicle, string $ut, string $lesion = 'Ileso'): array => [
@@ -160,7 +162,7 @@ $render = static function (array $report, bool $editable): string {
 };
 $html = $render($report, true);
 checkDgi(!str_contains($html, 'Persona 4'), 'Witness must not appear in the report view.');
-checkDgi(substr_count($html, 'role="tabpanel"') === 4, 'Expected four report tabs.');
+checkDgi(substr_count($html, 'role="tabpanel"') === 3, 'Intervinientes must only be accessible from its modal.');
 checkDgi(str_contains($html, 'TEST-001/TEST-002'), 'Combined vehicle missing from view.');
 checkDgi(!str_contains($html, '<script>alert(1)</script>') && str_contains($html, '&lt;script&gt;'), 'Report content must be escaped.');
 checkDgi(str_contains($html, 'Editar ocurrencia') && str_contains($html, 'js-header-edit-general'), 'Existing editing entry points missing.');
@@ -190,6 +192,27 @@ try {
     }
     checkDgi($found===['Primera ocurrencia','Segunda ocurrencia','Tercera ocurrencia'],'Word must contain successive distinct occurrence paragraphs.');
 } finally {unlink($tmpOccurrence);}
+$sectionsDb=new DgiConnection($fixtures);
+$sectionData=['antecedentes'=>"Primer antecedente & verificación.\nSegundo antecedente.", 'diligencias'=>'Inspección efectuada.', 'documentos'=>'Documento recibido.'];
+$sectionsDb->fixtures['accidente_analisis_informe'][]=['seccion'=>\App\Support\InterventionSections::SECTION,'version'=>3,'contenido'=>json_encode($sectionData)];
+$sectionsReport=load($sectionsDb,50);
+checkDgi($sectionsReport['intervention']['data']===$sectionData&&$sectionsReport['intervention']['version']===3,'Saved intervention lists and version must reload.');
+checkDgi(str_contains($render($sectionsReport,true),'Primer antecedente &amp; verificación.'),'Saved form content must be escaped.');
+checkDgi(\App\Support\InterventionSections::lines("- Uno\n\n– Dos")===['Uno','Dos'],'Dash input must produce separate list items without duplicate bullets.');
+$tmpSections=tempnam(sys_get_temp_dir(),'uiat_sections_');
+try {
+    copy(dirname(__DIR__).'/plantillas/word_informe_datos_generales.docx',$tmpSections);
+    \App\Support\InterventionSections::appendWord($tmpSections,$sectionData);
+    $z=new ZipArchive();$z->open($tmpSections);$dom=new DOMDocument();$dom->loadXML($z->getFromName('word/document.xml'));$numbers=$z->getFromName('word/numbering.xml');$z->close();
+    $xp=new DOMXPath($dom);$xp->registerNamespace('w','http://schemas.openxmlformats.org/wordprocessingml/2006/main');
+    foreach(['ANTECEDENTES','DILIGENCIAS EFECTUADAS','DOCUMENTOS RECIBIDOS'] as $title) {
+        checkDgi($xp->query('//w:p[w:r/w:t="'.$title.'"]/w:pPr/w:pStyle[@w:val="Ttulo2"]')->length===1,'Section heading must retain native multilevel template style.');
+    }
+    $items=$xp->query('//w:p[w:pPr/w:numPr][w:r/w:t="Primer antecedente & verificación." or w:r/w:t="Segundo antecedente." or w:r/w:t="Inspección efectuada." or w:r/w:t="Documento recibido."]');
+    checkDgi($items->length===4,'All saved entries must become native list paragraphs.');
+    foreach($items as $item){checkDgi($xp->evaluate('string(w:pPr/w:jc/@w:val)',$item)==='both','List must be justified.');checkDgi($xp->evaluate('string(w:pPr/w:ind/@w:hanging)',$item)==='397','List must use hanging indentation.');}
+    checkDgi(str_contains($numbers,'w:val="-"'),'Numbering definition must use a dash.');
+}finally{unlink($tmpSections);}
 $readonly = $render($report, false);
 checkDgi(!str_contains($readonly, 'Editar ocurrencia') && !str_contains($readonly, 'js-header-edit-general'), 'Read-only report must not offer editing.');
 

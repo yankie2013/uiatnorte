@@ -1,0 +1,16 @@
+const {JSDOM}=require('jsdom'),fs=require('fs'),assert=require('node:assert/strict');
+const dom=new JSDOM('<div class="case-overview-layout"><div class="case-header-people"></div><div class="tabs-shell-main"><div id="accTabs"><button class="nav-link active" id="participantes-tab" data-bs-target="#participantes">Participantes</button><button class="nav-link" id="itp-tab" data-bs-target="#itp">ITP</button></div><div class="tab-content"><div class="tab-pane" id="participantes"></div><div class="tab-pane" id="itp"></div></div></div><div class="tabs-shell-main"><div id="right-block" tabindex="0">Contenido derecho</div><button id="right-action"><span>Descargar Word</span></button><input id="right-input"></div></div>',{runScripts:'outside-only',url:'https://example.test/?accidente_id=50'});
+const w=dom.window,d=w.document;w.matchMedia=()=>({matches:false,addEventListener(){}});
+w.eval(fs.readFileSync('assets/js/accidente-vista-tabs-layout.js','utf8'));
+const sidebar=d.querySelector('.case-module-sidebar'),toggle=d.querySelector('.case-module-menu-toggle'),right=d.getElementById('right-block');
+toggle.click();assert.equal(sidebar.dataset.menuOpen,'true');
+right.dispatchEvent(new w.Event('pointerdown',{bubbles:true}));right.focus();sidebar.dispatchEvent(new w.FocusEvent('focusout',{bubbles:true,relatedTarget:right}));sidebar.dispatchEvent(new w.Event('pointerleave'));assert.equal(sidebar.dataset.menuOpen,'true');
+d.querySelector('#right-action span').click();assert.equal(sidebar.dataset.menuOpen,'true','Action clicks must preserve menu');
+d.getElementById('right-input').click();assert.equal(sidebar.dataset.menuOpen,'true','Form fields must preserve menu');
+right.click();assert.equal(sidebar.dataset.menuOpen,'false','Free content click must close menu');
+toggle.click();assert.equal(sidebar.dataset.menuOpen,'true');
+d.getElementById('itp-tab').click();assert.equal(sidebar.dataset.menuOpen,'true');
+sidebar.classList.remove('is-menu-open');assert.equal(sidebar.dataset.menuOpen,'true');
+toggle.click();assert.equal(sidebar.dataset.menuOpen,'false');assert.equal(toggle.getAttribute('aria-expanded'),'false');
+assert(fs.readFileSync('assets/css/case-module-menu.css','utf8').includes('.case-module-sidebar[data-menu-open="true"]>#accTabs'));
+w.close();console.log('PASS: free content closes the menu; actions, fields, focus changes, pointer exit and tab selection preserve it; hamburger toggles.');

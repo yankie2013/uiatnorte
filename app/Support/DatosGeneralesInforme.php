@@ -613,7 +613,7 @@ function set_marker_doc(array &$markers, string $key, $value): void
     $markers[$key] = $text !== '' ? $text : '-';
 }
 
-function save_template_doc_dg(string $templatePath, string $tmpPath, array $markers): void
+function save_template_doc_dg(string $templatePath, string $tmpPath, array $markers, array $intervention = []): void
 {
     $template = new TemplateProcessor($templatePath);
     foreach ($markers as $key => $value) {
@@ -626,6 +626,7 @@ function save_template_doc_dg(string $templatePath, string $tmpPath, array $mark
         }
     }
     $template->saveAs($tmpPath);
+    \App\Support\InterventionSections::appendWord($tmpPath, $intervention);
 }
 
 function load(PDO $pdo, int $accidenteId): array
@@ -881,7 +882,8 @@ function load(PDO $pdo, int $accidenteId): array
         set_marker_doc($markers, $key, $value);
     }
 
-    return compact('accidente', 'generalPairs', 'markers', 'itp', 'summaryUnits', 'summaryPeatones', 'summaryOtrosSinUnidad');
+    $intervention = \App\Support\InterventionSections::load($pdo, $accidenteId);
+    return ['intervention'=>$intervention] + compact('accidente', 'generalPairs', 'markers', 'itp', 'summaryUnits', 'summaryPeatones', 'summaryOtrosSinUnidad');
 }
 
 /** Uses the text and markers from the existing downloadable template. */

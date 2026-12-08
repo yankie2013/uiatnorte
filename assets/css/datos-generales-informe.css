@@ -39,3 +39,19 @@
 .dgi-report .dgi-person .dgi-section-head h5{margin-right:auto}
 .dgi-report .dgi-person .btn-shell,.dgi-report .dgi-unit-actions .btn-shell{font-size:12px;padding:4px 9px}
 .dgi-report .dgi-unit-actions{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 12px}
+
+/* El mismo contenido de Intervinientes se presenta en un modal desde Situación. */
+.dgi-participants-modal{width:min(1120px,94vw);max-height:88dvh;box-sizing:border-box;padding:20px;border:1px solid rgba(184,209,241,.8);border-radius:24px;background:var(--card,#f5f9ff);color:var(--text,#26364d);box-shadow:0 28px 85px #142f5550;overflow:auto}
+.dgi-participants-modal::backdrop{background:rgba(19,38,66,.38);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.dgi-participants-modal-header{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:16px}
+.dgi-participants-modal-header h2{margin:0;font-size:19px;line-height:1.4}
+.dgi-participants-modal-header .btn-shell{flex-shrink:0}
+.dgi-participants-modal>.dgi-paper{margin-top:0}
+@media(max-width:650px){.dgi-participants-modal{padding:12px;border-radius:18px}.dgi-participants-modal-header h2{font-size:16px}}
+
+.dgi-intervention-section h3{margin:0 0 12px;font:700 15px Arial,sans-serif;text-decoration:underline;color:inherit}
+.dgi-intervention-section textarea{display:block;box-sizing:border-box;width:100%;margin-top:12px;padding:14px;border:1px solid #c9d9ee;border-radius:12px;background:var(--card,#fff);color:var(--text,#26364d);font:14px/1.7 Arial,sans-serif;resize:vertical;text-align:justify}
+.dgi-intervention-section textarea:focus{outline:2px solid #69a5ed;outline-offset:2px}
+.dgi-intervention-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:16px 0;font-size:13px}
+.dgi-dash-list{list-style:none;padding-left:42px;text-align:justify;font:14px/1.7 Arial,sans-serif}
+.dgi-dash-list li{position:relative;margin:8px 0}.dgi-dash-list li::before{content:'-';position:absolute;left:-20px}
