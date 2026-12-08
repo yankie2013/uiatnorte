@@ -48,10 +48,42 @@
     }
   });
   const interventionForm=report.querySelector('[data-dgi-intervention]');
+  const listEditors=[...report.querySelectorAll('[data-dgi-list-editor]')];
+  const syncList=editor=>{
+    interventionForm.elements.namedItem(editor.dataset.dgiListEditor).value=[...editor.querySelectorAll('[data-paragraph-text]')].map(node=>node.textContent).join('\n');
+  };
+  const commitParagraph=editor=>{
+    const draft=editor.querySelector('[data-paragraph-draft]');
+    const text=draft.value.replace(/\s*\r?\n\s*/g,' ').trim();if(!text)return;
+    const editing=editor.querySelector('[data-paragraph-editing]');
+    if(editing){editing.querySelector('[data-paragraph-text]').textContent=text;editing.removeAttribute('data-paragraph-editing');}
+    else{
+      const row=document.createElement('li'),content=document.createElement('span'),controls=document.createElement('span');
+      content.dataset.paragraphText='';content.textContent=text;controls.className='dgi-paragraph-controls';
+      for(const [action,label] of [['paragraphEdit','Editar'],['paragraphRemove','Quitar']]){const button=document.createElement('button');button.type='button';button.className='btn-shell';button.dataset[action]='';button.textContent=label;controls.append(button);}
+      row.append(content,controls);editor.querySelector('ul').append(row);
+    }
+    draft.value='';editor.querySelector('[data-paragraph-add]').textContent='+ Agregar párrafo';syncList(editor);
+  };
+  listEditors.forEach(editor=>{
+    editor.addEventListener('click',event=>{
+      const button=event.target.closest('button');if(!button)return;
+      const draft=editor.querySelector('[data-paragraph-draft]');
+      if(button.hasAttribute('data-paragraph-add')){commitParagraph(editor);draft.focus();}
+      if(button.hasAttribute('data-paragraph-remove')){
+        const row=button.closest('li');if(row.hasAttribute('data-paragraph-editing')){draft.value='';editor.querySelector('[data-paragraph-add]').textContent='+ Agregar párrafo';}row.remove();syncList(editor);
+      }
+      if(button.hasAttribute('data-paragraph-edit')){
+        commitParagraph(editor);const row=button.closest('li');row.dataset.paragraphEditing='';draft.value=row.querySelector('[data-paragraph-text]').textContent;
+        editor.querySelector('[data-paragraph-add]').textContent='Actualizar párrafo';draft.focus();
+      }
+    });
+  });
   interventionForm?.addEventListener('submit',async event=>{
     event.preventDefault();
-    const button=interventionForm.querySelector('[type="submit"]');
-    const status=interventionForm.querySelector('[data-dgi-intervention-status]');
+    const button=event.submitter||report.querySelector('[form="dgi-intervention-form"][type="submit"]');
+    const status=button.closest('.dgi-intervention-section').querySelector('[data-dgi-intervention-status]');
+    listEditors.forEach(commitParagraph);
     button.disabled=true;status.textContent='Guardando…';
     try{
       const response=await fetch(interventionForm.action,{method:'POST',body:new FormData(interventionForm),credentials:'same-origin'});

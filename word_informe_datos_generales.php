@@ -124,7 +124,7 @@ $phpWord->addNumberingStyle('InterventionDashes', ['type'=>'singleLevel', 'level
 foreach (\App\Support\InterventionSections::TITLES as $key=>$title) {
     $section->addText($title, ['bold'=>true,'underline'=>'single','size'=>12,'color'=>'000000'], ['indentation'=>['left'=>340],'keepNext'=>true,'spaceBefore'=>160]);
     foreach (\App\Support\InterventionSections::lines((string)($report['intervention']['data'][$key]??'')) as $line) {
-        $section->addListItem($line,0,['name'=>'Arial','size'=>12],'InterventionDashes',['alignment'=>'both','spaceAfter'=>120]);
+        $section->addListItem($line,0,['name'=>'Arial','size'=>12],'InterventionDashes',['alignment'=>'both','spaceAfter'=>0]);
     }
 }
 

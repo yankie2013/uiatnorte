@@ -162,7 +162,13 @@ $render = static function (array $report, bool $editable): string {
 };
 $html = $render($report, true);
 checkDgi(!str_contains($html, 'Persona 4'), 'Witness must not appear in the report view.');
-checkDgi(substr_count($html, 'role="tabpanel"') === 3, 'Intervinientes must only be accessible from its modal.');
+checkDgi(substr_count($html, 'role="tabpanel"') === 6, 'Intervinientes must only be accessible from its modal.');
+$tabDom=new DOMDocument();@$tabDom->loadHTML('<?xml encoding="UTF-8">'.$html);$tabXp=new DOMXPath($tabDom);
+foreach(['antecedentes','diligencias','documentos'] as $key){
+    checkDgi($tabXp->query('//*[@id="datos-generales-informe-tabs"]/button[@data-bs-target="#dgi-'.$key.'"]')->length===1,'Intervention section must have a tab beside Situation.');
+    checkDgi($tabXp->query('//*[@id="dgi-situacion"]//*[@id="dgi-intervention-'.$key.'"]')->length===0,'Extra intervention fields must not be inside Situation.');
+    checkDgi($tabXp->query('//*[@id="dgi-'.$key.'"]//input[@form="dgi-intervention-form"]')->length===1,'Each tab must contain its own field linked to the shared save form.');
+}
 checkDgi(str_contains($html, 'TEST-001/TEST-002'), 'Combined vehicle missing from view.');
 checkDgi(!str_contains($html, '<script>alert(1)</script>') && str_contains($html, '&lt;script&gt;'), 'Report content must be escaped.');
 checkDgi(str_contains($html, 'Editar ocurrencia') && str_contains($html, 'js-header-edit-general'), 'Existing editing entry points missing.');
@@ -210,7 +216,7 @@ try {
     }
     $items=$xp->query('//w:p[w:pPr/w:numPr][w:r/w:t="Primer antecedente & verificación." or w:r/w:t="Segundo antecedente." or w:r/w:t="Inspección efectuada." or w:r/w:t="Documento recibido."]');
     checkDgi($items->length===4,'All saved entries must become native list paragraphs.');
-    foreach($items as $item){checkDgi($xp->evaluate('string(w:pPr/w:jc/@w:val)',$item)==='both','List must be justified.');checkDgi($xp->evaluate('string(w:pPr/w:ind/@w:hanging)',$item)==='397','List must use hanging indentation.');}
+    foreach($items as $item){checkDgi($xp->evaluate('string(w:pPr/w:spacing/@w:after)',$item)==='0','Intervention lists must have no space after each paragraph.');checkDgi($xp->evaluate('string(w:pPr/w:jc/@w:val)',$item)==='both','List must be justified.');checkDgi($xp->evaluate('string(w:pPr/w:ind/@w:hanging)',$item)==='397','List must use hanging indentation.');}
     checkDgi(str_contains($numbers,'w:val="-"'),'Numbering definition must use a dash.');
 }finally{unlink($tmpSections);}
 $readonly = $render($report, false);

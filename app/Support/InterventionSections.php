@@ -57,7 +57,7 @@ final class InterventionSections
                 $r=$dom->createElementNS($w,'w:r');$t=$dom->createElementNS($w,'w:t');$t->appendChild($dom->createTextNode(substr($title,3)));$r->appendChild($t);$p->appendChild($r);$body->insertBefore($p,$anchor);
                 foreach(self::lines((string)($data[$key]??'')) as $line) {
                     $p=$dom->createElementNS($w,'w:p');$f=$dom->createDocumentFragment();
-                    $f->appendXML('<w:pPr xmlns:w="'.$w.'"><w:numPr><w:ilvl w:val="0"/><w:numId w:val="'.$nid.'"/></w:numPr><w:spacing w:after="120"/><w:ind w:left="1134" w:hanging="397"/><w:jc w:val="both"/></w:pPr><w:r xmlns:w="'.$w.'"><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial"/><w:sz w:val="24"/></w:rPr><w:t/></w:r>');$p->appendChild($f);
+                    $f->appendXML('<w:pPr xmlns:w="'.$w.'"><w:numPr><w:ilvl w:val="0"/><w:numId w:val="'.$nid.'"/></w:numPr><w:spacing w:after="0" w:afterAutospacing="0"/><w:ind w:left="1134" w:hanging="397"/><w:jc w:val="both"/></w:pPr><w:r xmlns:w="'.$w.'"><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial"/><w:sz w:val="24"/></w:rPr><w:t/></w:r>');$p->appendChild($f);
                     $xp->query('.//w:t',$p)->item(0)->appendChild($dom->createTextNode($line));$body->insertBefore($p,$anchor);
                 }
             }

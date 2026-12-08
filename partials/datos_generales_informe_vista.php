@@ -19,10 +19,15 @@ $renderPerson = static function (array $person) use ($esc, $editable): void {
     <a class="btn-shell btn-docx" href="word_informe_datos_generales.php?accidente_id=<?= $case ?>">Descargar Word</a>
   </div>
   <div class="inner-tabs nav nav-tabs flex-nowrap" id="datos-generales-informe-tabs" role="tablist" aria-label="Apartados de datos generales">
-    <?php foreach (['presentacion'=>'1. Presentación', 'ocurrencia'=>'2. Ocurrencia policial', 'situacion'=>'3. Situación'] as $id=>$label): ?>
+    <?php foreach (['presentacion'=>'1. Presentación', 'ocurrencia'=>'2. Ocurrencia policial', 'situacion'=>'3. Situación', 'antecedentes'=>'4. Antecedentes', 'diligencias'=>'5. Diligencias efectuadas', 'documentos'=>'6. Documentos recibidos'] as $id=>$label): ?>
     <button class="nav-link <?= $id === 'presentacion' ? 'active' : '' ?>" id="dgi-<?= $id ?>-tab" data-bs-toggle="tab" data-bs-target="#dgi-<?= $id ?>" type="button" role="tab" aria-controls="dgi-<?= $id ?>" aria-selected="<?= $id === 'presentacion' ? 'true' : 'false' ?>"><?= $esc($label) ?></button>
     <?php endforeach; ?>
   </div>
+      <form id="dgi-intervention-form" class="dgi-intervention-form" data-dgi-intervention action="accidente_intervencion_guardar.php" method="post">
+        <input type="hidden" name="accidente_id" value="<?= $case ?>">
+        <input type="hidden" name="_csrf" value="<?= $esc(\App\Support\Access::csrf()) ?>">
+        <input type="hidden" name="version" value="<?= (int)$report['intervention']['version'] ?>">
+      </form>
   <div class="tab-content mt-2">
     <section class="tab-pane fade show active" id="dgi-presentacion" role="tabpanel" aria-labelledby="dgi-presentacion-tab">
       <article class="dgi-paper">
@@ -71,24 +76,31 @@ $renderPerson = static function (array $person) use ($esc, $editable): void {
         <?php endforeach; ?>
         </dl>
       </article>
-      <form class="dgi-intervention-form" data-dgi-intervention action="accidente_intervencion_guardar.php" method="post">
-        <input type="hidden" name="accidente_id" value="<?= $case ?>">
-        <input type="hidden" name="_csrf" value="<?= $esc(\App\Support\Access::csrf()) ?>">
-        <input type="hidden" name="version" value="<?= (int)$report['intervention']['version'] ?>">
-        <?php foreach(\App\Support\InterventionSections::TITLES as $key=>$title): ?>
-          <article class="dgi-paper dgi-intervention-section">
-            <h3><label for="dgi-intervention-<?= $key ?>"><?= $esc($title) ?></label></h3>
-            <?php if($editable): ?>
-              <p class="dgi-note" id="dgi-help-<?= $key ?>">Escribe un elemento por línea. Se exportará como lista con guiones.</p>
-              <textarea id="dgi-intervention-<?= $key ?>" name="<?= $key ?>" rows="5" aria-describedby="dgi-help-<?= $key ?>"><?= $esc($report['intervention']['data'][$key]??'') ?></textarea>
-            <?php else: ?>
-              <ul class="dgi-dash-list"><?php foreach(\App\Support\InterventionSections::lines((string)($report['intervention']['data'][$key]??'')) as $line): ?><li><?= $esc($line) ?></li><?php endforeach; ?></ul>
-            <?php endif; ?>
-          </article>
-        <?php endforeach; ?>
-        <?php if($editable): ?><div class="dgi-intervention-actions"><button type="submit" class="btn-shell">Guardar antecedentes, diligencias y documentos</button><span role="status" data-dgi-intervention-status></span></div><?php endif; ?>
-      </form>
+
     </section>
+    <?php foreach(\App\Support\InterventionSections::TITLES as $key=>$title): ?>
+    <section class="tab-pane fade" id="dgi-<?= $key ?>" role="tabpanel" aria-labelledby="dgi-<?= $key ?>-tab">
+      <article class="dgi-paper dgi-intervention-section">
+        <h3><?= $esc($title) ?></h3>
+        <?php if($editable): ?>
+          <div data-dgi-list-editor="<?= $key ?>">
+            <input type="hidden" form="dgi-intervention-form" name="<?= $key ?>" value="<?= $esc($report['intervention']['data'][$key]??'') ?>">
+            <ul class="dgi-dash-list dgi-paragraph-items" aria-label="Párrafos de <?= $esc(substr($title,3)) ?>">
+              <?php foreach(\App\Support\InterventionSections::lines((string)($report['intervention']['data'][$key]??'')) as $line): ?>
+                <li><span data-paragraph-text><?= $esc($line) ?></span><span class="dgi-paragraph-controls"><button type="button" class="btn-shell" data-paragraph-edit>Editar</button><button type="button" class="btn-shell" data-paragraph-remove>Quitar</button></span></li>
+              <?php endforeach; ?>
+            </ul>
+            <label class="dgi-note" for="dgi-intervention-<?= $key ?>">Nuevo párrafo</label>
+            <textarea id="dgi-intervention-<?= $key ?>" rows="2" data-paragraph-draft placeholder="Escribe el párrafo que deseas agregar…"></textarea>
+            <button type="button" class="btn-shell dgi-paragraph-add" data-paragraph-add>+ Agregar párrafo</button>
+          </div>
+          <div class="dgi-intervention-actions"><button form="dgi-intervention-form" type="submit" class="btn-shell">Guardar cambios</button><span role="status" data-dgi-intervention-status></span></div>
+        <?php else: ?>
+          <ul class="dgi-dash-list"><?php foreach(\App\Support\InterventionSections::lines((string)($report['intervention']['data'][$key]??'')) as $line): ?><li><?= $esc($line) ?></li><?php endforeach; ?></ul>
+        <?php endif; ?>
+      </article>
+    </section>
+    <?php endforeach; ?>
     <section class="tab-pane fade" id="dgi-intervinientes" hidden>
       <article class="dgi-paper">
         <div class="dgi-section-head"><h3>Unidades participantes e intervinientes</h3><button class="btn-shell" type="button" data-dgi-participants>Ver participantes del expediente</button></div>

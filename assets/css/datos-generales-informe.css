@@ -55,3 +55,11 @@
 .dgi-intervention-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:16px 0;font-size:13px}
 .dgi-dash-list{list-style:none;padding-left:42px;text-align:justify;font:14px/1.7 Arial,sans-serif}
 .dgi-dash-list li{position:relative;margin:8px 0}.dgi-dash-list li::before{content:'-';position:absolute;left:-20px}
+
+.dgi-paragraph-items{margin:18px 0 22px}
+.dgi-paragraph-items li{padding:8px 0;border-bottom:1px solid #e5edf7;overflow-wrap:anywhere}
+.dgi-paragraph-controls{display:inline-flex;gap:6px;margin-left:12px;vertical-align:middle}
+.dgi-paragraph-controls .btn-shell{font-size:11px;padding:3px 8px}
+.dgi-intervention-section [data-paragraph-draft]{margin-top:6px;min-height:70px}
+.dgi-paragraph-add{margin-top:10px}
+.dgi-paragraph-items [data-paragraph-editing]{background:rgba(92,155,235,.08);border-radius:8px}
