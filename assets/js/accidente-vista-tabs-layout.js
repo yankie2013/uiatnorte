@@ -77,14 +77,13 @@
     event.stopPropagation();
     setMenuOpen(sidebar.dataset.menuOpen !== 'true');
   });
-  // Cerrar desde el contenido libre, sin interferir con acciones o formularios.
+  // Alternar desde el contenido libre, sin interferir con acciones o formularios.
   document.addEventListener('click', event => {
-    if (sidebar.dataset.menuOpen !== 'true') return;
     const target = event.target;
     if (!(target instanceof Element) || sidebar.contains(target)) return;
     if (!target.closest('.tabs-shell-main')) return;
     if (target.closest('button, a, input, textarea, select, label, summary, [role="button"], [role="tab"], [contenteditable]:not([contenteditable="false"]), dialog, [role="dialog"]')) return;
-    setMenuOpen(false);
+    setMenuOpen(sidebar.dataset.menuOpen !== 'true');
   });
   const generalButton = document.createElement('button');
   generalButton.type = 'button';

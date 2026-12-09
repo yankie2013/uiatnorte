@@ -8,9 +8,12 @@ right.dispatchEvent(new w.Event('pointerdown',{bubbles:true}));right.focus();sid
 d.querySelector('#right-action span').click();assert.equal(sidebar.dataset.menuOpen,'true','Action clicks must preserve menu');
 d.getElementById('right-input').click();assert.equal(sidebar.dataset.menuOpen,'true','Form fields must preserve menu');
 right.click();assert.equal(sidebar.dataset.menuOpen,'false','Free content click must close menu');
-toggle.click();assert.equal(sidebar.dataset.menuOpen,'true');
+d.querySelector('#right-action span').click();assert.equal(sidebar.dataset.menuOpen,'false','Buttons must not open a closed menu');
+d.getElementById('right-input').click();assert.equal(sidebar.dataset.menuOpen,'false','Fields must not open a closed menu');
+right.click();assert.equal(sidebar.dataset.menuOpen,'true','Free content click must reopen menu');
+assert.equal(toggle.getAttribute('aria-expanded'),'true');
 d.getElementById('itp-tab').click();assert.equal(sidebar.dataset.menuOpen,'true');
 sidebar.classList.remove('is-menu-open');assert.equal(sidebar.dataset.menuOpen,'true');
 toggle.click();assert.equal(sidebar.dataset.menuOpen,'false');assert.equal(toggle.getAttribute('aria-expanded'),'false');
 assert(fs.readFileSync('assets/css/case-module-menu.css','utf8').includes('.case-module-sidebar[data-menu-open="true"]>#accTabs'));
-w.close();console.log('PASS: free content closes the menu; actions, fields, focus changes, pointer exit and tab selection preserve it; hamburger toggles.');
+w.close();console.log('PASS: free content opens and closes the menu; actions, fields, focus changes, pointer exit and tab selection preserve it; hamburger toggles.');
