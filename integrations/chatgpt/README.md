@@ -1,6 +1,29 @@
-# Conector UIAT NORTE — fuentes de la versión v6
+# Conector UIAT NORTE — etapa 1 de expedientes
 
-Esta carpeta reúne las fuentes del paquete `uiat-necropsia-fiel-candidato-v6.tar.gz`, identificado por el usuario como versión final instalada mediante `corregir-necropsia-fiel-uiat-v6.py`. Incluye búsqueda ampliada v4, consulta integral v5 y corrección fiel de necropsia v6. La corrección general de sellos v3 sigue excluida. No se ha consultado producción para certificar su estado actual.
+La ampliación agrega `listar_expedientes`, `contar_expedientes` y `consultar_ultimo_expediente`. Contrato, argumentos, ejemplos, pruebas, límites y procedimientos: [informe de etapa 1](docs-expedientes-etapa1.md).
+
+Despliegue controlado completado el 10 de diciembre de 2026: únicamente `src/CaseQueries.php` y `src/McpKernel.php`. Evidencias administrativas, hashes, permisos y reversión: [registro final](informe-previo-despliegue.md#registro-final-de-preparación-y-despliegue). No hay migraciones pendientes; `tests/expedientes_fixture.sql` es exclusivamente ficticio y nunca debe ejecutarse en producción.
+
+Verificar el conjunto actual sin bases de datos ni despliegue:
+
+```sh
+python3 integrations/chatgpt/release/verify_stage1.py
+php integrations/chatgpt/tests/expedientes_queries.php
+```
+
+La prueba MySQL usa un servidor nuevo y desechable, no el socket activo de MAMP:
+
+```sh
+python3 integrations/chatgpt/tests/expedientes_mysql.py --isolated-local
+```
+
+Las fuentes funcionales de `CaseQueries.php` y `McpKernel.php` y los arneses documentados ya no son idénticos a v6. El manifiesto histórico y su instalador se conservan sin cambios. Se identifican por separado las diferencias ya presentes en `CameraDrafts.php` y `OfficeDrafts.php` al inicio de esta tarea; no se modificaron esos generadores. El verificador `release/verify.py` pertenece a aquella versión; para este conjunto ampliado se utiliza `release/verify_stage1.py`.
+
+---
+
+# Antecedente: fuentes de la versión v6
+
+Esta carpeta reúne las fuentes del paquete `uiat-necropsia-fiel-candidato-v6.tar.gz`, identificado por el usuario como versión final instalada mediante `corregir-necropsia-fiel-uiat-v6.py`. Incluye búsqueda ampliada v4, consulta integral v5 y corrección fiel de necropsia v6. La corrección general de sellos v3 sigue excluida. Esta descripción histórica se complementa con la verificación y el registro final de despliegue enlazados arriba.
 
 La entrada `public.php` exige habilitación explícita y configuración privada fuera de la raíz web. Ningún commit habilita el servicio. El repositorio no constituye un paquete para copiar a una raíz pública: contiene pruebas, documentación y herramientas administrativas.
 
@@ -39,7 +62,7 @@ Las pruebas MySQL `tests/read_api_mysql.php --isolated-local` y `tests/read_api_
 
 ## Integridad y mantenimiento
 
-`release/v6-manifest.json` conserva los SHA-256 del paquete original, de sus 41 archivos y del instalador. Todos los archivos funcionales coinciden byte a byte con el paquete. Solo dos pruebas tienen ajustes locales registrados en `test_only_overrides`: el recuento HTTPS incluye la herramienta integral, y la muestra de necropsia usa una ruta temporal por defecto. El verificador comprueba ambos conjuntos de hashes.
+`release/v6-manifest.json` conserva los SHA-256 del paquete original, de sus 41 archivos y del instalador. En la sincronización base, los archivos funcionales coincidían byte a byte con el paquete; los cambios de la etapa 1 se registran por separado. Solo dos pruebas tienen ajustes locales registrados en `test_only_overrides`: el recuento HTTPS incluye la herramienta integral, y la muestra de necropsia usa una ruta temporal por defecto. El verificador comprueba ambos conjuntos de hashes.
 
 `release/corregir-necropsia-fiel-uiat-v6.py` es una referencia del instalador aprobado, conservada sin cambios. No se ejecutó ni es parte de un flujo automático. Sus acciones de despliegue, reversión, recarga y comprobación en servidor requieren una tarea y autorización separadas. `deploy/install.py` corresponde al aprovisionamiento histórico, no a una actualización automática de esta versión. `tests/deployment.py` requiere un contenedor root desechable y no se ejecutó en el equipo anfitrión.
 

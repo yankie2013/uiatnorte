@@ -41,7 +41,11 @@ final class McpKernel
             'consultar_participantes'=>['Consultar nombres y roles del expediente autorizado. Sin documentos de identidad, teléfonos ni datos médicos.',['expediente_id'=>$id]+$page,['expediente_id']],
             'consultar_diligencias'=>['Consultar tipos y estados registrados de diligencias, sin narrativas.',['expediente_id'=>$id]+$page,['expediente_id']],
             'revisar_datos_faltantes'=>['Comprobar únicamente fecha_accidente, registro_sidpol y lugar. Para revisar otros datos usa consultar_seccion_expediente. No determina completitud del expediente ni requisitos institucionales.',['expediente_id'=>$id],['expediente_id']],
-        ];$tools=[];
+        ];
+        $definitions['listar_expedientes']=['Listar expedientes activos autorizados con filtros combinados, estados individuales o múltiples, orden determinista y paginación. Pendiente y Con diligencias son estados distintos. Repite los mismos filtros y orden al pedir otra página. No devuelve datos personales.',CaseQueries::collectionProperties(true),[]];
+        $definitions['contar_expedientes']=['Contar expedientes activos autorizados y agrupar por los estados realmente registrados. Admite los mismos filtros del listado, sin paginación. No agrupa Pendiente y Con diligencias como una categoría.',CaseQueries::collectionProperties(),[]];
+        $definitions['consultar_ultimo_expediente']=['Consultar el último expediente activo autorizado por creado_en descendente e id descendente como desempate. No usa fecha del accidente ni última modificación. Sin coincidencias devuelve registro=null.',CaseQueries::collectionProperties(),[]];
+        $tools=[];
         foreach($definitions as $name=>[$description,$properties,$required])$tools[]=[
             'name'=>$name,'description'=>$description,'inputSchema'=>['type'=>'object','properties'=>$properties,'required'=>$required,'additionalProperties'=>false],
             'outputSchema'=>['type'=>'object','properties'=>['origen'=>['type'=>'string'],'consultado_en'=>['type'=>'string'],'datos'=>['type'=>'object']],'required'=>['origen','consultado_en','datos']],
@@ -79,6 +83,9 @@ final class McpKernel
         }
         $id=$args['expediente_id']??0;$limit=$args['limite']??20;$after=$args['despues_id']??0;
         $data=match($name) {
+            'listar_expedientes'=>$this->queries->listar($actor,$args),
+            'contar_expedientes'=>$this->queries->contar($actor,$args),
+            'consultar_ultimo_expediente'=>$this->queries->ultimo($actor,$args),
             'buscar_expedientes'=>$this->queries->buscar($actor,$args['consulta'],$limit,$after,$args['tipo_busqueda']??'sidpol',array_intersect_key($args,array_flip(['sidpol','persona','placa','distrito','comisaria']))),
             'consultar_seccion_expediente'=>$this->queries->integral($actor,$id,$args['seccion'],$limit,$after),
             'consultar_expediente'=>$this->queries->ficha($actor,$id),

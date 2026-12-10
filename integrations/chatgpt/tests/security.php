@@ -35,7 +35,9 @@ CREATE TABLE tipo_diligencia(id INT,nombre TEXT);
 INSERT INTO tipo_diligencia VALUES(1,'Tipo ficticio');
 CREATE TABLE diligencias_pendientes(id INT,accidente_id INT,tipo_diligencia_id INT,estado TEXT,contenido TEXT);
 INSERT INTO diligencias_pendientes VALUES(1,1,1,'Pendiente','SECRETO-FICTICIO'),(2,2,1,'Realizado','SECRETO-FICTICIO');
-CREATE VIEW diligencias_pendientes_activos AS SELECT d.* FROM diligencias_pendientes d LEFT JOIN accidentes a ON a.id=d.accidente_id WHERE d.accidente_id IS NULL OR a.eliminado_en IS NULL;");
+CREATE VIEW diligencias_pendientes_activos AS SELECT d.* FROM diligencias_pendientes d LEFT JOIN accidentes a ON a.id=d.accidente_id WHERE d.accidente_id IS NULL OR a.eliminado_en IS NULL;
+ALTER TABLE accidentes ADD COLUMN creado_en TEXT;
+UPDATE accidentes SET creado_en='2026-12-01 08:00:00';");
 $users=new Users($data);$state=new State(new PDO('sqlite::memory:',null,null,[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION]),$users);$state->createSchema();
 $key=openssl_pkey_new(['private_key_bits'=>2048,'private_key_type'=>OPENSSL_KEYTYPE_RSA]);
 openssl_pkey_export($key,$private);
@@ -157,8 +159,24 @@ try {
     [$response,$message]=$rpc('initialize');
     check($response->getStatusCode()===200 && $message['result']['protocolVersion']==='2025-11-25','MCP initialize');
     [$response,$message]=$rpc('tools/list');
-    check(count($message['result']['tools'])===6,'MCP six read tools');
+    check(count($message['result']['tools'])===9,'MCP nine read tools');
     foreach($message['result']['tools'] as $tool)check($tool['annotations']['readOnlyHint'] && !$tool['annotations']['destructiveHint'],'MCP read-only annotations');
+    foreach(['listar_expedientes','contar_expedientes','consultar_ultimo_expediente'] as $toolName){
+        [$response,$message]=$rpc('tools/call',['name'=>$toolName,'arguments'=>[]]);
+        check($response->getStatusCode()===401,'Collection tool requires OAuth '.$toolName);
+        [$response,$message]=$rpc('tools/call',['name'=>$toolName,'arguments'=>[]],$fresh['access_token']);
+        check($response->getStatusCode()===200&&!$message['result']['isError'],'Collection tool dispatch '.$toolName);
+        $envelope=$message['result']['structuredContent'];
+        check(array_keys($envelope)===['origen','consultado_en','datos']&&$envelope['origen']==='UIAT_NORTE','Collection response contract');
+        check(json_decode($message['result']['content'][0]['text'],true)===$envelope,'Text/structured consistency');
+        check(!str_contains(json_encode($envelope),'SECRETO-FICTICIO')&&!str_contains(json_encode($envelope),'FIC-002'),'Collection scope and privacy');
+        foreach([['usuario_id'=>99],['sql'=>'SELECT 1'],['estado'=>'Archivado'],['estados'=>['Pendiente',true]],['fecha_desde'=>'2026-02-30']] as $arguments){
+            [$response,$message]=$rpc('tools/call',['name'=>$toolName,'arguments'=>$arguments],$fresh['access_token']);
+            check($message['result']['isError']&&!isset($message['result']['structuredContent']),'Invalid collection arguments fail without data');
+        }
+    }
+    [$response,$message]=$rpc('tools/call',['name'=>'contar_expedientes','arguments'=>['estados'=>['Pendiente','Con diligencias']]],$fresh['access_token']);
+    check(!$message['result']['isError']&&$message['result']['structuredContent']['datos']['total_registros']===1,'MCP accepts multiple exact states');
     [$response,$message]=$rpc('tools/call',['name'=>'consultar_participantes','arguments'=>['expediente_id'=>1]]);
     check($response->getStatusCode()===401 && str_contains($response->getHeaderLine('WWW-Authenticate'),'resource_metadata='),'MCP OAuth challenge');
     [$response,$message]=$rpc('tools/call',['name'=>'consultar_participantes','arguments'=>['expediente_id'=>1]],$fresh['access_token']);

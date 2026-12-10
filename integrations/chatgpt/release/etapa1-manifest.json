@@ -1,0 +1,52 @@
+{
+  "stage": "expedientes-etapa1",
+  "date": "2026-12-10",
+  "base_git_commit": "98786d0567005aa62a4554051352975c320873dd",
+  "base_manifest_sha256": "ee3030371baee8d2471705ebbbba071675b6f4822f9ad3ee304d0f47ba901095",
+  "production_deployed": true,
+  "files": {
+    "README.md": "8c7375ffc04e546704a86867931455de85ce261af96ffd7c4eb5e674e0190f69",
+    "src/CaseQueries.php": "7b544ea11d993b4b437a0c4ee9ba061736f7b00312f08a5320ec9e2040c99b90",
+    "src/McpKernel.php": "0f123e6d88e11554caa317454f1901b2be154523b0ae0b649d6c9f7231417932",
+    "tests/security.php": "cee930215d55e76c89a3cf8717610955df8428c2c8c80f6f5d6cff394a0afc5f",
+    "tests/camera_drafts.php": "7ad18790a47ffb371de6e0dbfbfbf2b41e977e282aeec87f3109c35bb70e43d2",
+    "tests/office_drafts.php": "f659a6c184f21723235fc01a37b89a8c3606ea4d8d65c00b1b98e01180b3e61a",
+    "tests/https_flow.py": "3c0b58a94bafb78670a124843bc1ba5c84271126058022f79fa7d5e87e6428ca",
+    "tests/expedientes_fixture.sql": "73a279d6474dfa0a399c8de880738e0340fb5c322bbf1f79ecbdb84cce98c55c",
+    "tests/expedientes_queries.php": "bb78b6c49314ac7226ec5c4ff530478a74476b41b2aea8425d2cc0db943a1a16",
+    "tests/expedientes_mysql.py": "044d034311b6d32cc05b0d9e55f79518b22f0ececc7bd4c20a41ae70a90924d7",
+    "docs-expedientes-etapa1.md": "f5bd0a09dd8dfafdddf8a6b85016c02555ff8f8d09989cb4547aca73de3a7faf",
+    "release/verify_stage1.py": "cf0444243c24df6ca4d93d3b5dc81cb6f33b74c1c7fb06204795d5d428b580b0",
+    "informe-previo-despliegue.md": "11b52c1ffac4623d7f5d676b30814be42ddb7ba19258811530bfc642a7e52cc5"
+  },
+  "runtime_files": [
+    "src/CaseQueries.php",
+    "src/McpKernel.php"
+  ],
+  "unchanged_constraints": [
+    "OAuth",
+    "routes",
+    "business_schema",
+    "VPS_configuration",
+    "historical_v6_installer"
+  ],
+  "pending_validation": [
+    "deployment.py requires disposable root container; Docker daemon unavailable",
+    "Refresh y llamadas autenticadas desde ChatGPT pendientes de confirmación"
+  ],
+  "preexisting_deviations": {
+    "src/CameraDrafts.php": {
+      "historical_sha256": "f5982252c07fe282fa781c57020a0a58052676c8711f14b6e641b794e685adee",
+      "baseline_sha256": "048a1fa8393031c1d4437471a230a3c8ff961045ae6d799a924f9bfdc84b51c1",
+      "baseline_git_commit": "98786d0567005aa62a4554051352975c320873dd",
+      "modified_in_this_stage": false
+    },
+    "src/OfficeDrafts.php": {
+      "historical_sha256": "c1fabd252cb81928a6ecfa3f36d4ac23102cdaa2a0bc59455e13dbab24ab70c1",
+      "baseline_sha256": "624b02b767561b5a1d3113e798f751608d8aef40bd62b841883937083512d79f",
+      "baseline_git_commit": "98786d0567005aa62a4554051352975c320873dd",
+      "modified_in_this_stage": false
+    }
+  },
+  "deployment_evidence": "Salida administrativa compartida por el usuario el 2026-12-10; detalle en informe-previo-despliegue.md"
+}

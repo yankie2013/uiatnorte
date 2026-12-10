@@ -138,6 +138,97 @@ final class CaseQueries
         $rows=$this->rows('SELECT a.id,a.sidpol,a.registro_sidpol,a.fecha_accidente,a.estado FROM accidentes_activos a WHERE '.implode(' AND ',$where).' ORDER BY a.id LIMIT ?',$params);
         return $this->page($rows,$limit);
     }
+    /** Public argument contract for the three collection tools; no caller-provided SQL. */
+    public static function collectionProperties(bool $listing=false): array {
+        $states=['Pendiente','Con diligencias','Resuelto','Desestimado'];
+        $properties=[
+            'estado'=>['type'=>'string','enum'=>$states,'description'=>'Un estado exacto. No combinar con estados.'],
+            'estados'=>['type'=>'array','items'=>['type'=>'string','enum'=>$states],'minItems'=>1,'maxItems'=>4,'uniqueItems'=>true,'description'=>'Cualquiera de estos estados exactos. No combinar con estado.'],
+            'fecha_desde'=>['type'=>'string','format'=>'date','description'=>'Fecha inclusiva YYYY-MM-DD.'],
+            'fecha_hasta'=>['type'=>'string','format'=>'date','description'=>'Fecha inclusiva YYYY-MM-DD.'],
+            'campo_fecha'=>['type'=>'string','enum'=>['fecha_accidente','creado_en'],'default'=>'fecha_accidente'],
+        ];
+        foreach(['distrito','comisaria','modalidad','consecuencia'] as $key)$properties[$key]=['type'=>'string','minLength'=>3,'maxLength'=>100,'description'=>in_array($key,['modalidad','consecuencia'],true)?'Nombre exacto del catálogo, sin distinguir mayúsculas o tildes en MySQL.':'Nombre o parte del nombre registrado.'];
+        if($listing)$properties+=[
+            'pagina'=>['type'=>'integer','minimum'=>1,'maximum'=>100000,'default'=>1],
+            'limite'=>['type'=>'integer','minimum'=>1,'maximum'=>50,'default'=>20],
+            'ordenar_por'=>['type'=>'string','enum'=>['id','fecha_accidente','creado_en'],'default'=>'creado_en'],
+            'direccion'=>['type'=>'string','enum'=>['asc','desc'],'default'=>'desc'],
+        ];
+        return $properties;
+    }
+    private function collectionArguments(array $args,bool $listing=false): array {
+        $properties=self::collectionProperties($listing);
+        if(array_diff(array_keys($args),array_keys($properties)))throw new RuntimeException('Parámetro no admitido.');
+        foreach($args as $key=>$value){
+            $spec=$properties[$key];
+            if($spec['type']==='integer'){
+                if(!is_int($value)||$value<$spec['minimum']||$value>$spec['maximum'])throw new RuntimeException('Paginación inválida.');
+            }elseif($spec['type']==='array'){
+                if(!is_array($value)||!array_is_list($value)||count($value)<1||count($value)>4)throw new RuntimeException('Estados inválidos.');
+                foreach($value as $state)if(!is_string($state)||!in_array($state,$spec['items']['enum'],true))throw new RuntimeException('Estado no válido.');
+                if(count(array_unique($value))!==count($value))throw new RuntimeException('Estados repetidos.');
+            }else{
+                if(!is_string($value)||!mb_check_encoding($value,'UTF-8'))throw new RuntimeException('Texto inválido.');
+                if(isset($spec['enum'])&&!in_array($value,$spec['enum'],true))throw new RuntimeException('Opción inválida.');
+                if(isset($spec['maxLength'])&&(mb_strlen($value,'UTF-8')<$spec['minLength']||mb_strlen($value,'UTF-8')>$spec['maxLength']))throw new RuntimeException('Longitud inválida.');
+                if(isset($spec['format'])){
+                    $date=\DateTimeImmutable::createFromFormat('!Y-m-d',$value);
+                    if(!$date||$date->format('Y-m-d')!==$value||$value<'1000-01-01'||$value>'9999-12-31')throw new RuntimeException('Fecha inválida.');
+                }
+            }
+        }
+        if(isset($args['estado'],$args['estados']))throw new RuntimeException('Usa estado o estados, no ambos.');
+        if(isset($args['fecha_desde'],$args['fecha_hasta'])&&$args['fecha_desde']>$args['fecha_hasta'])throw new RuntimeException('Rango de fechas inválido.');
+        return $args;
+    }
+    /** Same authorization and filter builder for list, totals and latest. */
+    private function collectionWhere(Actor $actor,array $args): array {
+        [$scope,$params]=$this->scope($actor);$where=['('.$scope.')'];
+        $states=$args['estados']??(isset($args['estado'])?[$args['estado']]:[]);
+        if($states){$where[]='a.estado IN ('.implode(',',array_fill(0,count($states),'?')).')';$params=[...$params,...$states];}
+        // Identifiers below are selected only from fixed internal maps.
+        $dates=['fecha_accidente'=>'a.fecha_accidente','creado_en'=>'a.creado_en'];$column=$dates[$args['campo_fecha']??'fecha_accidente'];
+        if(isset($args['fecha_desde'])){$where[]=$column.' >= ?';$params[]=$args['fecha_desde'].' 00:00:00';}
+        if(isset($args['fecha_hasta'])){
+            $last=$args['fecha_hasta']==='9999-12-31';$where[]=$column.($last?' <= ?':' < ?');
+            $params[]=$last?'9999-12-31 23:59:59.999999':(new \DateTimeImmutable($args['fecha_hasta']))->modify('+1 day')->format('Y-m-d').' 00:00:00';
+        }
+        foreach(['distrito','comisaria'] as $kind)if(isset($args[$kind])){
+            [$part,$bound]=$this->searchCriterion($kind,$args[$kind]);$where[]='('.$part.')';$params=[...$params,...$bound];
+        }
+        foreach(['modalidad','consecuencia'] as $kind)if(isset($args[$kind])){
+            $this->searchQuery($args[$kind]);
+            $relation=$kind==='modalidad'?'accidente_modalidad_activos':'accidente_consecuencia_activos';
+            $catalog=$kind==='modalidad'?'modalidad_accidente':'consecuencia_accidente';
+            $foreign=$kind==='modalidad'?'modalidad_id':'consecuencia_id';
+            $where[]='EXISTS (SELECT 1 FROM '.$relation.' x JOIN '.$catalog.' c ON c.id=x.'.$foreign.' WHERE x.accidente_id=a.id AND '.$this->searchText('c.nombre').' = '.$this->searchText('?').')';$params[]=$args[$kind];
+        }
+        return [implode(' AND ',$where),$params];
+    }
+    private function collectionProjection(): string {return 'a.id,a.sidpol,a.registro_sidpol,a.fecha_accidente,a.creado_en,a.estado';}
+    public function listar(Actor $actor,array $args=[]): array {
+        $args=$this->collectionArguments($args,true);[$where,$params]=$this->collectionWhere($actor,$args);
+        $page=$args['pagina']??1;$limit=$args['limite']??20;
+        $total=(int)$this->rows('SELECT COUNT(*) AS total FROM accidentes_activos a WHERE '.$where,$params)[0]['total'];
+        $columns=['id'=>'a.id','fecha_accidente'=>'a.fecha_accidente','creado_en'=>'a.creado_en'];
+        $field=$args['ordenar_por']??'creado_en';$column=$columns[$field];$direction=($args['direccion']??'desc')==='asc'?'ASC':'DESC';
+        $order=$field==='id'?$column.' '.$direction:'('.$column.' IS NULL) ASC,'.$column.' '.$direction.',a.id '.$direction;
+        $records=$this->rows('SELECT '.$this->collectionProjection().' FROM accidentes_activos a WHERE '.$where.' ORDER BY '.$order.' LIMIT ? OFFSET ?',[...$params,$limit,($page-1)*$limit]);
+        $pages=(int)ceil($total/$limit);$more=$page<$pages;
+        return ['registros'=>$records,'paginacion'=>['total_registros'=>$total,'pagina_actual'=>$page,'limite'=>$limit,'total_paginas'=>$pages,'hay_pagina_siguiente'=>$more,'pagina_siguiente'=>$more?$page+1:null]];
+    }
+    public function contar(Actor $actor,array $args=[]): array {
+        $args=$this->collectionArguments($args);[$where,$params]=$this->collectionWhere($actor,$args);
+        $groups=$this->rows('SELECT a.estado,COUNT(*) AS total FROM accidentes_activos a WHERE '.$where.' GROUP BY a.estado ORDER BY a.estado',$params);
+        $total=0;foreach($groups as &$row){$row['total']=(int)$row['total'];$total+=$row['total'];}unset($row);
+        return ['total_registros'=>$total,'por_estado'=>$groups];
+    }
+    public function ultimo(Actor $actor,array $args=[]): array {
+        $args=$this->collectionArguments($args);[$where,$params]=$this->collectionWhere($actor,$args);
+        $rows=$this->rows('SELECT '.$this->collectionProjection().' FROM accidentes_activos a WHERE '.$where.' ORDER BY (a.creado_en IS NULL) ASC,a.creado_en DESC,a.id DESC LIMIT ?',[...$params,1]);
+        return ['registro'=>$rows[0]??null,'criterio'=>['principal'=>'creado_en','desempate'=>'id','direccion'=>'desc','fechas_nulas'=>'al_final']];
+    }
     private function page(array $rows,int $limit): array {
         $more=count($rows)>$limit;if($more)array_pop($rows);
         return ['registros'=>$rows,'siguiente_id'=>$more?(int)end($rows)['id']:null];
