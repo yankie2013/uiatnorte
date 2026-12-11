@@ -18,6 +18,12 @@ use Psr\Http\Message\ServerRequestInterface;
 use RuntimeException;
 use Throwable;
 
+/** Single policy for new grants; existing families retain their original deadline. */
+final class OAuthPolicy {
+    public const ACCESS_SECONDS=3600;
+    public const FAMILY_SECONDS=2592000;
+}
+
 final readonly class Actor
 {
     public function __construct(public int $id, public string $role, public int $version) {}
@@ -106,6 +112,7 @@ final class State
     public ?int $familyDeadline=null;
     public ?string $familyId=null;
     public bool $securityRevocation=false;
+    public ?string $rejectionReason=null;
     public function __construct(public PDO $pdo,public Users $users) {}
     public function createSchema(): void {
         $this->pdo->exec('CREATE TABLE auth_codes(id TEXT PRIMARY KEY,user_id INTEGER,version INTEGER,expires INTEGER,revoked INTEGER DEFAULT 0);
@@ -161,6 +168,8 @@ final class Refreshes implements R\RefreshTokenRepositoryInterface {
     public function __construct(private State $state) {}
     public function getNewRefreshToken(): ?E\RefreshTokenEntityInterface {return $this->state->allowOffline?new Refresh():null;}
     public function persistNewRefreshToken(E\RefreshTokenEntityInterface $refreshTokenEntity): void {
+        $deadline=min($refreshTokenEntity->getExpiryDateTime()->getTimestamp(),$this->state->familyDeadline??time());
+        $refreshTokenEntity->setExpiryDateTime(new DateTimeImmutable('@'.$deadline));
         $s=$this->state->pdo->prepare('INSERT INTO refresh_tokens(id,access_id,expires) VALUES(?,?,?)');
         $s->execute([$refreshTokenEntity->getIdentifier(),$refreshTokenEntity->getAccessToken()->getIdentifier(),min($refreshTokenEntity->getExpiryDateTime()->getTimestamp(),$this->state->familyDeadline??time())]);
     }
@@ -170,12 +179,14 @@ final class Refreshes implements R\RefreshTokenRepositoryInterface {
     public function isRefreshTokenRevoked(string $tokenId): bool {
         $s=$this->state->pdo->prepare('SELECT r.revoked,r.expires,a.user_id,a.version,a.client,a.family_expiry,a.family_id FROM refresh_tokens r JOIN access_tokens a ON a.id=r.access_id WHERE r.id=?');
         $s->execute([$tokenId]);$r=$s->fetch(PDO::FETCH_ASSOC);
-        if(!$r)return true;
+        if(!$r){$this->state->rejectionReason='refresh_unknown';return true;}
         if((int)$r['revoked']===1) {
             // Replay of a previously consumed refresh token closes this user's client connection.
-            $this->state->revokeFamily($r['family_id']);$this->state->securityRevocation=true;return true;
+            $this->state->revokeFamily($r['family_id']);$this->state->securityRevocation=true;$this->state->rejectionReason='refresh_reuse_or_revoked';return true;
         }
-        if((int)$r['expires']<=time()||(int)$r['family_expiry']<=time()||!$this->state->userMatches((int)$r['user_id'],(int)$r['version']))return true;
+        if((int)$r['family_expiry']<=time()){$this->state->rejectionReason='family_expired';return true;}
+        if((int)$r['expires']<=time()){$this->state->rejectionReason='refresh_expired';return true;}
+        if(!$this->state->userMatches((int)$r['user_id'],(int)$r['version'])){$this->state->rejectionReason='user_invalidated';return true;}
         $this->state->familyDeadline=(int)$r['family_expiry'];$this->state->familyId=$r['family_id'];return false;
     }
 }
@@ -183,7 +194,7 @@ final class Tokens implements R\AccessTokenRepositoryInterface {
     public function __construct(private State $state,private string $issuer,private string $resource) {}
     public function getNewToken(E\ClientEntityInterface $clientEntity,array $scopes,?string $userIdentifier=null): E\AccessTokenEntityInterface {
         $this->state->allowOffline=in_array('offline_access',array_map(fn($s)=>$s->getIdentifier(),$scopes),true);
-        $this->state->familyDeadline??=time()+604800;
+        $this->state->familyDeadline??=time()+OAuthPolicy::FAMILY_SECONDS;
         $this->state->familyId??=bin2hex(random_bytes(16));
         $t=new Token($this->issuer,$this->resource);$t->setClient($clientEntity);$t->setUserIdentifier($userIdentifier);
         foreach ($scopes as $s)$t->addScope($s);
@@ -192,6 +203,10 @@ final class Tokens implements R\AccessTokenRepositoryInterface {
     public function persistNewAccessToken(E\AccessTokenEntityInterface $accessTokenEntity): void {
         $id=(int)$accessTokenEntity->getUserIdentifier();$user=$this->state->users->active($id);
         if (!$user)throw new RuntimeException('Usuario no autorizado.');
+        // Clamp the entity itself before JWT and response serialization, not only its DB row.
+        $deadline=min($accessTokenEntity->getExpiryDateTime()->getTimestamp(),$this->state->familyDeadline??time());
+        if($deadline<=time())throw new RuntimeException('Autorización vencida.');
+        $accessTokenEntity->setExpiryDateTime(new DateTimeImmutable('@'.$deadline));
         $s=$this->state->pdo->prepare('INSERT INTO access_tokens(id,user_id,version,client,resource,expires,family_expiry,family_id) VALUES(?,?,?,?,?,?,?,?)');
         $s->execute([$accessTokenEntity->getIdentifier(),$id,$user->version,$accessTokenEntity->getClient()->getIdentifier(),$this->resource,min($accessTokenEntity->getExpiryDateTime()->getTimestamp(),$this->state->familyDeadline??time()),$this->state->familyDeadline,$this->state->familyId]);
     }
@@ -214,7 +229,7 @@ final class OAuthCore
     private AuthorizationServer $authorization;
     private ResourceServer $resourceServer;
     private Tokens $tokens;
-    public function __construct(private State $state,private string $issuer,private string $resource,private string $client,string $redirect,string $privateKey,string $publicKey,string $encryptionKey,DateInterval $accessTtl=new DateInterval('PT15M')) {
+    public function __construct(private State $state,private string $issuer,private string $resource,private string $client,string $redirect,string $privateKey,string $publicKey,string $encryptionKey,DateInterval $accessTtl=new DateInterval('PT'.OAuthPolicy::ACCESS_SECONDS.'S')) {
         foreach ([$issuer,$resource,$redirect] as $url) if (!filter_var($url,FILTER_VALIDATE_URL) || parse_url($url,PHP_URL_SCHEME)!=='https' || parse_url($url,PHP_URL_FRAGMENT)!==null) {
             // parse_url returns null when no fragment exists.
             throw new RuntimeException('URI HTTPS exacta requerida.');
@@ -223,9 +238,9 @@ final class OAuthCore
         $this->authorization=new AuthorizationServer(new Clients($client,$redirect),$this->tokens,new Scopes(),new CryptKey($privateKey,null,false),$encryptionKey);
         $refreshes=new Refreshes($state);
         $grant=new AuthCodeGrant(new Codes($state),$refreshes,new DateInterval('PT2M'));
-        $grant->setRefreshTokenTTL(new DateInterval('P7D'));
+        $grant->setRefreshTokenTTL(new DateInterval('PT'.OAuthPolicy::FAMILY_SECONDS.'S'));
         $this->authorization->enableGrantType($grant,$accessTtl);
-        $refreshGrant=new RefreshTokenGrant($refreshes);$refreshGrant->setRefreshTokenTTL(new DateInterval('P7D'));
+        $refreshGrant=new RefreshTokenGrant($refreshes);$refreshGrant->setRefreshTokenTTL(new DateInterval('PT'.OAuthPolicy::FAMILY_SECONDS.'S'));
         $this->authorization->enableGrantType($refreshGrant,$accessTtl);
         $this->resourceServer=new ResourceServer($this->tokens,new CryptKey($publicKey,null,false));
     }
@@ -247,24 +262,32 @@ final class OAuthCore
         $response=$this->authorization->completeAuthorizationRequest($a,new Response());
         return $response->withHeader('Location',$response->getHeaderLine('Location').'&iss='.rawurlencode($this->issuer));
     }
-    public function exchange(ServerRequestInterface $request): \Psr\Http\Message\ResponseInterface {
+    public function exchange(ServerRequestInterface $request,?callable $beforeCommit=null): \Psr\Http\Message\ResponseInterface {
+        $this->state->allowOffline=false;$this->state->familyDeadline=null;$this->state->familyId=null;$this->state->securityRevocation=false;$this->state->rejectionReason=null;
         if ($request->getMethod()!=='POST')throw new RuntimeException('Solo POST.');
         $this->resourceMatches(($request->getParsedBody()??[])['resource']??null);
         // Serialize redemption before the library checks/consumes a code: one success only.
-        $this->state->allowOffline=false;$this->state->familyDeadline=null;$this->state->familyId=null;$this->state->securityRevocation=false;
         $this->state->pdo->exec('BEGIN IMMEDIATE');
         try {
             $response=$this->authorization->respondToAccessTokenRequest($request,new Response());
             $issued=json_decode((string)$response->getBody(),true,512,JSON_THROW_ON_ERROR);
             $token=(new \Lcobucci\JWT\Token\Parser(new \Lcobucci\JWT\Encoding\JoseEncoder()))->parse($issued['access_token']);
             $id=$token->claims()->get('jti');
+            $issued['scope']=implode(' ', $token->claims()->get('scopes'));
+            $response=new Response($response->getStatusCode(),$response->getHeaders(),json_encode($issued,JSON_THROW_ON_ERROR));
             $s=$this->state->pdo->prepare('UPDATE access_tokens SET token_hash=? WHERE id=?');$s->execute([hash('sha256',$issued['access_token']),$id]);
             if(isset($issued['refresh_token'])) {
                 $s=$this->state->pdo->prepare('UPDATE refresh_tokens SET token_hash=? WHERE access_id=?');$s->execute([hash('sha256',$issued['refresh_token']),$id]);
             }
+            // Validate and persist success audit before consuming the grant permanently.
+            // If validation/audit fails, rollback leaves the old refresh/code usable.
+            $this->authenticate($request->withHeader('Authorization','Bearer '.$issued['access_token']));
+            if($beforeCommit!==null)$beforeCommit($issued);
             $this->state->pdo->exec('COMMIT');return $response;
         } catch (Throwable $e) {$this->state->pdo->exec($this->state->securityRevocation?'COMMIT':'ROLLBACK');throw $e;}
     }
+    /** Controlled diagnostic enum only; never returns tokens or user identifiers. */
+    public function renewalRejectionReason(): ?string {return $this->state->rejectionReason;}
     public function authenticate(ServerRequestInterface $request): Actor {
         if (count($request->getHeader('Authorization'))!==1 || !preg_match('/^Bearer [A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/iD',$request->getHeaderLine('Authorization'))) throw new RuntimeException('Bearer requerido.');
         $r=$this->resourceServer->validateAuthenticatedRequest($request);

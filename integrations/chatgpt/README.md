@@ -1,4 +1,8 @@
-# Conector UIAT NORTE — etapa 1 de expedientes
+# Conector UIAT NORTE — expedientes y estabilidad OAuth
+
+**Estabilidad y renovación OAuth desplegadas, según confirmación administrativa:** [informe de despliegue](informe-despliegue-oauth.md) y [detalle técnico](docs-oauth-estabilidad.md). Quedan pendientes la concesión real de offline_access y la renovación automática desde ChatGPT. No repetir el despliegue ni ejecutar instaladores históricos como parte de una sincronización Git.
+
+Verificar el conjunto OAuth actual sin desplegar: `python3 integrations/chatgpt/tests/oauth_integrity.py`. Los verificadores de etapa 1/v6 describen sus versiones históricas y pueden detectar diferencias intencionales posteriores.
 
 La ampliación agrega `listar_expedientes`, `contar_expedientes` y `consultar_ultimo_expediente`. Contrato, argumentos, ejemplos, pruebas, límites y procedimientos: [informe de etapa 1](docs-expedientes-etapa1.md).
 
@@ -7,7 +11,7 @@ Despliegue controlado completado el 10 de diciembre de 2026: únicamente `src/Ca
 Verificar el conjunto actual sin bases de datos ni despliegue:
 
 ```sh
-python3 integrations/chatgpt/release/verify_stage1.py
+python3 integrations/chatgpt/tests/oauth_integrity.py
 php integrations/chatgpt/tests/expedientes_queries.php
 ```
 
@@ -17,7 +21,7 @@ La prueba MySQL usa un servidor nuevo y desechable, no el socket activo de MAMP:
 python3 integrations/chatgpt/tests/expedientes_mysql.py --isolated-local
 ```
 
-Las fuentes funcionales de `CaseQueries.php` y `McpKernel.php` y los arneses documentados ya no son idénticos a v6. El manifiesto histórico y su instalador se conservan sin cambios. Se identifican por separado las diferencias ya presentes en `CameraDrafts.php` y `OfficeDrafts.php` al inicio de esta tarea; no se modificaron esos generadores. El verificador `release/verify.py` pertenece a aquella versión; para este conjunto ampliado se utiliza `release/verify_stage1.py`.
+Las fuentes funcionales de `CaseQueries.php` y `McpKernel.php` y los arneses documentados ya no son idénticos a v6. El manifiesto histórico y su instalador se conservan sin cambios. Se identifican por separado las diferencias ya presentes en `CameraDrafts.php` y `OfficeDrafts.php` al inicio de esta tarea; no se modificaron esos generadores. El verificador `release/verify.py` pertenece a v6 y `release/verify_stage1.py` a la etapa 1. Para el conjunto OAuth actual se utiliza `tests/oauth_integrity.py`.
 
 ---
 

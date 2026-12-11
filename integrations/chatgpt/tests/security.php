@@ -265,7 +265,7 @@ $next=$renew($independent['refresh_token']);
 check($core->authenticate($bearer($next['access_token']))->id===10,'invalid refresh does not consume legitimate token');
 $claims=(new \Lcobucci\JWT\Token\Parser(new \Lcobucci\JWT\Encoding\JoseEncoder()))->parse($next['access_token'])->claims();
 $s=$state->pdo->prepare('SELECT family_expiry FROM access_tokens WHERE id=?');$s->execute([$claims->get('jti')]);
-check((int)$s->fetchColumn()<=time()+604800,'absolute seven-day connection deadline');
+check((int)$s->fetchColumn()<=time()+2592000,'absolute thirty-day connection deadline');
 $core->revoke((new ServerRequest('POST',$issuer.'/revoke'))->withParsedBody(['client_id'=>$client,'token'=>$next['refresh_token']]));
 denied(fn()=>$core->authenticate($bearer($next['access_token'])),'revoke by refresh possession closes access');
 denied(fn()=>$renew($next['refresh_token']),'revoke by refresh closes renewal');
@@ -274,7 +274,7 @@ $state->revokeUser(10);
 denied(fn()=>$renew($again['refresh_token']),'revoke user closes all refresh grants');
 $offlineFormSession=['user'=>['id'=>10,'auth_version'=>5],'api_authenticated_at'=>time()];
 $offlineForm=$consent->begin($request($offlineQuery),$offlineFormSession);
-check(str_contains($offlineForm['descripcion'],'siete días'),'offline consent disclosed');
+check(str_contains($offlineForm['descripcion'],'30 días'),'offline consent disclosed');
 
 $stale=['user'=>['id'=>10,'auth_version'=>5],'api_authenticated_at'=>time()-1000];
 $bridge=new Uiat\Connector\SessionBridge($users,$issuer,static function():void {},

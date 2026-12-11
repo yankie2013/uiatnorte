@@ -13,11 +13,37 @@ final class HttpKernel
     public function __construct(private OAuthCore $oauth,private Consent $consent,private McpKernel $mcp,private string $issuer,private string $resource,private \Closure $startSession,private Audit $linkAudit,private ?SessionBridge $bridge=null,private ?CameraDrafts $drafts=null) {}
     private function attempt(string $operation): void {$this->linkAudit->write(bin2hex(random_bytes(16)),null,$operation,202);}
     private function tracked(ResponseInterface $response,string $operation,?int $user=null): ResponseInterface {
-        try {$this->linkAudit->write(bin2hex(random_bytes(16)),$user,$operation,$response->getStatusCode());return $response;}
+        try {$this->linkAudit->write(bin2hex(random_bytes(16)),str_starts_with($operation,'oauth/')?null:$user,$operation,$response->getStatusCode());return $response;}
         catch(Throwable $e){return $this->json(503,['error'=>'Servicio no disponible.']);}
     }
     private function json(int $status,array $data): Response {
         return new Response($status,['Content-Type'=>'application/json','Cache-Control'=>'no-store','Referrer-Policy'=>'no-referrer','X-Content-Type-Options'=>'nosniff'],json_encode($data,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR));
+    }
+    private function tokenExchange(ServerRequestInterface $request): ResponseInterface {
+        $correlation=bin2hex(random_bytes(16));$body=$request->getParsedBody();
+        $value=is_array($body)?($body['grant_type']??null):null;
+        $grant=in_array($value,['authorization_code','refresh_token'],true)?$value:'other';
+        try {
+            $response=$this->oauth->exchange($request,function(array $issued)use($correlation,$grant):void {
+                $scopes=explode(' ',(string)$issued['scope']);
+                $this->linkAudit->oauth($correlation,$grant,'validated_before_commit',200,null,null,in_array('offline_access',$scopes,true),(int)$issued['expires_in']);
+            });
+        } catch(AuditUnavailable $e){return $this->json(503,['error'=>'temporarily_unavailable']);}
+        catch(\PDOException $e){return $this->json(503,['error'=>'temporarily_unavailable']);}
+        catch(OAuthServerException $e){
+            $response=$e->generateHttpResponse(new Response());
+            $error=json_decode((string)$response->getBody(),true)['error']??'other';
+            $allowed=['invalid_grant','invalid_client','invalid_request','invalid_scope','unsupported_grant_type','access_denied'];
+            $this->linkAudit->oauth($correlation,$grant,'rejected',$response->getStatusCode(),in_array($error,$allowed,true)?$error:'other',$this->oauth->renewalRejectionReason());
+            return $response->withHeader('Cache-Control','no-store')->withHeader('Pragma','no-cache');
+        } catch(Throwable $e){
+            $this->linkAudit->oauth($correlation,$grant,'rejected',400,'invalid_request',$this->oauth->renewalRejectionReason());
+            return $this->json(400,['error'=>'invalid_request']);
+        }
+        // A post-commit logging failure must not discard an already rotated token response.
+        // The mandatory anonymous pre-commit event remains available for diagnosis.
+        try {$this->linkAudit->oauth($correlation,$grant,'completed',200);}catch(Throwable $e){}
+        return $response->withHeader('Cache-Control','no-store')->withHeader('Pragma','no-cache');
     }
     public function handle(ServerRequestInterface $request): ResponseInterface {
         $path=$request->getUri()->getPath();$method=$request->getMethod();
@@ -45,11 +71,7 @@ final class HttpKernel
             }
             if ($path===$issuerPath.'/token') {
                 if($method!=='POST')return $this->json(405,['error'=>'Solo POST.']);
-                $this->attempt('oauth/token');
-                $response=$this->oauth->exchange($request)->withHeader('Cache-Control','no-store')->withHeader('Pragma','no-cache');
-                $issued=json_decode((string)$response->getBody(),true,512,JSON_THROW_ON_ERROR);
-                $actor=$this->oauth->authenticate($request->withHeader('Authorization','Bearer '.$issued['access_token']));
-                return $this->tracked($response,'oauth/token',$actor->id);
+                return $this->tokenExchange($request);
             }
             if ($path===$issuerPath.'/revoke') {
                 if($method!=='POST')return $this->json(405,['error'=>'Solo POST.']);

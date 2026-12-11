@@ -15,6 +15,24 @@ final class Audit
         $dir=dirname($file);
         if (!is_dir($dir)||(fileperms($dir)&0077)!==0||is_link($file))throw new AuditUnavailable('Auditoría privada requerida.');
     }
+    /** OAuth-only anonymous events; fixed fields, no bodies, user IDs, tokens or stable pseudonyms. */
+    public function oauth(string $correlation,string $grant,string $outcome,int $status,?string $error=null,?string $reason=null,?bool $offline=null,?int $expires=null): void {
+        if(!preg_match('/^[a-f0-9]{32}$/D',$correlation)
+            || !in_array($grant,['authorization_code','refresh_token','other'],true)
+            || !in_array($outcome,['validated_before_commit','completed','rejected','security_revocation'],true)
+            || ($error!==null&&!in_array($error,['invalid_grant','invalid_client','invalid_request','invalid_scope','unsupported_grant_type','access_denied','server_error','temporarily_unavailable','other'],true))
+            || ($reason!==null&&!in_array($reason,['refresh_unknown','refresh_reuse_or_revoked','family_expired','refresh_expired','user_invalidated'],true)))throw new AuditUnavailable('Evento no válido.');
+        $this->append(['fecha'=>gmdate('c'),'solicitud'=>$correlation,'usuario_id'=>null,'operacion'=>'oauth/token','grant'=>$grant,'resultado'=>$outcome,'estado'=>$status,'error'=>$error,'motivo'=>$reason,'offline_access'=>$offline,'expires_in'=>$expires]);
+    }
+    private function append(array $record): void {
+        if(is_link($this->file)||(file_exists($this->file)&&!is_file($this->file)))throw new AuditUnavailable('Auditoría no disponible.');
+        $f=fopen($this->file,'ab');if(!$f)throw new AuditUnavailable('Auditoría no disponible.');
+        try {
+            if(!chmod($this->file,0600)||!flock($f,LOCK_EX))throw new AuditUnavailable('Auditoría no disponible.');
+            $line=json_encode($record,JSON_THROW_ON_ERROR)."\n";
+            if(fwrite($f,$line)!==strlen($line)||!fflush($f))throw new AuditUnavailable('Auditoría no disponible.');
+        } finally {flock($f,LOCK_UN);fclose($f);}
+    }
     public function write(string $id,?int $user,string $operation,int $status): void {
         if (is_link($this->file)||(file_exists($this->file)&&!is_file($this->file)))throw new AuditUnavailable('Auditoría no disponible.');
         $f=fopen($this->file,'ab');

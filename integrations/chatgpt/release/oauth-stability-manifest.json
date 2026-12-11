@@ -1,0 +1,96 @@
+{
+  "stage": "oauth-estabilidad",
+  "date": "2026-12-10",
+  "base_git_commit": "74b1f916f1e53bb7d0a7922066361d7704e1b8d3",
+  "production_deployed": true,
+  "runtime_files": [
+    "src/OAuthCore.php",
+    "src/Consent.php",
+    "src/HttpKernel.php",
+    "src/McpKernel.php"
+  ],
+  "production_schema_changes": false,
+  "pending": [
+    "Validación real de offline_access y renovación automática desde ChatGPT"
+  ],
+  "files": {
+    "README.md": "b2b45a61411e7bedb9e7acd9b8e6e50f37ab9652d08457d724299dfc44903424",
+    "docs-oauth-estabilidad.md": "48caf564e6b8a0b126f4a3453b661443cb4277419439a9d606896fc8101d947e",
+    "diagnostics/oauth_readonly.py": "f983b0bceefffc46b062937f0f238519f1d9c2d0a024e4bd9efc9066f9f0c63e",
+    "src/OAuthCore.php": "c97593437b67e873a4159d965c13394044209b802398134327cbdd3da7d6b245",
+    "src/Consent.php": "1683a2d3733eb703c54809193385fe8556764122200f2a77ee4a7b3fe75a1b09",
+    "src/HttpKernel.php": "2925fca3590aad4d540a04e76f7f1013d139225a4d5afdbb446f1d8e81be2ba7",
+    "src/McpKernel.php": "221a5e467977ef7d971ad43b8b3df3a03961907b602a2a8bc09442948054f211",
+    "tests/security.php": "f9ae5abf40b00debd7ca2dacbb3cb4ca0bc437c8aa85fbfdb57fc88dfb649f93",
+    "tests/https_flow.py": "612fa4b19fd236deaac81ec45cd4945acbff96e6b911273fe058a7ff4c087060",
+    "tests/oauth_stability.php": "97294fdb1dbe614bcc3828321d1653c5c8b3b6fcd04d693a15cfa0d4a8d4fffe",
+    "tests/oauth_concurrency.php": "aeac8437c5fb2ac23a033c251e84d699e9437aa09e7f72757c5ed0e7fc524991",
+    "tests/oauth_diagnostic.py": "a1f44f3126b0bba10a0a258a9268812fdf12187ee35559da5a9261fbd5b3ea0e",
+    "tests/oauth_integrity.py": "9c32a66b2b09206d291e82a146d986dda917b74d7b1c5e5407b51eb0d0688bda",
+    "informe-preparacion-oauth.md": "83f86f69d560c36dca7298b0f04356e6ba20de87051d59383858726e0f892d9c",
+    "diagnostics/oauth_prepare.template.php": "a576b4e75bd095129a9379091cce5e354a875861aed0a21658a379f2a05abad7",
+    "diagnostics/oauth_storage_readonly.py": "738b930088557c53f481a87d012cfe8ba15cc751f5e4bf29b36016485d78f83f",
+    "release/build_oauth_prepare.py": "47e933c79c1faf98cacf3d0093d1aefc617c28520db978d60d499a50a7b95c10",
+    "tests/oauth_prepare.py": "1ec4b27d2e463746295e75373974298ec9f1da6e2e12ea27bb6d3c74f9ae8212",
+    "tests/oauth_transitions.py": "669938dd0a47faed16243b23dbbb1aa88de0a9bf663efca104cd5f1dcdab3d39",
+    "diagnostics/oauth_deploy.body.php": "c57c8d5d79ef6f514c5e9db52fb5d6fb2c9b2db85968ab32e74aa31d4db1f780",
+    "release/build_oauth_deploy.py": "63c76e273ad049bd8691f5c28f2cf58db9693dcf4143605573af22b76ea0b3bb",
+    "tests/oauth_deploy.py": "9a0d16d535f2cbbf771b95cc65da2bbeaddb28614d1ecf9d4385b0719951f5bb",
+    "informe-despliegue-oauth.md": "03dbab5cf01b286ab00c11ba0f63bdf17c545e74a4900c45e2562495b676f394"
+  },
+  "diagnostic_evidence": {
+    "observed_at": "2026-12-11T00:26:16Z",
+    "source": "Salida administrativa compartida por el usuario; sin nueva lectura remota",
+    "source_hashes_match_published_base": true,
+    "valid_refresh_families": 0,
+    "valid_access_tokens": 0
+  },
+  "preparation": {
+    "status": "completed_followed_by_administratively_confirmed_deployment",
+    "php_vps_observed": "8.3.6",
+    "remote_stdin_lint_files": 4,
+    "production_backup_created": true,
+    "activation_order": [
+      "src/McpKernel.php",
+      "src/Consent.php",
+      "consent_and_auth_code_drain",
+      "src/OAuthCore.php",
+      "src/HttpKernel.php"
+    ],
+    "rollback_order": [
+      "src/HttpKernel.php",
+      "src/OAuthCore.php",
+      "src/Consent.php",
+      "src/McpKernel.php"
+    ],
+    "helper_sha256": "9eec0a2b24f0aba2a26c7e3da4c628cce6d894af683284147a5d82a98a23c2b3",
+    "backup_path": "/var/backups/uiat-chatgpt-connector/oauth-preparacion-20261211T004210Z-222749",
+    "backup_sha256_verified": true,
+    "active_files_unchanged": true,
+    "mariadb_observed": "10.11.14-MariaDB-0ubuntu0.24.04.1",
+    "existing_select_verified": 37,
+    "catalog_sha256": "84b9bc465a6dc2a15d78e35f8ae1067023df68e5e174f713c101d00cbe2682eb",
+    "evidence_source": "Salida administrativa compartida por el usuario; sin activación ni nueva lectura remota independiente"
+  },
+  "deployment": {
+    "authorized": true,
+    "executed": true,
+    "backup_path": "/var/backups/uiat-chatgpt-connector/oauth-preparacion-20261211T004210Z-222749",
+    "executor_sha256": "7a9a0e02a0d90732efe3a401839dcbfe9b0975bb37717d423d99e010bf011d55",
+    "isolated_checks_per_phase": 214,
+    "production_tokens_issued_by_executor": false,
+    "status": "completed_confirmed_by_administrator",
+    "evidence_source": "Confirmación expresa del usuario de ejecución y finalización satisfactoria; sin salida JSON detallada adjunta ni nueva lectura remota",
+    "detailed_execution_log_provided": false,
+    "final_hashes": {
+      "src/OAuthCore.php": "c97593437b67e873a4159d965c13394044209b802398134327cbdd3da7d6b245",
+      "src/Consent.php": "1683a2d3733eb703c54809193385fe8556764122200f2a77ee4a7b3fe75a1b09",
+      "src/HttpKernel.php": "2925fca3590aad4d540a04e76f7f1013d139225a4d5afdbb446f1d8e81be2ba7",
+      "src/McpKernel.php": "221a5e467977ef7d971ad43b8b3df3a03961907b602a2a8bc09442948054f211"
+    },
+    "tools_count": 12,
+    "catalog_sha256": "84b9bc465a6dc2a15d78e35f8ae1067023df68e5e174f713c101d00cbe2682eb",
+    "real_chatgpt_offline_access_verified": false,
+    "real_chatgpt_automatic_refresh_verified": false
+  }
+}
