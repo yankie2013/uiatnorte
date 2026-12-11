@@ -42,10 +42,28 @@ final class DocumentoRmlRepository
 
     public function create(array $payload): int
     {
-        $sql = 'INSERT INTO documento_rml (persona_id, numero, fecha, incapacidad_medico, atencion_facultativo, observaciones, creado_en) VALUES (?,?,?,?,?,?,NOW())';
+        $sql = 'INSERT INTO documento_rml (persona_id, numero, fecha, incapacidad_medico, atencion_facultativo, observaciones, accidente_id, creado_en) VALUES (?,?,?,?,?,?,?,NOW())';
         $st = $this->pdo->prepare($sql);
         $st->execute($payload);
         return (int) $this->pdo->lastInsertId();
+    }
+
+    public function caseForPerson(int $personaId, int $caseId): int
+    {
+        $sql = 'SELECT DISTINCT ip.accidente_id FROM involucrados_personas_activos ip WHERE ip.persona_id=?';
+        $params = [$personaId];
+        if ($caseId > 0) {
+            $sql .= ' AND ip.accidente_id=?';
+            $params[] = $caseId;
+        }
+        $st = $this->pdo->prepare($sql);
+        $st->execute($params);
+        $cases = array_values(array_filter(array_map('intval', $st->fetchAll(PDO::FETCH_COLUMN)),
+            static fn(int $id): bool => \App\Support\Access::canEdit($id)));
+        if (count($cases) !== 1) {
+            throw new \InvalidArgumentException('Abre el certificado desde un expediente editable en el que participe esta persona.');
+        }
+        return $cases[0];
     }
 
     public function update(int $id, array $payload): void

@@ -42,7 +42,9 @@ final class DocumentoRmlService
 
     public function crear(array $input): int
     {
-        return $this->repository->create($this->payload($input, true));
+        $payload = $this->payload($input, true);
+        $payload[] = $this->repository->caseForPerson((int)$payload[0], (int)($input['accidente_id'] ?? 0));
+        return $this->repository->create($payload);
     }
 
     public function actualizar(int $id, array $input): void
@@ -51,7 +53,7 @@ final class DocumentoRmlService
             throw new InvalidArgumentException('No encontrado');
         }
 
-        $this->repository->update($id, $this->payload($input, false));
+        $this->repository->update($id, array_slice($this->payload($input, false), 1));
     }
 
     public function eliminar(int $id): ?int
@@ -79,21 +81,21 @@ final class DocumentoRmlService
             throw new InvalidArgumentException('Selecciona la persona.');
         }
         if ($numero === '') {
-            throw new InvalidArgumentException('Ingresa el número.');
+            throw new InvalidArgumentException('Ingresa el nÃºmero.');
         }
         if ($fecha === '' || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $fecha)) {
-            throw new InvalidArgumentException('Fecha inválida (YYYY-MM-DD).');
+            throw new InvalidArgumentException('Fecha invÃ¡lida (YYYY-MM-DD).');
         }
         if ($incap === false || $aten === false) {
-            throw new InvalidArgumentException('Incapacidad médico y Atención facultativo deben ser número de días o "No requiere".');
+            throw new InvalidArgumentException('Incapacidad mÃ©dico y AtenciÃ³n facultativo deben ser nÃºmero de dÃ­as o "No requiere".');
         }
 
         return [
             $personaId > 0 ? $personaId : null,
             $numero,
             $fecha,
-            $incap ?: null,
-            $aten ?: null,
+            $incap !== '' ? $incap : '0',
+            $aten !== '' ? $aten : '0',
             $obs !== '' ? $obs : null,
         ];
     }

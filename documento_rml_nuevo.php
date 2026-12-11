@@ -115,6 +115,7 @@ textarea{min-height:84px; resize:vertical}
   <?php if(!empty($err)): ?><div class="err"><?=h($err)?></div><?php endif; ?>
   <?php if($personaMissing): ?><div class="warn">Selecciona una persona v&aacute;lida antes de registrar el RML.</div><?php endif; ?>
   <form method="post" class="card" autocomplete="off">
+    <input type="hidden" name="accidente_id" value="<?= (int)($_GET['accidente_id'] ?? $_POST['accidente_id'] ?? 0) ?>">
     <input type="hidden" name="embed" value="<?= $embed ? '1' : '0' ?>">
     <input type="hidden" name="return_to" value="<?= h($return_to) ?>">
     <div class="grid">
