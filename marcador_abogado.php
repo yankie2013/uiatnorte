@@ -766,6 +766,7 @@ input[type="date"],input[type="time"],input[type="text"],select{width:100%;borde
 .footer-actions{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;margin-top:18px}
 @media(max-width:760px){.c6,.input-wrap.half,.span-6,.span-4,.span-3{grid-column:span 12}.hero h1{font-size:28px}}
 </style>
+<script src="assets/js/horas-24.js?v=<?= filemtime(__DIR__.'/assets/js/horas-24.js') ?>" defer></script>
 </head>
 <body>
 <div class="wrap">

@@ -246,6 +246,7 @@ body{background:var(--page);color:var(--text)}.wrap{max-width:1040px;margin:24px
 @media(max-width:700px){.agenda-list{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:460px){.agenda-list{grid-template-columns:minmax(0,1fr)}}
 </style>
+<script src="assets/js/horas-24.js?v=<?= filemtime(__DIR__.'/assets/js/horas-24.js') ?>" defer></script>
 </head>
 <body>
 <div class="wrap">

@@ -248,6 +248,7 @@ include __DIR__ . '/sidebar.php';
 <title>Editar Accidente | UIAT Norte</title>
 <link rel="stylesheet" href="assets/accidente.css?v=<?= (int) filemtime(__DIR__ . '/assets/accidente.css') ?>">
 <link rel="stylesheet" href="assets/vendor/leaflet/leaflet.css">
+<script src="assets/js/horas-24.js?v=<?= filemtime(__DIR__.'/assets/js/horas-24.js') ?>" defer></script>
 </head>
 <body>
 <div class="wrap">

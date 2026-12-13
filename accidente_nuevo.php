@@ -372,6 +372,7 @@ if (!$guidedEmbed) include __DIR__ . '/sidebar.php';
 <link rel="stylesheet" href="assets/vendor/leaflet/leaflet.css">
 <link rel="stylesheet" href="assets/css/accidente-nuevo.css?v=<?= (int) filemtime(__DIR__ . '/assets/css/accidente-nuevo.css') ?>">
 <?php if($guidedEmbed): ?><style>body{padding:0!important;background:white}.wrap{margin:0!important;padding:0!important;max-width:none!important}.title{display:none}.form-block{box-shadow:none}</style><?php endif; ?>
+<script src="assets/js/horas-24.js?v=<?= filemtime(__DIR__.'/assets/js/horas-24.js') ?>" defer></script>
 </head>
 <body class="accident-create" data-guided-embed="<?= $guidedEmbed ? '1' : '0' ?>">
 <?php if (\App\Support\Access::role()==='guardia' && !$guidedEmbed): ?><div style="max-width:1100px;margin:24px auto;padding:20px;background:#e2f3ee;border-radius:16px"><strong>1 · Datos del accidente → 2 · Vehículos → 3 · Personas → 4 · Entrega</strong><p>Completa los datos conocidos. Al guardar continuarás con los vehículos y las personas involucradas.</p></div><?php endif ?>

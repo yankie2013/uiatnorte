@@ -158,6 +158,7 @@ body{background:var(--page);color:var(--text)}.wrap{max-width:1020px;margin:24px
   .citation-create-page .citation-calendar iframe{height:360px!important}
 }
 </style>
+<script src="assets/js/horas-24.js?v=<?= filemtime(__DIR__.'/assets/js/horas-24.js') ?>" defer></script>
 </head>
 <body class="citation-create-page <?= $embed ? 'is-embed' : '' ?>">
 <div class="wrap">

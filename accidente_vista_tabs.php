@@ -7612,6 +7612,7 @@ $resumenInterventionRows = [
 <link rel="stylesheet" href="assets/css/expediente-compacto.css?v=<?= filemtime(__DIR__.'/assets/css/expediente-compacto.css') ?>">
 <link rel="stylesheet" href="assets/css/itp-glass.css?v=<?= filemtime(__DIR__.'/assets/css/itp-glass.css') ?>">
 <script src="assets/js/itp-sections.js?v=<?= filemtime(__DIR__ . '/assets/js/itp-sections.js') ?>" defer></script>
+<script src="assets/js/horas-24.js?v=<?= filemtime(__DIR__.'/assets/js/horas-24.js') ?>" defer></script>
 </head>
 <body class="uiat-case-view">
 <?php $uiatSidebarCssPreloaded = true; include __DIR__ . '/sidebar.php'; ?>

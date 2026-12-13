@@ -18,11 +18,13 @@ if($_SERVER['REQUEST_METHOD']==='POST') {
 Page::start('Comunicaciones de guardia');Page::notice($error,true);if(isset($_GET['ok']))Page::notice('Operación guardada.');
 $canCreate=in_array(Access::role(),['admin','guardia'],true);
 $row=[];
-if($id){$s=$pdo->prepare('SELECT c.*,u.nombre autor, j.nombre jefe, DATE_ADD(c.registrado_en,INTERVAL 12 HOUR) limite FROM comunicaciones_guardia c JOIN usuarios u ON u.id=c.creado_por LEFT JOIN usuarios j ON j.id=c.jefe_id WHERE c.id=?'.(Access::admin()?'':' AND c.eliminado_en IS NULL'));$s->execute([$id]);$row=$s->fetch();if(!$row){Page::notice('Comunicación no encontrada.',true);Page::end();exit;}}
+if($id){$s=$pdo->prepare('SELECT c.*,u.nombre autor, j.nombre jefe, DATE_ADD(c.registrado_en,INTERVAL 12 HOUR) limite FROM comunicaciones_guardia c JOIN usuarios u ON u.id=c.creado_por LEFT JOIN usuarios j ON j.id=c.jefe_id WHERE c.id=?'.(Access::admin()?'':' AND c.eliminado_en IS NULL'));$s->execute([$id]);$row=$s->fetch();if(!$row){Page::notice('Comunicación no encontrada.',true);echo '<script src="assets/js/horas-24.js?v=' . filemtime(__DIR__.'/assets/js/horas-24.js') . '" defer></script>';
+Page::end();exit;}}
 $edit=($id && Access::guardEditable($row,Access::id(),Access::role())) || (!$id && $canCreate && isset($_GET['nueva']));
 if ($id && !empty($row['accidente_id']) && empty($row['jefe_id']) && (int)$row['creado_por']===Access::id() && Access::role()==='guardia') {
     echo '<section><h2>Registro de accidente en preparación</h2><a class="button" href="guardia_registro.php?accidente_id='.(int)$row['accidente_id'].'">Continuar con vehículos y personas</a></section>';
-    Page::end();exit;
+    echo '<script src="assets/js/horas-24.js?v=' . filemtime(__DIR__.'/assets/js/horas-24.js') . '" defer></script>';
+Page::end();exit;
 }
 if($id || $edit){
     echo '<section><h2>'.($id?'Comunicación #'.$id:'Nueva comunicación').'</h2>';
@@ -58,4 +60,5 @@ if($id || $edit){
     foreach(array_slice($rows,0,50) as $c)echo '<tr><td>#'.$c['id'].'<br>'.Page::escape($c['registrado_en']).'</td><td>'.Page::escape(\App\Support\AccidentPlace::fromRecord($c)).'</td><td>'.Page::escape($c['comunicante']).'</td><td>'.Page::escape($c['jefe']??'Pendiente de asignación').'</td><td><a href="guardia.php?id='.$c['id'].'">Abrir</a></td></tr>';
     if(!$rows)echo '<tr><td colspan="5">Todavía no hay comunicaciones registradas.</td></tr>';echo '</tbody></table></div><div class="actions">';if($page>1)echo '<a href="?'.($deleted?'eliminadas=1&amp;':'').'pagina='.($page-1).'">Anterior</a>';if($more)echo '<a href="?'.($deleted?'eliminadas=1&amp;':'').'pagina='.($page+1).'">Siguiente</a>';echo '</div></section>';
 }
+echo '<script src="assets/js/horas-24.js?v=' . filemtime(__DIR__.'/assets/js/horas-24.js') . '" defer></script>';
 Page::end();

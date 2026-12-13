@@ -355,6 +355,7 @@ input:focus,select:focus,textarea:focus{outline:0;border-color:#60a5fa;box-shado
 .office-choice strong{font-size:21px}.office-choice>span:not(.office-choice-symbol){font-size:14px;line-height:1.5}.office-choice-symbol{font-size:26px}.office-choice b{align-self:flex-end;font-size:24px}
 @media(max-width:600px){.office-choice-grid{grid-template-columns:1fr}.office-mode-choice{margin:0 auto;padding:14px 4px}.office-choice{min-height:170px;padding:20px;gap:10px}}
 </style>
+<script src="assets/js/horas-24.js?v=<?= filemtime(__DIR__.'/assets/js/horas-24.js') ?>" defer></script>
 </head>
 <body class="<?= $embed ? 'is-embed' : '' ?>">
 <div class="wrap">
