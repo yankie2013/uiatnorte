@@ -45,7 +45,8 @@ final class InvolucradoPersonaRepository
         $st = $this->pdo->prepare('SELECT COALESCE(MAX(nn_numero),0)+1 FROM personas WHERE nn_accidente_id=?');
         $st->execute([$accidenteId]);
         $number = (int)$st->fetchColumn();
-        $sex = trim((string)($input['sexo'] ?? ''));
+        $sex = mb_strtoupper(trim((string)($input['sexo'] ?? '')), 'UTF-8');
+        $sex = match ($sex) { 'MASCULINO' => 'M', 'FEMENINO' => 'F', default => $sex };
         $age = trim((string)($input['edad_aproximada'] ?? ''));
         if (!in_array($sex, ['', 'M', 'F'], true)) throw new \InvalidArgumentException('Sexo inválido. Usa M o F.');
         if ($age !== '' && (!ctype_digit($age) || (int)$age > 120)) throw new \InvalidArgumentException('La edad aproximada debe estar entre 0 y 120.');

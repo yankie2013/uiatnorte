@@ -19,7 +19,7 @@ try {
     $identify=new PersonaNNService($p);
     $created=[];
     foreach ([$cases[0],$cases[0],$cases[1]] as $case) {
-        $service->registrar(['accidente_id'=>$case,'no_identificada'=>'1','rol_id'=>$role,'sexo'=>'M','edad_aproximada'=>'35','observaciones'=>'Descripción NN prueba']);
+        $service->registrar(['accidente_id'=>$case,'no_identificada'=>'1','rol_id'=>$role,'sexo'=>'Masculino','edad_aproximada'=>'35','observaciones'=>'Descripción NN prueba']);
         $query=$p->prepare('SELECT p.*,ip.id participante_id,ip.edad_snapshot FROM personas p JOIN involucrados_personas ip ON ip.persona_id=p.id WHERE ip.accidente_id=? AND p.es_nn=1 ORDER BY p.id DESC LIMIT 1');
         $query->execute([$case]); $created[]=$query->fetch();
     }
