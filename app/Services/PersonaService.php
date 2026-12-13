@@ -108,8 +108,8 @@ final class PersonaService
         $input = array_replace($existing, $input);
         $payload = $this->payload($input, $id);
         foreach (['num_doc', 'apellido_paterno', 'apellido_materno', 'nombres', 'fecha_nacimiento', 'departamento_nac', 'provincia_nac', 'distrito_nac', 'nombre_padre', 'nombre_madre'] as $field) {
-            $old = mb_strtoupper(trim((string) ($existing[$field] ?? '')), 'UTF-8');
-            $new = mb_strtoupper(trim((string) ($payload[$field] ?? '')), 'UTF-8');
+            $old = $this->upperText($existing[$field] ?? '');
+            $new = $this->upperText($payload[$field] ?? '');
             if ($old !== '' && $old !== $new) {
                 throw new InvalidArgumentException('El dato de identidad «'.$field.'» ya está registrado y es fijo. Solo se pueden completar datos vacíos.');
             }

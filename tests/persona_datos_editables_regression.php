@@ -12,6 +12,9 @@ try{
  $id=$service->create(['tipo_doc'=>'OTRO','nombres'=>'Prueba','apellido_paterno'=>'Identidad','apellido_materno'=>'Vacía']);
  $service->update($id,['fecha_nacimiento'=>'1990-01-02','nombre_padre'=>'Padre Prueba','domicilio'=>'Dirección nueva','celular'=>'999111222','numero_hijos'=>2]);
  $person=$service->find($id);personaCheck($person['fecha_nacimiento']==='1990-01-02','Completa nacimiento vacío.');personaCheck((int)$person['numero_hijos']===2,'Completa número de hijos.');
+ $p->exec("UPDATE personas SET nombre_madre='MADRE  DE\n PRUEBA' WHERE id=".$id);
+ $service->update($id,['nombre_madre'=>'Madre De Prueba','celular'=>'999111223']);
+ personaCheck($service->find($id)['nombre_madre']==="MADRE  DE\n PRUEBA",'Espacios y mayúsculas equivalentes permiten guardar y conservan identidad original.');
  $service->update($id,['estado_civil'=>'Casado','grado_instruccion'=>'Superior','numero_hijos'=>3,'domicilio'=>'Otra dirección','email'=>'prueba@example.com']);
  personaCheck((int)$service->find($id)['numero_hijos']===3,'Actualiza datos variables.');
  $blocked=false;try{$service->update($id,['fecha_nacimiento'=>'1991-01-02']);}catch(InvalidArgumentException $e){$blocked=true;}personaCheck($blocked,'Nacimiento ya registrado fijo en servicio.');

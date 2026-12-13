@@ -2575,7 +2575,7 @@ function render_editable_fields(array $record, array $fields, string $idPrefix =
         $value = (string) ($record[$valueKey] ?? ($field['value'] ?? ''));
         $inputId = $idPrefix !== '' ? $idPrefix . '-' . $name : $name;
         $attrs = [];
-        if (str_starts_with($idPrefix, 'persona-')) {
+        if (preg_match('/^(?:persona-|policia-persona-|propietario-persona-|familiar-persona-)/', $idPrefix)) {
             $identity = ['num_doc','apellido_paterno','apellido_materno','nombres','fecha_nacimiento','departamento_nac','provincia_nac','distrito_nac','nombre_padre','nombre_madre'];
             if ((in_array($name, $identity, true) && trim($value) !== '') || ($name === 'tipo_doc' && trim((string)($record['num_doc'] ?? '')) !== '')) {
                 if ($type === 'select') $field['disabled'] = true;
@@ -7613,6 +7613,7 @@ $resumenInterventionRows = [
 <link rel="stylesheet" href="assets/css/itp-glass.css?v=<?= filemtime(__DIR__.'/assets/css/itp-glass.css') ?>">
 <script src="assets/js/itp-sections.js?v=<?= filemtime(__DIR__ . '/assets/js/itp-sections.js') ?>" defer></script>
 <script src="assets/js/horas-24.js?v=<?= filemtime(__DIR__.'/assets/js/horas-24.js') ?>" defer></script>
+<style>.editable-shell [data-edit-view][hidden],.editable-shell .editable-form[hidden]{display:none!important}</style>
 </head>
 <body class="uiat-case-view">
 <?php $uiatSidebarCssPreloaded = true; include __DIR__ . '/sidebar.php'; ?>
