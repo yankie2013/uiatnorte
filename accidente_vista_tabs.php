@@ -9303,7 +9303,11 @@ $resumenInterventionRows = [
                     <div class="editable-toolbar">
                       <div></div>
                       <div class="editable-actions">
+                        <?php if (!empty($persona['es_nn'])): ?>
+                          <a class="btn-shell" data-participant-document data-document-title="Identificar persona NN" href="persona_identificar_nn.php?id=<?= (int)$persona['persona_id'] ?>&amp;return_to=<?= urlencode($_SERVER['REQUEST_URI'] ?? ('accidente_vista_tabs.php?accidente_id='.$accidente_id)) ?>">Identificar persona NN</a>
+                        <?php else: ?>
                         <button type="button" class="btn-shell js-edit-start" data-shell="persona-<?= (int) $persona['involucrado_id'] ?>">Editar persona</button>
+                        <?php endif; ?>
                       </div>
                     </div>
 

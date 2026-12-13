@@ -91,6 +91,11 @@ final class InvolucradoPersonaService
 
     public function registrar(array $input): array
     {
+        return $this->repository->transaction(fn() => $this->registrarDentroTransaccion($input));
+    }
+
+    private function registrarDentroTransaccion(array $input): array
+    {
         $accidenteId = (int) ($input['accidente_id'] ?? 0);
         $personaId = (int) ($input['persona_id'] ?? 0);
         $rolId = (int) ($input['rol_id'] ?? 0);
@@ -103,15 +108,25 @@ final class InvolucradoPersonaService
         if ($accidenteId <= 0) {
             throw new InvalidArgumentException('Selecciona un accidente.');
         }
-        if ($personaId <= 0) {
-            throw new InvalidArgumentException('Busca o crea una persona.');
+        $noIdentificada = (string)($input['no_identificada'] ?? '') === '1';
+        if ($personaId <= 0 && !$noIdentificada) {
+            throw new InvalidArgumentException('Busca o crea una persona, o selecciona persona no identificada.');
         }
         if ($rolId <= 0) {
             throw new InvalidArgumentException('Selecciona un rol.');
         }
 
         [$vehiculoId, $ordenPersona] = $this->resolverReglasRol($rolId, $vehiculoId, $ordenIn);
-        $this->repository->completarIdentidadVacia($personaId, $input);
+        if ($noIdentificada) {
+            $personaId = $this->repository->createNoIdentificada($accidenteId, $input);
+        } else {
+            $person = $this->repository->personaBasicaById($personaId);
+            if (!empty($person['nn_vinculada_id'])) throw new InvalidArgumentException('Este NN ya fue vinculado a una persona identificada. Usa su documento.');
+            if (!empty($person['es_nn']) && (int)$person['nn_accidente_id'] !== $accidenteId) {
+                throw new InvalidArgumentException('Un NN pertenece a su expediente. Registra otro NN para este caso.');
+            }
+            if (empty($person['es_nn'])) $this->repository->completarIdentidadVacia($personaId, $input);
+        }
         $snapshot = $this->snapshotDatos($personaId, $accidenteId, $input);
 
         $this->repository->createInvolucrado([
@@ -158,6 +173,9 @@ final class InvolucradoPersonaService
         if (!$actual) {
             throw new InvalidArgumentException('El participante ya no está disponible.');
         }
+        $person = $this->repository->personaBasicaById($personaId);
+        if (!empty($person['nn_vinculada_id']) || (!empty($person['es_nn']) && (int)$person['nn_accidente_id'] !== (int)$actual['accidente_id'])) throw new InvalidArgumentException('Selecciona una persona identificada o el NN de este expediente.');
+        if ((int)$actual['persona_id'] !== $personaId && !empty($this->repository->personaBasicaById((int)$actual['persona_id'])['es_nn'])) throw new InvalidArgumentException('Usa «Identificar persona NN» para conservar los documentos de esta persona.');
         $snapshot = $this->snapshotDatos($personaId, (int) $actual['accidente_id'], $input);
 
         $this->repository->updateInvolucrado($involucradoId, [

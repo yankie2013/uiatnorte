@@ -84,6 +84,8 @@ if ($_SERVER['REQUEST_METHOD']==='POST' && !isset($_GET['ajax'])) {
     $result = $service->registrar([
       'accidente_id' => (int)ipost('accidente_id',0),
       'persona_id' => (int)ipost('persona_id',0),
+      'no_identificada' => ipost('no_identificada',''),
+      'edad_aproximada' => ipost('edad_aproximada',''),
       'rol_id' => (int)ipost('rol_id',0),
       'vehiculo_id' => ipost('vehiculo_id','')==='' ? null : (int)ipost('vehiculo_id'),
       'lesion' => ipost('lesion','Ileso'),
@@ -250,7 +252,7 @@ html[data-theme-resolved="dark"] #formIP input,html[data-theme-resolved="dark"] 
 
 <div class="wrap">
   <h1 class="title">Nuevo involucrado – Persona</h1>
-  <div class="subtitle">Busca por DNI; si no existe, regístrala y se autocompleta.</div>
+  <div class="subtitle">Busca por DNI, registra una persona nueva o selecciona persona no identificada (NN).</div>
 
   <?php if($ok): ?><div class="ok">Guardado correctamente.</div><?php endif; ?>
   <?php if($err): ?><div class="err"><?=h($err)?></div><?php endif; ?>
@@ -265,6 +267,8 @@ html[data-theme-resolved="dark"] #formIP input,html[data-theme-resolved="dark"] 
     <?php if ($guidedEmbed || $accidente_id > 0): ?>
       <input type="hidden" name="accidente_id" id="accidente_id" value="<?= (int)$accidente_id ?>">
     <?php endif; ?>
+    <label style="display:flex;align-items:center;gap:8px"><input type="checkbox" name="no_identificada" id="no_identificada" value="1" style="width:20px;min-height:20px"> Persona no identificada (NN)</label>
+    <p id="nnHelp" class="subtitle" hidden>Se creará un NN independiente para este expediente. La numeración se asigna al guardar; no requiere documento ni nombres. Indica los datos conocidos y describe a la persona en Observaciones.</p>
     <div<?= $guidedEmbed ? '' : ' class="grid-2"' ?>>
       <?php if (!$guidedEmbed && $accidente_id <= 0): ?>
       <div>
@@ -296,7 +300,7 @@ html[data-theme-resolved="dark"] #formIP input,html[data-theme-resolved="dark"] 
 
     <div class="grid-3">
       <div><label>DNI</label><input type="text" id="dni_show" name="num_doc" readonly></div>
-      <div><label>Edad</label><input type="number" id="edad" readonly></div>
+      <div><label>Edad</label><input type="number" id="edad" name="edad_aproximada" min="0" max="120" readonly></div>
       <div><label>Sexo</label><input type="text" id="sexo" name="sexo" readonly></div>
     </div>
 
@@ -435,7 +439,7 @@ async function cargarVehiculos(){
     j.forEach(it=>{
       const o=document.createElement('option'); o.value=it.id; o.textContent=it.t; sel.appendChild(o);
     });
-    const requestedVehicle = <?= json_encode((string) (int) iget('vehiculo_id', 0)) ?>;
+    const requestedVehicle = <?= json_encode((string) (int) ipost('vehiculo_id', iget('vehiculo_id', 0))) ?>;
     if (aid === <?= json_encode((string) $accidente_id) ?> && Array.from(sel.options).some(o => o.value === requestedVehicle)) sel.value = requestedVehicle;
   }catch(_){}
 }
@@ -461,6 +465,7 @@ function limpiarPersona(){
   });
 }
 function cargarPersona(p){
+  if ($('#no_identificada').checked) return;
   $('#persona_id').value = p.id;
   $('#dni').value = p.num_doc || '';
   $('#nombres').value = p.nombres || '';
@@ -474,6 +479,20 @@ function cargarPersona(p){
   });
   ['nombres','ap','am','dni_show','sexo',...camposFicha].forEach(k=>{const campo=$('#'+k);if(campo) campo.readOnly = String(campo.value).trim() !== '';});
 }
+function aplicarNoIdentificada(){
+  const nn = $('#no_identificada').checked;
+  limpiarPersona();
+  $('#dni').value = '';
+  $('#nnHelp').hidden = !nn;
+  ['dni','btnBuscarDNI'].forEach(id => $('#'+id).disabled = nn);
+  $all('[data-modalxl]').forEach(button => button.disabled = nn);
+  $('#edad').readOnly = !nn;
+  $('#sexo').readOnly = !nn;
+  $('#sexo').placeholder = nn ? 'M / F (opcional)' : '';
+  $('#edad').previousElementSibling.textContent = nn ? 'Edad aproximada (opcional)' : 'Edad';
+  ['nombres','ap','am','dni_show',...camposFicha].forEach(id => $('#'+id).readOnly = true);
+}
+$('#no_identificada').addEventListener('change', aplicarNoIdentificada);
 $('#dni').addEventListener('input', ()=>{
   if ($('#dni').value.trim() !== $('#dni_show').value) limpiarPersona();
 });
@@ -491,7 +510,7 @@ $('#btnBuscarDNI').addEventListener('click', async ()=>{
       return;
     }
     const j = await r.json();
-    if ($('#dni').value.trim() !== dni || $('#accidente_id').value !== accId) return;
+    if ($('#no_identificada').checked || $('#dni').value.trim() !== dni || $('#accidente_id').value !== accId) return;
     $('#schemaWarning').style.display = j.schema_ready === false ? 'block' : 'none';
     if(j.ok){
       cargarPersona(j.persona);
@@ -569,6 +588,16 @@ if (initialRole) {
   if (option) roleSelect.value = option.value;
 }
 applyRoleVehicleRequirement(); // al cargar
+<?php if ($err !== '' && ipost('no_identificada','') === '1'): ?>
+$('#no_identificada').checked = true;
+aplicarNoIdentificada();
+const datosNN = <?= json_encode(array_intersect_key($_POST, array_flip(['sexo','edad_aproximada','rol_id','lesion','detenido','orden_persona','observaciones','ocupacion','estado_civil','grado_instruccion','numero_hijos','domicilio','domicilio_departamento','domicilio_provincia','domicilio_distrito','celular','email'])), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
+Object.entries(datosNN).forEach(([name, value]) => {
+  const field = document.getElementById('formIP').elements.namedItem(name);
+  if (field) field.value = value;
+});
+applyRoleVehicleRequirement();
+<?php endif; ?>
 
 /* -------- Botones submit -------- */
 document.getElementById('btnNext').addEventListener('click', ()=>{ document.getElementById('next').value='1'; });

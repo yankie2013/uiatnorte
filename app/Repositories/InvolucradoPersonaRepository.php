@@ -13,6 +13,47 @@ final class InvolucradoPersonaRepository
     {
     }
 
+    public function transaction(callable $work): mixed
+    {
+        $owner = !$this->pdo->inTransaction();
+        $savepoint = 'nn_'.bin2hex(random_bytes(6));
+        if ($owner) $this->pdo->beginTransaction();
+        else $this->pdo->exec('SAVEPOINT '.$savepoint);
+        try {
+            $result = $work();
+            if ($owner) $this->pdo->commit();
+            else $this->pdo->exec('RELEASE SAVEPOINT '.$savepoint);
+            return $result;
+        } catch (\Throwable $e) {
+            if ($this->pdo->inTransaction()) {
+                if ($owner) $this->pdo->rollBack();
+                else { $this->pdo->exec('ROLLBACK TO SAVEPOINT '.$savepoint); $this->pdo->exec('RELEASE SAVEPOINT '.$savepoint); }
+            }
+            throw $e;
+        }
+    }
+
+    public function createNoIdentificada(int $accidenteId, array $input): int
+    {
+        if (!in_array('es_nn', $this->pdo->query('SHOW COLUMNS FROM personas')->fetchAll(PDO::FETCH_COLUMN), true)) {
+            throw new \InvalidArgumentException('Falta aplicar la migración de personas NN en este servidor.');
+        }
+        // Lock the case, so two simultaneous saves cannot allocate the same number.
+        $lock = $this->pdo->prepare('SELECT id FROM accidentes WHERE id=? FOR UPDATE');
+        $lock->execute([$accidenteId]);
+        if (!$lock->fetchColumn()) throw new \InvalidArgumentException('Expediente no encontrado.');
+        $st = $this->pdo->prepare('SELECT COALESCE(MAX(nn_numero),0)+1 FROM personas WHERE nn_accidente_id=?');
+        $st->execute([$accidenteId]);
+        $number = (int)$st->fetchColumn();
+        $sex = trim((string)($input['sexo'] ?? ''));
+        $age = trim((string)($input['edad_aproximada'] ?? ''));
+        if (!in_array($sex, ['', 'M', 'F'], true)) throw new \InvalidArgumentException('Sexo inválido. Usa M o F.');
+        if ($age !== '' && (!ctype_digit($age) || (int)$age > 120)) throw new \InvalidArgumentException('La edad aproximada debe estar entre 0 y 120.');
+        $st = $this->pdo->prepare("INSERT INTO personas(tipo_doc,num_doc,nombres,apellido_paterno,apellido_materno,sexo,edad,es_nn,nn_accidente_id,nn_numero) VALUES ('OTRO',NULL,?,'','',?,?,1,?,?)");
+        $st->execute(['NN '.str_pad((string)$number,2,'0',STR_PAD_LEFT), $sex ?: null, $age === '' ? null : (int)$age, $accidenteId, $number]);
+        return (int)$this->pdo->lastInsertId();
+    }
+
     public function accidentes(): array
     {
         $sql = "SELECT id, CONCAT('#',id,' - ',DATE_FORMAT(fecha_accidente,'%Y-%m-%d %H:%i'),' - ',COALESCE(lugar,'')) AS nom
@@ -77,7 +118,7 @@ final class InvolucradoPersonaRepository
         }
         $available = array_fill_keys($this->pdo->query('SHOW COLUMNS FROM personas')->fetchAll(PDO::FETCH_COLUMN), true);
         $fields = [
-            'id', 'tipo_doc', 'num_doc', 'nombres', 'apellido_paterno', 'apellido_materno',
+            'nn_identificada_en', 'nn_vinculada_id', 'es_nn', 'nn_accidente_id', 'nn_numero', 'id', 'tipo_doc', 'num_doc', 'nombres', 'apellido_paterno', 'apellido_materno',
             'sexo', 'edad', 'fecha_nacimiento', 'nacionalidad', 'departamento_nac',
             'provincia_nac', 'distrito_nac', 'nombre_padre', 'nombre_madre', 'ocupacion',
             'estado_civil', 'grado_instruccion', 'numero_hijos', 'domicilio',

@@ -19,5 +19,6 @@ message('participant.ready');message('participant.saved');
 const state=JSON.parse(w.sessionStorage.getItem('participant-editor-return:/accidente_vista_tabs.php:50'));
 assert.equal(state.block,'persona-12-acta');assert.deepEqual(state.tabs,['#unidades-informe']);
 dialog.close();d.querySelector('a[href*="rml"]').click();assert.equal(dialog.open,true);assert.match(frame.src,/documento_rml_nuevo/);dialog.close();
+const identify=d.createElement('a');identify.href='persona_identificar_nn.php?id=71';identify.dataset.participantDocument='';identify.dataset.documentTitle='Identificar persona NN';d.body.append(identify);identify.click();assert.equal(dialog.open,true);assert.match(frame.src,/persona_identificar_nn/);assert.match(frame.src,/case_embed=1/);dialog.close();
 const remove=d.querySelector('a[href*=eliminar]');const event=new w.MouseEvent('click',{bubbles:true,cancelable:true,button:0});remove.dispatchEvent(event);assert.equal(event.defaultPrevented,false);assert.equal(dialog.open,false);
 dom.window.close();console.log('PASS: source links, participant entry points, context, same-origin/source messages, cancel/dirty protection, save/refresh state and excluded deletion routes.');

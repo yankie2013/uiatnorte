@@ -23,6 +23,7 @@ $inv = $repo->involucradoById($inv_id);
 if(!$inv){ header('Location: involucrados_personas_listar.php'); exit; }
 
 $accidente_id = (int)$inv['accidente_id'];
+$personaNN = $repo->personaBasicaById((int)$inv['persona_id']);
 if(\App\Support\Access::role()==='guardia'){
  $check=$pdo->prepare('SELECT rbac_guardia_draft(?)');$check->execute([$accidente_id]);
  if(!$check->fetchColumn()){http_response_code(403);exit('El plazo de 12 horas terminó o este registro pertenece a otro usuario.');}
@@ -163,6 +164,10 @@ if (!\App\Support\CaseParticipantEmbed::active()) include __DIR__ . '/sidebar.ph
   </div>
 
   <h1>Editar participación</h1>
+  <?php if (!empty($personaNN['es_nn'])): ?>
+    <p class="note">Persona no identificada. Para completar su identidad o vincular sus documentos a una ficha existente:</p>
+    <a class="btn" href="persona_identificar_nn.php?id=<?= (int)$inv['persona_id'] ?>&amp;return_to=<?= urlencode($returnTo) ?><?= \App\Support\CaseParticipantEmbed::active() ? '&amp;case_embed=1' : '' ?>">Identificar persona NN</a>
+  <?php endif; ?>
   <div class="note">Busca por DNI para reemplazar la persona asociada si corresponde. Si el rol requiere vehículo, selecciónalo.</div>
 
   <?php if($ok): ?><div class="ok">✅ <?=h($ok)?></div><?php endif; ?>
