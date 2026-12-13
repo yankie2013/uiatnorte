@@ -13,7 +13,7 @@ $editBlocks=[];
   </div>
   <?php foreach($report['units'] as $index=>$unit): ?>
   <article class="uri-unit-panel" id="uri-panel-<?= $esc($unit['key']) ?>" role="tabpanel" aria-labelledby="uri-tab-<?= $esc($unit['key']) ?>" data-unit-panel="<?= $esc($unit['key']) ?>" <?= $index===0?'':'hidden' ?>>
-    <div class="uri-unit-toolbar"><span><?= $esc($unit['label'].($unit['plates']!==''?' · '.$unit['plates']:'')) ?></span><a class="btn-shell btn-docx uri-download" href="word_unidades_informe.php?accidente_id=<?= $case ?>&amp;unidad=<?= $esc(rawurlencode($unit['key'])) ?>">Descargar Word</a></div>
+    <div class="uri-unit-toolbar"><span><?= $esc($unit['label'].($unit['plates']!==''?' · '.$unit['plates']:'')) ?></span><button type="button" class="btn-shell" data-report-preview="unit" aria-haspopup="dialog">Preview</button><a class="btn-shell btn-docx uri-download" href="word_unidades_informe.php?accidente_id=<?= $case ?>&amp;unidad=<?= $esc(rawurlencode($unit['key'])) ?>">Descargar Word</a></div>
     <div class="uri-paper">
       <h3 class="uri-document-title">I. DE LAS UNIDADES DE TRÁNSITO</h3>
       <?php foreach(Outline::build($unit) as $block): ?>
@@ -85,3 +85,6 @@ $editBlocks=[];
 </div>
 <script type="application/json" id="uri-report-context"><?= json_encode($editBlocks,JSON_UNESCAPED_UNICODE|JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT) ?></script>
 <script src="assets/js/unidades-informe.js?v=<?= filemtime(__DIR__.'/../assets/js/unidades-informe.js') ?>" defer></script>
+
+<link rel="stylesheet" href="assets/css/informe-preview.css?v=<?= filemtime(__DIR__.'/../assets/css/informe-preview.css') ?>">
+<script src="assets/js/informe-preview.js?v=<?= filemtime(__DIR__.'/../assets/js/informe-preview.js') ?>" defer></script>

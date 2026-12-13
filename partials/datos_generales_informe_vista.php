@@ -16,7 +16,10 @@ $renderPerson = static function (array $person) use ($esc, $editable): void {
 <div class="tab-panel main-module-panel dgi-report">
   <div class="dgi-toolbar">
     <div><h2>Datos Generales Informe</h2><p>Información del expediente organizada según la plantilla del informe policial.</p></div>
-    <a class="btn-shell btn-docx" href="word_informe_datos_generales.php?accidente_id=<?= $case ?>">Descargar Word</a>
+    <div class="dgi-toolbar-actions">
+      <button type="button" class="btn-shell" data-dgi-preview aria-haspopup="dialog">Preview</button>
+      <a class="btn-shell btn-docx" href="word_informe_datos_generales.php?accidente_id=<?= $case ?>">Descargar Word</a>
+    </div>
   </div>
   <div class="inner-tabs nav nav-tabs flex-nowrap" id="datos-generales-informe-tabs" role="tablist" aria-label="Apartados de datos generales">
     <?php foreach (['presentacion'=>'1. Presentación', 'ocurrencia'=>'2. Ocurrencia policial', 'situacion'=>'3. Situación', 'antecedentes'=>'4. Antecedentes', 'diligencias'=>'5. Diligencias efectuadas', 'documentos'=>'6. Documentos recibidos'] as $id=>$label): ?>

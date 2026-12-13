@@ -63,3 +63,18 @@
 .dgi-intervention-section [data-paragraph-draft]{margin-top:6px;min-height:70px}
 .dgi-paragraph-add{margin-top:10px}
 .dgi-paragraph-items [data-paragraph-editing]{background:rgba(92,155,235,.08);border-radius:8px}
+
+/* Complete, read-only view of the six report sections. */
+.dgi-toolbar-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.dgi-preview-modal{width:min(1100px,96vw);max-width:96vw;max-height:92dvh;padding:0 20px 24px;border:1px solid #c6d8ed;border-radius:18px;background:#edf2f8;color:#26364d;overflow:auto;box-shadow:0 28px 85px #142f5550}
+.dgi-preview-modal::backdrop{background:#13264280}
+.dgi-preview-header{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px 0;background:#edf2f8}
+.dgi-preview-header h2{font-size:18px;margin:0}
+.dgi-preview-note{font-size:13px;line-height:1.5;margin:0 auto 16px;max-width:850px;color:#53657b}
+.dgi-preview-paper{max-width:850px;margin:auto;padding:35px 45px;background:white;color:#111;box-shadow:0 3px 18px #26364d18;overflow-wrap:anywhere;font-family:Arial,sans-serif}
+.dgi-preview-paper .dgi-paper{padding:0!important;margin:0 0 24px;border:0;border-radius:0;box-shadow:none;background:white;color:#111}
+.dgi-preview-paper .dgi-section-head{margin-bottom:14px}
+.dgi-preview-paper h3{font-size:16px;text-decoration:underline}
+.dgi-preview-paper .dgi-dash-list{line-height:1.6;text-align:justify}
+.dgi-preview-paper .dgi-fields dt{color:#111}
+@media(max-width:650px){.dgi-preview-modal{padding:0 10px 16px}.dgi-preview-paper{padding:22px 16px}.dgi-preview-header h2{font-size:16px}.dgi-preview-paper .dgi-report-title{text-align:center}}

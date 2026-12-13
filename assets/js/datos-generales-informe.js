@@ -65,6 +65,41 @@
     }
     draft.value='';editor.querySelector('[data-paragraph-add]').textContent='+ Agregar párrafo';syncList(editor);
   };
+  const preview=document.createElement('dialog');
+  preview.className='dgi-preview-modal';
+  preview.setAttribute('aria-labelledby','dgi-preview-title');
+  const previewHeader=document.createElement('header');
+  previewHeader.className='dgi-preview-header';
+  const previewTitle=document.createElement('h2');
+  previewTitle.id='dgi-preview-title';previewTitle.textContent='Vista previa del informe completo';
+  const previewClose=document.createElement('button');
+  previewClose.type='button';previewClose.className='btn-shell';previewClose.textContent='Cerrar';
+  previewHeader.append(previewTitle,previewClose);
+  const previewNote=document.createElement('p');
+  previewNote.className='dgi-preview-note';
+  previewNote.textContent='Vista de los apartados 1 al 6 con los cambios actuales. Guarda los cambios antes de descargar Word. La paginación y el formato final dependen de la plantilla de Word.';
+  const previewPaper=document.createElement('div');previewPaper.className='dgi-preview-paper';
+  preview.append(previewHeader,previewNote,previewPaper);report.append(preview);
+  const previewOpener=report.querySelector('[data-dgi-preview]');
+  previewClose.addEventListener('click',()=>preview.close());
+  preview.addEventListener('close',()=>previewOpener.focus({preventScroll:true}));
+  previewOpener.addEventListener('click',()=>{
+    listEditors.forEach(commitParagraph);
+    previewPaper.replaceChildren();
+    for(const key of ['presentacion','ocurrencia','situacion','antecedentes','diligencias','documentos']){
+      const source=report.querySelector(`#dgi-${key} > .dgi-paper`);
+      if(!source)continue;
+      const copy=source.cloneNode(true);
+      // Show only report content, without form controls or editing guidance.
+      copy.querySelectorAll('button,a.btn-shell,.dgi-note,.dgi-intervention-actions,.dgi-paragraph-controls,input,textarea,label').forEach(node=>node.remove());
+      copy.querySelectorAll('[id],[for]').forEach(node=>{node.removeAttribute('id');node.removeAttribute('for');});
+      copy.querySelectorAll('[data-dgi-list-editor]').forEach(node=>node.removeAttribute('data-dgi-list-editor'));
+      copy.querySelectorAll('[data-paragraph-text]').forEach(node=>node.removeAttribute('data-paragraph-text'));
+      if(key==='presentacion')copy.querySelector('.dgi-section-head')?.remove();
+      previewPaper.append(copy);
+    }
+    preview.showModal();preview.scrollTop=0;previewClose.focus({preventScroll:true});
+  });
   listEditors.forEach(editor=>{
     editor.addEventListener('click',event=>{
       const button=event.target.closest('button');if(!button)return;

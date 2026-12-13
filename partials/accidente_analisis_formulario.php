@@ -18,12 +18,12 @@ $reportTitles = [
 <fieldset <?= $reportCanEdit ? '' : 'disabled' ?> style="border:0;padding:0;margin:0;min-width:0">
 <div class="report-analysis-groups"></div>
 <div class="report-analysis-footer">
+<button type="button" class="btn-shell" data-report-preview="analysis" aria-haspopup="dialog">Preview</button>
 <a class="btn-shell report-word-download" href="word_analisis_descargar.php?accidente_id=<?= (int) $accidente_id ?>&amp;seccion=<?= h($section) ?>" aria-label="Descargar Word de <?= h($title) ?>" title="Exporta los datos guardados">Descargar Word</a>
-<button class="report-analysis-save" type="submit" aria-label="Guardar <?= h(mb_strtolower($title)) ?>">
+<button <?= $reportCanEdit ? '' : 'disabled' ?> class="report-analysis-save" type="submit" aria-label="Guardar <?= h(mb_strtolower($title)) ?>">
 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h12l4 4v12a2 2 0 0 1-2 2Z"/><path d="M7 3v6h10V3M7 21v-8h10v8"/></svg>
 <span>Guardar análisis</span>
 </button>
 </div>
-</fieldset>
 <span class="report-analysis-status" role="status" aria-live="polite"></span>
 </form>

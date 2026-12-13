@@ -327,3 +327,6 @@ $reportCanEdit = $reportAnalysisError === '' && \App\Support\Access::canEdit($ac
 <script src="assets/js/accidente-descripcion-editor.js?v=<?= filemtime(__DIR__ . '/../assets/js/accidente-descripcion-editor.js') ?>" defer></script>
 <script src="assets/js/accidente-infracciones-editor.js?v=<?= filemtime(__DIR__ . '/../assets/js/accidente-infracciones-editor.js') ?>" defer></script>
 <script src="assets/js/accidente-analisis-informe.js?v=<?= filemtime(__DIR__ . '/../assets/js/accidente-analisis-informe.js') ?>" defer></script>
+
+<link rel="stylesheet" href="assets/css/informe-preview.css?v=<?= filemtime(__DIR__.'/../assets/css/informe-preview.css') ?>">
+<script src="assets/js/informe-preview.js?v=<?= filemtime(__DIR__.'/../assets/js/informe-preview.js') ?>" defer></script>
