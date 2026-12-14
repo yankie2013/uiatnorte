@@ -16,14 +16,14 @@ final class ZonaConflictoConsideraciones
             $article=preg_match('/^(camioneta|motocicleta|bicicleta|trimoto|motoneta|unidad)\b/u',$type)?'de la ':'del ';
             $plate=UnidadesInformeService::plate($vehicle);
             $identity=$article.$type.' de placa de rodaje '.$plate;
-            $movement=(string)($narratives['vehiculo'][(string)($vehicle['involucrado_id']??'')]['sentido']??'');
+            $movement=UnidadesInformeOutline::narrativeText($narratives['vehiculo'][(string)($vehicle['involucrado_id']??'')]??[],'Sentido de circulación','sentido');
             $items[]=['texto'=>self::movement($identity,$movement)];
         }
         foreach($people as $person){
             if(!str_contains(mb_strtolower((string)($person['rol']??'')),'peat'))continue;
             $name=trim(implode(' ',array_filter([$person['nombres']??'',$person['apellido_paterno']??'',$person['apellido_materno']??''])));
             $identity='del peatón '.($name!==''?$name:'no identificado');
-            $movement=(string)($narratives['persona'][(string)($person['id']??'')]['desplazamiento']??'');
+            $movement=UnidadesInformeOutline::narrativeText($narratives['persona'][(string)($person['id']??'')]??[],'Sentido de desplazamiento','desplazamiento');
             $items[]=['texto'=>self::movement($identity,$movement)];
         }
         $items[]=['texto'=>self::LAST];return $items;

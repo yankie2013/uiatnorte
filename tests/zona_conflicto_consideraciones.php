@@ -28,3 +28,12 @@ checkConflict($first!==false&&$last!==false&&$first<$last,'Word incluye extremos
 checkConflict(count(array_filter($text,fn($line)=>$line===Z::FIRST))===1,'Word no duplica inspección heredada.');
 checkConflict(array_search('Adicional de prueba.',$text,true)<$last,'Adicionales antes del último guion.');
 echo "PASS: Word mantiene orden y no duplica guiones fijos.\n";
+// The report editor stores its visible text in apartados, even when base fields are empty.
+$edited=['vehiculo'=>[80=>['apartados'=>['sentido-de-circulacion-base'=>['texto'=>'Por la calzada registrada en el apartado.']]]],
+    'persona'=>[10=>['desplazamiento'=>'Texto anterior.','apartados'=>['sentido-de-desplazamiento-base'=>['texto'=>'Por la acera guardada en b.']]]]];
+$visible=Z::automatic($vehicles,$people,$edited);
+checkConflict(str_contains($visible[1]['texto'],'por la calzada registrada en el apartado.'),'Lee edición visible de vehículo sin texto base.');
+checkConflict(str_contains($visible[3]['texto'],'por la acera guardada en b.')&&!str_contains($visible[3]['texto'],'Texto anterior'),'Prioriza b. del peatón sobre texto base anterior.');
+$edited['persona'][10]['apartados']['sentido-de-desplazamiento-base']=null;
+checkConflict(str_contains(Z::automatic($vehicles,$people,$edited)[3]['texto'],'Texto anterior.'),'Restaurar apartado recupera texto base.');
+echo "PASS: ediciones de apartados, precedencia y restauración de movimientos.\n";

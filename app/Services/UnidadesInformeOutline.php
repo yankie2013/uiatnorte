@@ -9,6 +9,11 @@ final class UnidadesInformeOutline
         $text=strtr(mb_strtolower($text,'UTF-8'),['á'=>'a','é'=>'e','í'=>'i','ó'=>'o','ú'=>'u','ñ'=>'n','ü'=>'u']);
         return trim(preg_replace('/[^a-z0-9]+/','-',$text),'-');
     }
+    /** Same text override used by the report editor and derived report sections. */
+    public static function narrativeText(array $narrative,string $title,string $field):string {
+        $override=$narrative['apartados'][self::slug($title).'-base']??null;
+        return (string)(is_array($override)&&isset($override['texto'])?$override['texto']:($narrative[$field]??''));
+    }
     private static function join(array $parts): string {
         $parts=array_values(array_filter($parts,static fn($p)=>trim((string)$p)!==''));
         return $parts?implode(', ',$parts).'.':'';
