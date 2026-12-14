@@ -116,6 +116,15 @@ final class Access
         $s->execute([$case, self::id()]);
         return (bool) $s->fetchColumn();
     }
+    public static function canDeleteExpedienteRow(array $row): bool {
+        if ((int)($row['id'] ?? 0) <= 0 || !empty($row['eliminado_en'])) return false;
+        return self::admin() || (self::role()==='jefe_emi' && (int)($row['responsable_id'] ?? 0)===self::id() && self::id()>0);
+    }
+    public static function canDeleteExpediente(int $case): bool {
+        $s=Database::connection()->prepare('SELECT id,responsable_id,eliminado_en FROM accidentes WHERE id=?');
+        $s->execute([$case]);
+        return self::canDeleteExpedienteRow($s->fetch(PDO::FETCH_ASSOC) ?: []);
+    }
     public static function canDeletePendingTask(int $case): bool {
         if (self::admin()) return true;
         if (self::role() !== 'jefe_emi' || $case <= 0) return false;
@@ -179,6 +188,10 @@ final class Access
         }
         $action=implode(' ',array_filter([$_POST['action']??'',$_POST['accion']??'',$_POST['do']??'',$_GET['action']??'',$_GET['accion']??''], 'is_scalar'));
         $deleting=preg_match('/eliminar|delete|_delete|\bdel\b|\bborrar\b/i',$script.' '.$action);
+        $caseDeletion = $deleting && ($script==='accidente_eliminar.php' || (in_array($script,['gestion_expedientes.php','expediente_estado.php'],true) && trim($action)==='eliminar'));
+        if ($caseDeletion && !self::canDeleteExpediente((int)($_POST['id'] ?? $_GET['id'] ?? 0))) {
+            http_response_code(403); exit('Solo el administrador o el JEFE EMI responsable puede eliminar este expediente.');
+        }
         $pendingTaskDeletion = $deleting && in_array($script, ['diligenciapendiente_eliminar.php', 'diligenciapendiente_listar.php', 'diligenciapendiente_ver.php'], true);
         if ($pendingTaskDeletion && !self::admin()) {
             $taskId = (int) ($_POST['id'] ?? $_GET['id'] ?? 0);
@@ -194,7 +207,7 @@ final class Access
         if ($caseRecordDeletion && !self::canDeleteCaseRecord(self::caseRecordDeletionCase($script, (int) ($_GET['id'] ?? $_POST['id'] ?? $_GET['itp_id'] ?? $_POST['itp_id'] ?? 0)))) {
             http_response_code(403); exit('Solo el responsable del expediente o el administrador puede eliminar este registro.');
         }
-        if($deleting && !self::admin() && !$pendingTaskDeletion && !$participantDeletion && !$caseRecordDeletion) {http_response_code(403);exit('Solo el administrador puede eliminar registros.');}
+        if($deleting && !self::admin() && !$pendingTaskDeletion && !$participantDeletion && !$caseRecordDeletion && !$caseDeletion) {http_response_code(403);exit('Solo el administrador puede eliminar registros.');}
         // Se bloquean también las rutas de diagnóstico que realizan escrituras sin un formulario.
         if(preg_match('/^(tmp_|test_|.*_diag\.php|.*_debug\.php)/',$script) && !self::admin()) {header('Location: index.php', true, 303);exit;}
         $post=($_SERVER['REQUEST_METHOD']??'GET')==='POST';

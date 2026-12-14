@@ -65,10 +65,14 @@ final class ExpedienteAccessService
                     $this->pdo->prepare('UPDATE accidentes SET responsable_id=?,asignado_en=NOW() WHERE id=?')->execute([$target,$case]);
                     $this->pdo->prepare('UPDATE expediente_colaboradores SET revocado_en=NOW() WHERE accidente_id=? AND revocado_en IS NULL')->execute([$case]);
                     $this->pdo->prepare("UPDATE expediente_transferencias SET estado='cancelada',resuelto_en=NOW() WHERE accidente_id=? AND estado='pendiente'")->execute([$case]);break;
-                case 'eliminar': case 'restaurar':
-                    if(!Access::admin() || trim($reason)==='')throw new RuntimeException('Solo el administrador puede eliminar o restaurar, indicando un motivo.');
-                    if($action==='eliminar')$this->pdo->prepare('UPDATE accidentes SET eliminado_en=NOW(),eliminado_por=?,motivo_eliminacion=? WHERE id=?')->execute([$actor,$reason,$case]);
-                    else $this->pdo->prepare('UPDATE accidentes SET eliminado_en=NULL,eliminado_por=NULL,motivo_eliminacion=NULL WHERE id=?')->execute([$case]);
+                case 'eliminar':
+                    if(!Access::canDeleteExpedienteRow($row))throw new RuntimeException('Solo el administrador o el JEFE EMI responsable puede eliminar este expediente.');
+                    if(trim($reason)==='')throw new RuntimeException('Indica el motivo de la eliminación.');
+                    $this->pdo->prepare('UPDATE accidentes SET eliminado_en=NOW(),eliminado_por=?,motivo_eliminacion=? WHERE id=?')->execute([$actor,$reason,$case]);
+                    break;
+                case 'restaurar':
+                    if(!Access::admin() || trim($reason)==='')throw new RuntimeException('Solo el administrador puede restaurar, indicando un motivo.');
+                    $this->pdo->prepare('UPDATE accidentes SET eliminado_en=NULL,eliminado_por=NULL,motivo_eliminacion=NULL WHERE id=?')->execute([$case]);
                     break;
                 default: throw new RuntimeException('Acción desconocida.');
             }

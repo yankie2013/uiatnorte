@@ -50,7 +50,7 @@ foreach($tables as $table) {
                 $guard .= " OR rbac_guardia_draft(OLD.id)";
                 $extra="IF NOT (NEW.creado_por <=> OLD.creado_por) OR NOT (NEW.creado_en <=> OLD.creado_en) THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='La autoría y fecha original son inmutables'; END IF;
 IF (NOT (NEW.responsable_id <=> OLD.responsable_id) OR NOT (NEW.asignado_en <=> OLD.asignado_en)) AND COALESCE(@rbac_assignment,0)<>1 THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='Use el flujo de transferencia'; END IF;
-IF (NOT (NEW.eliminado_en <=> OLD.eliminado_en) OR NOT (NEW.eliminado_por <=> OLD.eliminado_por)) AND NOT rbac_admin() THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='Solo el administrador elimina registros'; END IF;
+".\App\Support\ExpedienteDeletionPolicy::rule()."
 IF NOT (NEW.latitud <=> OLD.latitud) OR NOT (NEW.longitud <=> OLD.longitud) THEN SET NEW.ubicacion_verificada=0; END IF;
 IF NEW.ubicacion_verificada=1 AND (NEW.latitud IS NULL OR NEW.longitud IS NULL) THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='No puede verificar sin coordenadas'; END IF;
 IF NEW.primera_actuacion_en IS NULL AND COALESCE(@rbac_assignment,0)=0 THEN SET NEW.primera_actuacion_en=NOW(); END IF;";

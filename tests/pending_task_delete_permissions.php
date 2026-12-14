@@ -30,7 +30,7 @@ try {
     try { $s=$pdo->prepare('UPDATE accidentes SET eliminado_en=NOW(),eliminado_por=? WHERE id=?'); $s->execute([$task['responsable_id'],$task['accidente_id']]); }
     catch (PDOException $e) { if ($e->getCode() !== '45000') throw $e; $denied=true; }
     finally { $pdo->rollBack(); }
-    $assert($denied, 'JEFE EMI no debe eliminar el expediente.');
+    $assert($denied, 'El encargado no puede eliminar un expediente sin indicar motivo.');
     echo "PASS: encargado autorizado; otros perfiles bloqueados; expediente protegido. Pruebas revertidas.\n";
 } finally {
     if ($pdo->inTransaction()) $pdo->rollBack();

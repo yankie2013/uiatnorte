@@ -467,7 +467,7 @@ $clearFiltersUrl = 'accidente_listar.php' . ($clearFilterParams !== [] ? ('?' . 
    QUERY BASE
 ============================ */
 // âžœ AÃ±adimos a.estado, a.folder y a.priority
-$sql = "SELECT a.id,a.registro_sidpol,a.tipo_registro,a.nro_informe_policial,a.lugar,a.fecha_accidente,a.estado,a.folder,a.priority,a.latitud,a.longitud,c.nombre AS comisaria, ud.nombre AS distrito,
+$sql = "SELECT a.id,a.responsable_id,a.registro_sidpol,a.tipo_registro,a.nro_informe_policial,a.lugar,a.fecha_accidente,a.estado,a.folder,a.priority,a.latitud,a.longitud,c.nombre AS comisaria, ud.nombre AS distrito,
                archive_transfer.informe_remision,archive_transfer.oficio_remision,
                archive_transfer.resuelto_en AS archivo_aceptado_en,
                archive_receiver.nombre AS archivo_aceptado_por,archive_receiver.grado AS archivo_aceptado_grado,
@@ -2017,12 +2017,14 @@ html[data-theme-resolved="dark"] .acc-actions-item.is-danger:hover{background:#4
                   <a class="acc-actions-item" href="<?= h($caseLink((int)$r['id'],['tab'=>'documentos','subtab'=>'oficios'])) ?>"><span aria-hidden="true">📨</span>Oficios</a>
                   <a class="acc-actions-item" href="<?= h($caseLink((int)$r['id'],['tab'=>'documentos','subtab'=>'recibidos'])) ?>"><span aria-hidden="true">📥</span>Documentos recibidos</a>
                   <a class="acc-actions-item" href="<?= h($caseLink((int)$r['id'],['tab'=>'documentos','subtab'=>'actas'])) ?>"><span aria-hidden="true">📝</span>Actas</a>
+                  <?php if (\App\Support\Access::canDeleteExpedienteRow($r)): ?>
                   <div class="acc-actions-divider" aria-hidden="true"></div>
                   <form class="acc-actions-form" action="accidente_eliminar.php" method="post"
-                        onsubmit="return confirm('Eliminar este accidente de forma permanente?');">
+                        >
                     <input type="hidden" name="id" value="<?= (int)$r['id'] ?>">
                     <button class="acc-actions-item is-danger" type="submit"><span aria-hidden="true">🗑️</span>Eliminar</button>
                   </form>
+                  <?php endif; ?>
                 </div>
               </div>
             </div>
@@ -2139,8 +2141,8 @@ html[data-theme-resolved="dark"] .acc-actions-item.is-danger:hover{background:#4
   </td>
   <td class="td-actions" role="cell">
     <a class="btn small" href="word_caratula_accidente.php?accidente_id=<?= (int)$r['id'] ?>" title="Descargar carátula resumen">Carátula</a>
-    <?php if (!$isArchivo): ?><form action="accidente_eliminar.php" method="post" style="display:inline"
-          onsubmit="return confirm('Eliminar este accidente de forma permanente?');">
+    <?php if (!$isArchivo && \App\Support\Access::canDeleteExpedienteRow($r)): ?><form action="accidente_eliminar.php" method="post" style="display:inline"
+          >
       <input type="hidden" name="id" value="<?= (int)$r['id'] ?>">
       <button class="btn danger small btn-x" title="Eliminar" aria-label="Eliminar">&times;</button>
     </form><?php endif; ?>
