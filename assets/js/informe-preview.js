@@ -2,6 +2,33 @@
   if (window.uiatReportPreviewReady) return;
   window.uiatReportPreviewReady = true;
   document.addEventListener('click', event => {
+    const full = event.target.closest('[data-full-report-preview]');
+    if (full && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) {
+      event.preventDefault();
+      if (document.querySelector('.informe-complete-preview-modal')) return;
+      const dialog = document.createElement('dialog');
+      dialog.className = 'informe-preview-modal informe-complete-preview-modal';
+      dialog.setAttribute('aria-labelledby', 'complete-preview-title');
+      const header = document.createElement('header');
+      const title = document.createElement('h2');
+      title.id = 'complete-preview-title'; title.textContent = 'Vista previa del informe completo';
+      const close = document.createElement('button');
+      close.type = 'button'; close.className = 'btn-shell'; close.textContent = 'Cerrar';
+      const status = document.createElement('p');
+      status.className = 'informe-preview-note'; status.setAttribute('role', 'status');
+      status.textContent = 'Preparando el informe completo…';
+      const frame = document.createElement('iframe');
+      frame.title = 'Contenido guardado del informe policial completo';
+      frame.setAttribute('sandbox', 'allow-same-origin allow-downloads');
+      frame.src = full.href;
+      frame.addEventListener('load', () => {status.hidden = true;});
+      header.append(title, close); dialog.append(header, status, frame);
+      document.body.append(dialog);
+      close.addEventListener('click', () => dialog.close());
+      dialog.addEventListener('close', () => {frame.src = 'about:blank'; dialog.remove(); full.focus({preventScroll:true});});
+      dialog.showModal(); close.focus({preventScroll:true});
+      return;
+    }
     const opener = event.target.closest('[data-report-preview]');
     if (!opener) return;
     const unit = opener.dataset.reportPreview === 'unit';

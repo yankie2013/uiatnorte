@@ -12,3 +12,5 @@
 .informe-preview-paper .report-analysis-group{padding-right:0!important}
 .informe-preview-paper .report-analysis-head{position:static!important}
 @media(max-width:650px){.informe-preview-modal{padding:0 10px 16px}.informe-preview-paper{padding:22px 14px}.informe-preview-modal>header h2{font-size:16px}}
+
+.informe-complete-preview-modal{width:min(1200px,96vw);height:92dvh;padding-bottom:16px;overflow:hidden}.informe-complete-preview-modal iframe{display:block;width:100%;height:calc(100% - 66px);border:1px solid #c6d8ed;border-radius:10px;background:#fff}.informe-complete-preview-modal:has([role="status"]:not([hidden])) iframe{height:calc(100% - 105px)}
