@@ -47,7 +47,7 @@
               ['Descripción analítica', '#analisis-descripcion .report-analysis-groups'],
               ['Daños y lesiones', '#analisis-danos-lesiones .report-analysis-groups'],
               ['Evidencias', '#analisis-evidencias .report-analysis-groups'],
-              ['Participantes', '#case-participants-content'],
+              ['Unidades participantes del informe', '.uri-report > .uri-unit-panel'],
               ['ITP', '#itp .module-card']
             ];
             if (includeIntegral) sources.splice(4, 0, ['Análisis integral', '#analisis-integral .report-analysis-groups']);
@@ -74,23 +74,14 @@
               [...tabs.children].forEach((button, i) => {button.setAttribute('aria-selected', String(i === index)); button.tabIndex = i === index ? 0 : -1;});
               panel.setAttribute('aria-labelledby', `${prefix}-reference-tab-${index}`); panel.replaceChildren();
               const nodes = document.querySelectorAll(sources[index][1]);
-              if (sources[index][0] === 'Participantes') {
-                const grid = document.createElement('div'); grid.className = 'report-reference-people';
-                const source = nodes[0];
-                source?.querySelectorAll('.overview-person-info').forEach(info => {
-                  const card = document.createElement('article'); card.className = 'report-reference-person';
-                  const copy = copyReference(info);
-                  for (const element of [copy, ...copy.querySelectorAll('*')]) {element.removeAttribute('class'); element.removeAttribute('style');}
-                  card.append(copy);
-                  const unit = info.closest('.participant-overview-unit');
-                  const vehicles = unit?.querySelectorAll('.overview-vehicle-identity');
-                  if (vehicles?.length) {
-                    const vehicle = document.createElement('p'); vehicle.className = 'report-reference-person-vehicle';
-                    vehicle.textContent = [...vehicles].map(item => item.textContent.trim().replace(/\s+/g, ' ')).join(' · '); card.append(vehicle);
-                  }
-                  grid.append(card);
-                });
-                panel.append(grid);
+              if (sources[index][0] === 'Unidades participantes del informe') {
+                if(nodes.length){
+                  const select=document.createElement('select');select.className='report-reference-unit-select';select.setAttribute('aria-label','Unidad participante del informe');
+                  const content=document.createElement('div');content.className='report-reference-unit-content';
+                  nodes.forEach((source,i)=>{const tab=document.getElementById(source.getAttribute('aria-labelledby'));select.append(new Option(tab?.textContent.trim().replace(/\s+/g,' ')||source.querySelector('.uri-unit-toolbar span')?.textContent||`Unidad ${i+1}`,String(i)));});
+                  const showUnit=()=>{const copy=copyReference(nodes[Number(select.value)]);copy.querySelectorAll('.uri-unit-toolbar,.uri-section-actions,.report-review-controls').forEach(node=>node.remove());copy.removeAttribute('role');copy.removeAttribute('aria-labelledby');content.replaceChildren(copy);};
+                  select.addEventListener('change',showUnit);panel.append(select,content);showUnit();
+                }
               } else {
                 for (const source of nodes) panel.append(copyReference(source));
               }

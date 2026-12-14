@@ -141,3 +141,6 @@ html[data-theme-resolved="dark"] .uiat-case-view .main-panel-itp{background:line
 .description-conflict-area {margin:1em 0 1em 1em;break-inside:avoid;}
 .description-conflict-area h6 {font-size:inherit;margin:0;}
 .description-conflict-area p {text-align:justify;margin:0 0 0 1.4em;}
+.report-reference-unit-select {max-width:100%;padding:.6em;border:1px solid #bcd4ef;border-radius:8px;background:white;color:#24578d;font:inherit;margin-bottom:1em;}
+.report-reference-unit-content .uri-unit-panel {display:block;margin:0;}
+.report-reference-unit-content .uri-paper {width:auto;max-width:100%;margin:0;box-shadow:none;}

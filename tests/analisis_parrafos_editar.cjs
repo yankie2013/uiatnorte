@@ -21,6 +21,15 @@ const clickText = (root, label) => {
 const tick = () => new Promise(resolve => setImmediate(resolve));
 (async () => {
   {
+    const {dom,doc}=setup('integral',{parrafos:[]});
+    const source=doc.createElement('div');source.className='uri-report';source.innerHTML='<button id="unit-test-a">UT-1 TEST-A</button><button id="unit-test-b">Peatón TEST-B</button><article class="uri-unit-panel" aria-labelledby="unit-test-a"><div class="uri-paper">Desplazamiento guardado A<button>Editar</button></div></article><article class="uri-unit-panel" hidden aria-labelledby="unit-test-b"><div class="uri-paper">Desplazamiento guardado B</div></article>';doc.body.append(source);
+    clickText(doc.querySelector('[data-group="parrafos"]'),'Añadir párrafo');
+    const dialog=doc.querySelector('dialog');clickText(dialog,'Unidades participantes del informe');
+    const content=dialog.querySelector('.report-reference-unit-content');assert.match(content.textContent,/Desplazamiento guardado A/);assert.equal(content.querySelector('button'),null);
+    const select=dialog.querySelector('.report-reference-unit-select');assert.equal(select.options.length,2);select.value='1';select.dispatchEvent(new dom.window.Event('change'));assert.match(content.textContent,/Desplazamiento guardado B/);assert.equal(content.firstElementChild.hidden,false);assert.equal(source.lastElementChild.hidden,true);
+    dom.window.close();console.log('Referencias del informe: selector por unidad, texto vigente y consulta sin alterar origen OK');
+  }
+  {
     const {dom,doc}=setup('danos-lesiones',{parrafos:[]},{deceasedReferences:[
       {label:'Persona de prueba A',sources:{levantamiento:'Lesiones del acta A',protocolo:'Lesiones de necropsia A'}},
       {label:'Persona de prueba B',sources:{levantamiento:'Lesiones del acta B',protocolo:''}}
