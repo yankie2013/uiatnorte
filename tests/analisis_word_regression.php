@@ -72,7 +72,7 @@ foreach([
 'CREATE TABLE accidentes_activos(id INTEGER, lugar TEXT, registro_sidpol TEXT, cod_dep TEXT, cod_prov TEXT, cod_dist TEXT)',
 'CREATE TABLE ubigeo_distrito(cod_dep TEXT,cod_prov TEXT,cod_dist TEXT,nombre TEXT)',
 'CREATE TABLE accidente_analisis_informe(accidente_id INTEGER,seccion TEXT,contenido TEXT,version INTEGER NOT NULL DEFAULT 1,PRIMARY KEY(accidente_id,seccion))',
-'CREATE TABLE involucrados_vehiculos_activos(accidente_id INTEGER,vehiculo_id INTEGER)',
+'CREATE TABLE involucrados_vehiculos_activos(accidente_id INTEGER,vehiculo_id INTEGER,id INTEGER)',
 'CREATE TABLE vehiculos(id INTEGER,placa TEXT,tipo_id INTEGER)',
 'CREATE TABLE tipos_vehiculo(id INTEGER,nombre TEXT)',
 'CREATE TABLE involucrados_personas_activos(id INTEGER,accidente_id INTEGER,vehiculo_id INTEGER,persona_id INTEGER,rol_id INTEGER)',
@@ -80,7 +80,7 @@ foreach([
 'CREATE TABLE participacion_persona(Id INTEGER,Nombre TEXT)',
 'CREATE TABLE itp_activos(id INTEGER,accidente_id INTEGER,fecha_itp TEXT,hora_itp TEXT,forma_via TEXT,descripcion_via1 TEXT,señalizacion_via1 TEXT,localizacion_unidades TEXT)',
 ] as $sql)$db->exec($sql);
-$db->exec("INSERT INTO accidentes_activos VALUES(1,'Lugar guardado','PRUEBA','15','01','17');INSERT INTO ubigeo_distrito VALUES('15','01','17','Los Olivos');INSERT INTO tipos_vehiculo VALUES(2,'Automóvil');INSERT INTO vehiculos VALUES(8,'TEST-123',2);INSERT INTO involucrados_vehiculos_activos VALUES(1,8);INSERT INTO personas VALUES(7,'Persona','Prueba','QA');INSERT INTO participacion_persona VALUES(1,'Conductor');INSERT INTO involucrados_personas_activos VALUES(9,1,8,7,1);INSERT INTO itp_activos VALUES(3,1,'2026-11-26','08:00','Vía anterior','Anterior','Anterior','');INSERT INTO itp_activos VALUES(4,1,'2026-11-27','08:30','Vía actual','Descripción actual','Marcas actuales','Peatón: Lugar');");
+$db->exec("INSERT INTO accidentes_activos VALUES(1,'Lugar guardado','PRUEBA','15','01','17');INSERT INTO ubigeo_distrito VALUES('15','01','17','Los Olivos');INSERT INTO tipos_vehiculo VALUES(2,'Automóvil');INSERT INTO vehiculos VALUES(8,'TEST-123',2);INSERT INTO involucrados_vehiculos_activos VALUES(1,8,80);INSERT INTO personas VALUES(7,'Persona','Prueba','QA');INSERT INTO participacion_persona VALUES(1,'Conductor');INSERT INTO involucrados_personas_activos VALUES(9,1,8,7,1);INSERT INTO itp_activos VALUES(3,1,'2026-11-26','08:00','Vía anterior','Anterior','Anterior','');INSERT INTO itp_activos VALUES(4,1,'2026-11-27','08:30','Vía actual','Descripción actual','Marcas actuales','Peatón: Lugar');");
 [$loaded,$loadedContext]=AnalisisWordService::load($db,1,'descripcion');
 assertAnalysisWord($loaded['contenido']['vias'][0]['control']==='Marcas actuales'&&$loadedContext['accidente']['distrito']==='Los Olivos','Debe cargar ITP más reciente y distrito.');
 $insert=$db->prepare('INSERT INTO accidente_analisis_informe(accidente_id,seccion,contenido) VALUES(?,?,?)');

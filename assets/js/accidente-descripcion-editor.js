@@ -21,9 +21,16 @@
     return result;
   };
   window.ReportDescriptionEditor = ({context, rows, head, heading, empty, add, save, status}) => {
+    const first='La Inspección Técnico Policial, realizada en el lugar del evento.', last='Parte de la secuencia del accidente.';
+    const key=text=>String(text||'').toLocaleLowerCase('es').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
+    const automatic=()=>context.conflictConsiderations||[{texto:first},{texto:last}];
+    const extras=items=>{const seen=new Set([...automatic(),{texto:first},{texto:last}].map(item=>key(item.texto)));return items.filter(item=>{const value=key(item.texto);if(!value||seen.has(value))return false;seen.add(value);return true;});};
+    const considered=items=>[{texto:first},...automatic().filter(item=>![key(first),key(last)].includes(key(item.texto))),...extras(items),{texto:last}];
+    const dashList=items=>{const list=el('ul','','description-conflict-bullets');items.forEach(item=>list.append(el('li',item.texto)));return list;};
     const withDefaults = data => {
       data.inspeccion ||= {};
       for(const key of ['medidas','evidencias','vias','consideraciones','aproximaciones','posiciones']) data[key] ||= [];
+      data.consideraciones=extras(data.consideraciones);
       data.vias.forEach(road=>{
         const remaining=[];
         for(const raw of String(road.medidas||'').split(/\r?\n|,(?=\s*[-–•])/)){
@@ -75,7 +82,7 @@
       const findings=section('8. Referente a las Evidencias');
       ['Biológica','Material','Física'].forEach((type,index)=>{findings.append(el('h5',String.fromCharCode(97+index)+'. Evidencia '+type));values.evidencias.filter(item=>item.tipo===type).forEach(item=>{paragraph(findings,item.detalle);paragraph(findings,item.ubicacion);});});
       const conflict=section('9. Zona de conflicto');
-      if(values.consideraciones.length){conflict.append(el('h5','Teniendo en consideración lo siguiente:'));const list=el('ul');values.consideraciones.forEach(item=>list.append(el('li',item.texto)));conflict.append(list);}
+      conflict.append(el('h5','Teniendo en consideración lo siguiente:'),dashList(considered(values.consideraciones)));
       const zones=[['impacto','a. Área de impacto de las unidades participantes'],['despiste','b. Punto de despiste'],['volcadura','c. Área de volcadura'],['caida','d. Área de caída']];
       zones.forEach(([type,label])=>{conflict.append(el('h5',label));values.aproximaciones.filter(item=>item.tipo===type).forEach(item=>{if(item.titulo)conflict.append(el('h6',item.titulo));paragraph(conflict,item.descripcion);});});
       values.aproximaciones.filter(item=>!item.tipo).forEach(item=>{conflict.append(el('h5',item.titulo));paragraph(conflict,item.descripcion);});
@@ -106,12 +113,12 @@
       };
       const cards = (key, fields, addLabel) => {
         const list=el('div','', 'description-edit-cards');list.dataset.kind=key;
-        const draw=()=>{list.replaceChildren();draft[key].forEach((item,index)=>{const card=el('section','', 'description-edit-card');const header=el('div','', 'description-card-head');header.append(el('strong',`${index+1}.`),button('Quitar',()=>{draft[key].splice(index,1);draw();}));card.append(header);const grid=el('div','', 'description-fields');fields.filter(([name])=>name!=='medidas'||item.medidas).forEach(([name,label,type])=>grid.append(field(item,name,name==='medidas'?'Medidas anteriores sin estructura (revisar)':label,type || 'textarea')));card.append(grid);list.append(card);});};
+        const draw=()=>{list.replaceChildren();draft[key].forEach((item,index)=>{const card=el('section','', 'description-edit-card');const header=el('div','', 'description-card-head');header.append(el('strong',key==='consideraciones'?'-':`${index+1}.`),button('Quitar',()=>{draft[key].splice(index,1);draw();}));card.append(header);const grid=el('div','', 'description-fields');fields.filter(([name])=>name!=='medidas'||item.medidas).forEach(([name,label,type])=>grid.append(field(item,name,name==='medidas'?'Medidas anteriores sin estructura (revisar)':label,type || 'textarea')));card.append(grid);list.append(card);});};
         const add=button(addLabel,()=>{if(draft[key].length>=200){message.textContent='Máximo 200 registros.';return;}draft[key].push({});draw();list.lastElementChild?.querySelector('input,textarea')?.focus();});panel.append(add,list);draw();
       };
       const entries=[['Inspección',()=>{
         const grid=el('div','', 'description-fields');for(const [key,label,type] of [['fecha','Fecha de inspección','date'],['hora','Hora','time'],['lugar','Lugar de inspección y distrito','text'],['llegada','1. Llegada al lugar del evento'],['metodo','2. Método utilizado para ingresar a la escena'],['perennizacion','3. Perennización (una técnica por línea)'],['clima','6. Condiciones climatéricas'],['referencia','7. Punto de Referencia (P.R.)']])grid.append(field(draft.inspeccion,key,label,type || 'textarea'));panel.append(grid);
-      }],['Vías',()=>cards('vias',roadFields,'Añadir vía')],['Medidas',()=>cards('medidas',[['detalle','Qué se está midiendo','text'],['valor','Medida (m.)','measurement']],'Añadir medida')],['Evidencias',()=>{panel.append(el('p','Tipo, hallazgo y ubicación compartidos con ITP y Análisis de evidencias.'));SceneFields.list(panel,draft.evidencias,'evidencias');}],['Zona de conflicto',()=>{panel.append(el('h4','a. Elementos considerados'));cards('consideraciones',[['texto','Elemento considerado']],'Añadir consideración');panel.append(el('h4','b. Áreas establecidas por aproximación'));cards('aproximaciones',[['tipo','Tipo de zona','select-zone'],['titulo','Título o detalle (opcional)','text'],['descripcion','Descripción, medidas y ubicación respecto al punto de referencia']],'Añadir área');}],['Posiciones finales',()=>{panel.append(el('p','Corresponde a Localización de unidades en ITP.'));SceneFields.list(panel,draft.posiciones,'posiciones',context.positionCandidates||[]);}]];
+      }],['Vías',()=>cards('vias',roadFields,'Añadir vía')],['Medidas',()=>cards('medidas',[['detalle','Qué se está midiendo','text'],['valor','Medida (m.)','measurement']],'Añadir medida')],['Evidencias',()=>{panel.append(el('p','Tipo, hallazgo y ubicación compartidos con ITP y Análisis de evidencias.'));SceneFields.list(panel,draft.evidencias,'evidencias');}],['Zona de conflicto',()=>{panel.append(el('h4','a. Elementos considerados'),el('p','La inspección y la secuencia se incluyen siempre. Los desplazamientos se reutilizan de las unidades participantes guardadas.'),dashList(considered([]).slice(0,-1)));cards('consideraciones',[['texto','Consideración adicional']],'Añadir consideración adicional');panel.append(dashList([{texto:last}]));panel.append(el('h4','b. Áreas establecidas por aproximación'));cards('aproximaciones',[['tipo','Tipo de zona','select-zone'],['titulo','Título o detalle (opcional)','text'],['descripcion','Descripción, medidas y ubicación respecto al punto de referencia']],'Añadir área');}],['Posiciones finales',()=>{panel.append(el('p','Corresponde a Localización de unidades en ITP.'));SceneFields.list(panel,draft.posiciones,'posiciones',context.positionCandidates||[]);}]];
       const activate=index=>{activeIndex=index;reviewHolders.forEach((holder,i)=>{holder.hidden=i!==index;});[...tabs.children].forEach((tab,i)=>{tab.setAttribute('aria-selected',String(i===index));tab.tabIndex=i===index?0:-1;});panel.setAttribute('aria-labelledby','description-edit-tab-'+index);panel.replaceChildren();entries[index][1]();window.uiatReportReview?.paint();};
       entries.forEach(([label],index)=>{const tab=button(label,()=>activate(index));tab.id='description-edit-tab-'+index;tab.setAttribute('role','tab');tab.setAttribute('aria-controls',panel.id);tab.addEventListener('keydown',event=>{let next;if(event.key==='ArrowRight')next=(index+1)%entries.length;if(event.key==='ArrowLeft')next=(index+entries.length-1)%entries.length;if(next!==undefined){event.preventDefault();activate(next);tabs.children[next].focus();}});tabs.append(tab);});
       if(source.options.length)toolbar.append(el('span','Reutilizar datos de ITP:'),source,button('Usar esta ITP',()=>{const itp=context.inspectionSources.find(item=>String(item.id)===source.value);const shared=clone({evidencias:draft.evidencias,posiciones:draft.posiciones,referencia:draft.inspeccion.referencia});draft=withDefaults(seed(itp,draft));draft.evidencias=shared.evidencias;draft.posiciones=shared.posiciones;draft.inspeccion.referencia=shared.referencia;draft.inspeccion.lugar=context.accidentPlace || '';activate(0);message.textContent='Se copiaron la llegada y las vías de la ITP. Evidencias, punto de referencia y posiciones finales se mantienen compartidos.';}));
@@ -149,10 +156,13 @@
       editor.addEventListener('change',()=>window.uiatReportReview?.paint());
       editor.addEventListener('click',()=>queueMicrotask(()=>window.uiatReportReview?.paint()));
       actions.append(cancel,submit);dialog.append(title,editor,message,actions);
-      dialog.addEventListener('close',()=>{[...tabs.children].forEach((tab,index)=>window.uiatReportReview?.unregister('descripcion:'+reviewParts[index],tab));dialog.remove();});
+      const refreshReferences=()=>{if(activeIndex===4)activate(4);};
+      document.addEventListener('report-review-references',refreshReferences);
+      dialog.addEventListener('close',()=>{document.removeEventListener('report-review-references',refreshReferences);[...tabs.children].forEach((tab,index)=>window.uiatReportReview?.unregister('descripcion:'+reviewParts[index],tab));dialog.remove();});
       document.body.append(dialog);activate(0);dialog.showModal();
 
     };
+    document.addEventListener('report-review-references',event=>{if(Array.isArray(event.detail.conflictConsiderations)){context.conflictConsiderations=event.detail.conflictConsiderations;render();}});
     document.addEventListener('case-scene-updated',()=>{applyScene();render();});
     render();add.addEventListener('click',openModal);return()=>clone(values);
   };

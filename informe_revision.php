@@ -14,5 +14,5 @@ try{
         if(!in_array($_POST['revisado']??null,['0','1'],true))throw new RuntimeException('Estado de revisión no válido.');
         $states=$service->set($case,(string)($_POST['apartado']??''),$_POST['revisado']==='1',(string)($_POST['hash']??''),Access::actor());
     }else $states=$service->get($case);
-    echo json_encode(['ok'=>true,'states'=>$states,'editable'=>Access::canEdit($case)],JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR);
+    echo json_encode(['ok'=>true,'states'=>$states,'conflictConsiderations'=>$service->conflictConsiderations,'editable'=>Access::canEdit($case)],JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR);
 }catch(Throwable $e){if($e->getCode()===409)http_response_code(409);if(http_response_code()<400)http_response_code(422);error_log('Revisión informe / '.($case??0).': '.$e->getMessage());echo json_encode(['ok'=>false,'message'=>$e instanceof PDOException?'No se pudo guardar la revisión. Inténtalo nuevamente.':$e->getMessage()],JSON_UNESCAPED_UNICODE);}

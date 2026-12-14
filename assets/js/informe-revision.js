@@ -45,12 +45,13 @@
       if (tab) {tab.dataset.reviewState = keys.length > 0 && checked === keys.length ? 'reviewed' : 'pending'; tab.title = `${checked} de ${keys.length} apartados revisados`;}
     }
   };
+  const references=data=>{if(Array.isArray(data.conflictConsiderations))document.dispatchEvent(new CustomEvent('report-review-references',{detail:{conflictConsiderations:data.conflictConsiderations}}));};
   const read = async () => {
     const request = ++requestId;
     const response = await fetch('informe_revision.php?accidente_id=' + encodeURIComponent(root.dataset.caseId), {credentials:'same-origin', cache:'no-store'});
     const data = await response.json(); if (!response.ok || !data.ok) throw Error(data.message || 'No se pudo cargar la revisión.');
     if (request !== requestId) return;
-    states = data.states; editable = data.editable; paint();
+    states = data.states; editable = data.editable; references(data); paint();
   };
   async function change(key) {
     if (busy || !editable) return;
@@ -65,7 +66,7 @@
       Object.entries({accidente_id:root.dataset.caseId, apartado:key, revisado:reviewed ? '1':'0', hash:states[key]?.hash || '', _csrf:root.dataset.csrf}).forEach(([k,v]) => body.append(k,v));
       const response = await fetch('informe_revision.php', {method:'POST', body, credentials:'same-origin'});
       const data = await response.json(); if (!response.ok || !data.ok) throw Error(data.message || 'No se pudo guardar la revisión.');
-      requestId++; states = data.states; message.textContent = 'Revisión guardada.';
+      requestId++; states = data.states; references(data); message.textContent = 'Revisión guardada.';
     } catch (error) {message.textContent = error instanceof SyntaxError ? 'Verifica tu sesión y vuelve a intentar.' : error.message;}
     finally {busy = false; paint();}
   }

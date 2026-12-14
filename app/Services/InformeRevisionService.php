@@ -10,6 +10,7 @@ final class InformeRevisionService
 {
     public const SECTION='revision-informe';
     public const DESCRIPTION_PARTS=['inspeccion','vias','medidas','evidencias','conflicto','posiciones'];
+    public array $conflictConsiderations=[];
     public function __construct(private PDO $pdo){}
 
     public static function hashes(array $general,array $units,array $analysis):array
@@ -23,7 +24,7 @@ final class InformeRevisionService
         foreach($units['units'] as $unit)$items['unidad:'.$unit['key']]=UnidadesInformeOutline::build($unit);
         foreach($analysis as $key=>[$data,$context]){
             $references=match($key){
-                'descripcion'=>array_intersect_key($context['accidente'],array_flip(['lugar','cod_dep','cod_prov','cod_dist','distrito'])),
+                'descripcion'=>[array_intersect_key($context['accidente'],array_flip(['lugar','cod_dep','cod_prov','cod_dist','distrito'])),$context['conflictConsiderations']??[]],
                 'velocidad'=>$context['vehicles'],
                 'causalidad','infracciones'=>$context['people'],
                 default=>[],
@@ -33,7 +34,7 @@ final class InformeRevisionService
                 $content=DescripcionAnaliticaService::withDefaults($data['contenido']??[]);
                 $roads=array_map(static function(array $road):array{unset($road['medidas']);return $road;},$content['vias']??[]);
                 $legacy=[];foreach($content['vias']??[] as $road)if(trim((string)($road['medidas']??''))!=='')$legacy[]=['nombre'=>$road['nombre']??'','medidas'=>$road['medidas']];
-                $parts=['inspeccion'=>$content['inspeccion']??[],'vias'=>$roads,'medidas'=>[$content['medidas']??[],$legacy],'evidencias'=>$content['evidencias']??[],'conflicto'=>[$content['consideraciones']??[],$content['aproximaciones']??[]],'posiciones'=>$content['posiciones']??[]];
+                $parts=['inspeccion'=>$content['inspeccion']??[],'vias'=>$roads,'medidas'=>[$content['medidas']??[],$legacy],'evidencias'=>$content['evidencias']??[],'conflicto'=>[ZonaConflictoConsideraciones::compose($context['conflictConsiderations']??[],$content['consideraciones']??[]),$content['aproximaciones']??[]],'posiciones'=>$content['posiciones']??[]];
                 foreach($parts as $part=>$value)$items['descripcion:'.$part]=$value;
             }
         }
@@ -50,6 +51,7 @@ final class InformeRevisionService
         $general=\App\Support\DatosGeneralesInforme\load($this->pdo,$case);
         $units=(new UnidadesInformeService($this->pdo))->load($case);
         $analysis=[];foreach(InformeCompletoWordService::ANALYSIS_ORDER as $section)$analysis[$section]=AnalisisWordService::load($this->pdo,$case,$section);
+        $this->conflictConsiderations=$analysis['descripcion'][1]['conflictConsiderations'];
         return self::hashes($general,$units,$analysis);
     }
     public static function states(array $hashes,array $saved):array

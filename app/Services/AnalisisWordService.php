@@ -50,7 +50,7 @@ final class AnalisisWordService
             $data=['infracciones'=>$sections['causalidad']['infracciones'] ?? []];
         }
         $vehicles=[];
-        foreach ($query('SELECT v.id, v.placa, tv.nombre AS tipo FROM involucrados_vehiculos_activos iv JOIN vehiculos v ON v.id=iv.vehiculo_id LEFT JOIN tipos_vehiculo tv ON tv.id=v.tipo_id WHERE iv.accidente_id=?', [$case]) as $v) $vehicles[(int)$v['id']]=$v;
+        foreach ($query('SELECT v.id, iv.id AS involucrado_id, v.placa, tv.nombre AS tipo FROM involucrados_vehiculos_activos iv JOIN vehiculos v ON v.id=iv.vehiculo_id LEFT JOIN tipos_vehiculo tv ON tv.id=v.tipo_id WHERE iv.accidente_id=?', [$case]) as $v) $vehicles[(int)$v['id']]=$v;
         $people=[];
         foreach ($query('SELECT ip.id, ip.vehiculo_id, pp.Nombre AS rol, p.nombres, p.apellido_paterno, p.apellido_materno FROM involucrados_personas_activos ip JOIN personas p ON p.id=ip.persona_id LEFT JOIN participacion_persona pp ON pp.Id=ip.rol_id WHERE ip.accidente_id=?', [$case]) as $p) {
             $p['nombre']=trim(implode(' ',[$p['apellido_paterno'],$p['apellido_materno'],$p['nombres']]));
@@ -65,7 +65,9 @@ final class AnalisisWordService
             if ($section==='descripcion') $data['contenido']=CaseSceneService::overlayDescription($data['contenido'],$scene);
             else $data['evidencias']=CaseSceneService::overlayAnalysis($data['evidencias']??[],$scene);
         }
-        return [$data, ['accidente'=>$accident,'vehicles'=>$vehicles,'people'=>$people]];
+        $context=['accidente'=>$accident,'vehicles'=>$vehicles,'people'=>$people];
+        if($section==='descripcion')$context['conflictConsiderations']=ZonaConflictoConsideraciones::automatic($vehicles,$people,$sections['unidades']??[]);
+        return [$data,$context];
     }
 
     public static function descriptionFromItp(array $itp): array
@@ -245,7 +247,7 @@ final class AnalisisWordService
             }
         }
         $this->p('conflicto_titulo','Zona de conflicto');
-        if (!empty($data['consideraciones'])) $this->items($data['consideraciones'], 'conflicto_lista');
+        $this->items(ZonaConflictoConsideraciones::compose($this->context['conflictConsiderations']??[], $data['consideraciones']??[]), 'conflicto_lista');
         foreach (['impacto'=>'Área de impacto de las unidades participantes','despiste'=>'Punto de despiste','volcadura'=>'Área de volcadura','caida'=>'Área de caída'] as $type=>$label) {
             $this->p('conflicto_subtitulo',$label,'conflict-types');
             foreach ($data['aproximaciones']??[] as $item) if (($item['tipo']??'')===$type) {
