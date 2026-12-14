@@ -26,5 +26,21 @@ try{
     $after=$service->set($case,$key,true,$changed[$key]['hash'],$actor);revisionCheck($after[$key]['reviewed'],'Permite revisar la versión actual.');
     $after=$service->set($case,$key,false,$changed[$key]['hash'],$actor);revisionCheck(!$after[$key]['reviewed'],'Permite desmarcar la revisión.');
     try{$service->set($case,'unidad:ajena',true,'',$actor);throw new LogicException('Se aceptó una unidad ajena.');}catch(RuntimeException $e){revisionCheck($e->getMessage()==='Apartado no válido.','Solo permite apartados del expediente actual.');}
+    $states=$service->get($case);
+    foreach(Reviews::DESCRIPTION_PARTS as $part)revisionCheck(isset($states['descripcion:'.$part]),'Subapartado disponible: '.$part);
+    try{$service->set($case,'analisis:descripcion',true,$states['analisis:descripcion']['hash'],$actor);throw new LogicException('Se confirmó una descripción con subapartados pendientes.');}catch(RuntimeException $e){revisionCheck(str_contains($e->getMessage(),'seis apartados'),'La revisión general exige las seis confirmaciones.');}
+    foreach(Reviews::DESCRIPTION_PARTS as $part)$states=$service->set($case,'descripcion:'.$part,true,$states['descripcion:'.$part]['hash'],$actor);
+    $states=$service->set($case,'analisis:descripcion',true,$states['analisis:descripcion']['hash'],$actor);
+    revisionCheck($states['analisis:descripcion']['reviewed'],'La descripción puede confirmarse tras revisar sus seis apartados.');
+    $states=$service->set($case,'descripcion:evidencias',false,$states['descripcion:evidencias']['hash'],$actor);
+    revisionCheck(!$states['analisis:descripcion']['reviewed'],'Retirar una revisión interna deja pendiente la revisión general.');
+    $states=$service->set($case,'descripcion:evidencias',true,$states['descripcion:evidencias']['hash'],$actor);
+    revisionCheck(!$states['analisis:descripcion']['reviewed'],'La revisión general requiere nueva confirmación explícita.');
+    $description=App\Services\AnalisisWordService::load($p,$case,'descripcion')[0]['contenido'];
+    $description['medidas'][]=['detalle'=>'Medida de prueba para revisión','valor'=>'05.00 m.'];
+    $p->prepare('INSERT INTO accidente_analisis_informe(accidente_id,seccion,contenido) VALUES(?,?,?) ON DUPLICATE KEY UPDATE contenido=VALUES(contenido),version=version+1')->execute([$case,'descripcion',json_encode(['contenido'=>$description])]);
+    $changed=$service->get($case);
+    revisionCheck(!$changed['descripcion:medidas']['reviewed'],'Cambiar medidas invalida su confirmación.');
+    foreach(['inspeccion','vias','evidencias','conflicto','posiciones'] as $part)revisionCheck($changed['descripcion:'.$part]['reviewed'],'Cambiar medidas conserva la revisión de '.$part);
     echo "PASS: revisión explícita persistida, autor y fecha, apartados independientes, invalidación por cambios, conflicto y desmarcado. Sin cambios permanentes.\n";
 }finally{if($p->inTransaction())$p->rollBack();$p->exec('DROP TEMPORARY TABLE accidente_analisis_informe');}

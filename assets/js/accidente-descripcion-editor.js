@@ -84,7 +84,7 @@
     const openModal = () => {
       if(!context.editable)return;
       applyScene();
-      let draft=clone(values);
+      let draft=clone(values), baseline=clone(values), activeIndex=0;
       const dialog=el('dialog','', 'report-risk-dialog report-damage-dialog report-integral-dialog description-dialog');
       const title=el('h3','Descripción analítica');title.id='description-dialog-title';dialog.setAttribute('aria-labelledby',title.id);
       const toolbar=el('div','', 'description-import');
@@ -93,6 +93,9 @@
       const message=el('p');message.setAttribute('role','status');
       const editor=el('div','', 'description-editor');
       const tabs=el('div','', 'report-reference-tabs');tabs.setAttribute('role','tablist');
+      const reviewArea=el('div','', 'description-review-area');
+      const reviewHolders=[];
+      const reviewParts=['inspeccion','vias','medidas','evidencias','conflicto','posiciones'];
       const panel=el('div','', 'description-edit-panel');panel.id='description-edit-panel';panel.setAttribute('role','tabpanel');
       const field = (object,key,label,type='textarea') => {
         const wrap=el('label',label);const input=el(type==='textarea'?'textarea':'input');if(type!=='textarea')input.type=type;
@@ -109,21 +112,46 @@
       const entries=[['Inspección',()=>{
         const grid=el('div','', 'description-fields');for(const [key,label,type] of [['fecha','Fecha de inspección','date'],['hora','Hora','time'],['lugar','Lugar de inspección y distrito','text'],['llegada','1. Llegada al lugar del evento'],['metodo','2. Método utilizado para ingresar a la escena'],['perennizacion','3. Perennización (una técnica por línea)'],['clima','6. Condiciones climatéricas'],['referencia','7. Punto de Referencia (P.R.)']])grid.append(field(draft.inspeccion,key,label,type || 'textarea'));panel.append(grid);
       }],['Vías',()=>cards('vias',roadFields,'Añadir vía')],['Medidas',()=>cards('medidas',[['detalle','Qué se está midiendo','text'],['valor','Medida (m.)','measurement']],'Añadir medida')],['Evidencias',()=>{panel.append(el('p','Tipo, hallazgo y ubicación compartidos con ITP y Análisis de evidencias.'));SceneFields.list(panel,draft.evidencias,'evidencias');}],['Zona de conflicto',()=>{panel.append(el('h4','a. Elementos considerados'));cards('consideraciones',[['texto','Elemento considerado']],'Añadir consideración');panel.append(el('h4','b. Áreas establecidas por aproximación'));cards('aproximaciones',[['tipo','Tipo de zona','select-zone'],['titulo','Título o detalle (opcional)','text'],['descripcion','Descripción, medidas y ubicación respecto al punto de referencia']],'Añadir área');}],['Posiciones finales',()=>{panel.append(el('p','Corresponde a Localización de unidades en ITP.'));SceneFields.list(panel,draft.posiciones,'posiciones',context.positionCandidates||[]);}]];
-      const activate=index=>{[...tabs.children].forEach((tab,i)=>{tab.setAttribute('aria-selected',String(i===index));tab.tabIndex=i===index?0:-1;});panel.setAttribute('aria-labelledby','description-edit-tab-'+index);panel.replaceChildren();entries[index][1]();};
+      const activate=index=>{activeIndex=index;reviewHolders.forEach((holder,i)=>{holder.hidden=i!==index;});[...tabs.children].forEach((tab,i)=>{tab.setAttribute('aria-selected',String(i===index));tab.tabIndex=i===index?0:-1;});panel.setAttribute('aria-labelledby','description-edit-tab-'+index);panel.replaceChildren();entries[index][1]();window.uiatReportReview?.paint();};
       entries.forEach(([label],index)=>{const tab=button(label,()=>activate(index));tab.id='description-edit-tab-'+index;tab.setAttribute('role','tab');tab.setAttribute('aria-controls',panel.id);tab.addEventListener('keydown',event=>{let next;if(event.key==='ArrowRight')next=(index+1)%entries.length;if(event.key==='ArrowLeft')next=(index+entries.length-1)%entries.length;if(next!==undefined){event.preventDefault();activate(next);tabs.children[next].focus();}});tabs.append(tab);});
       if(source.options.length)toolbar.append(el('span','Reutilizar datos de ITP:'),source,button('Usar esta ITP',()=>{const itp=context.inspectionSources.find(item=>String(item.id)===source.value);const shared=clone({evidencias:draft.evidencias,posiciones:draft.posiciones,referencia:draft.inspeccion.referencia});draft=withDefaults(seed(itp,draft));draft.evidencias=shared.evidencias;draft.posiciones=shared.posiciones;draft.inspeccion.referencia=shared.referencia;draft.inspeccion.lugar=context.accidentPlace || '';activate(0);message.textContent='Se copiaron la llegada y las vías de la ITP. Evidencias, punto de referencia y posiciones finales se mantienen compartidos.';}));
       else toolbar.append(el('p','No hay ITP registrada. Puedes completar los campos manualmente.'));
-      editor.append(toolbar,tabs,panel);
-      const actions=el('div','', 'report-risk-actions');const cancel=button('Cancelar',()=>dialog.close());const submit=button('Guardar descripción',async()=>{
-        if(![...dialog.querySelectorAll('input,select,textarea')].every(input=>input.reportValidity()))return;
-        if(draft.medidas.some(item=>!String(item.detalle||'').trim()||!SceneFields.meters(item.valor))){message.textContent='Completa qué se mide y una medida válida en cada registro.';activate(2);return;}
+      editor.append(toolbar,tabs,reviewArea,panel);
+      const actions=el('div','', 'report-risk-actions');
+      const cancel=button('Cancelar',()=>dialog.close());
+      const saveDraft=async(closeAfter)=>{
+        if(![...dialog.querySelectorAll('input,select,textarea')].every(input=>input.reportValidity()))return false;
+        if(draft.medidas.some(item=>!String(item.detalle||'').trim()||!SceneFields.meters(item.valor))){message.textContent='Completa qué se mide y una medida válida en cada registro.';activate(2);return false;}
         draft.medidas.forEach(item=>item.valor=SceneFields.meters(item.valor));
-        if(draft.evidencias.some(item=>!item.tipo||!String(item.detalle||'').trim()||!String(item.ubicacion||'').trim())){message.textContent='Completa tipo, hallazgo y ubicación de cada evidencia.';activate(3);return;}
-        if(draft.posiciones.some(item=>!String(item.unidad||'').trim()||!String(item.ubicacion||'').trim())){message.textContent='Completa la unidad y su posición final.';activate(5);return;}
+        if(draft.evidencias.some(item=>!item.tipo||!String(item.detalle||'').trim()||!String(item.ubicacion||'').trim())){message.textContent='Completa tipo, hallazgo y ubicación de cada evidencia.';activate(3);return false;}
+        if(draft.posiciones.some(item=>!String(item.unidad||'').trim()||!String(item.ubicacion||'').trim())){message.textContent='Completa la unidad y su posición final.';activate(5);return false;}
         const previous=values;values=withDefaults(clone(draft));render();submit.disabled=true;cancel.disabled=true;editor.inert=true;
         const prevent=event=>event.preventDefault();dialog.addEventListener('cancel',prevent);
-        try{if(await save())dialog.close();else{values=previous;render();message.textContent=status.textContent;}}finally{submit.disabled=false;cancel.disabled=false;editor.inert=false;dialog.removeEventListener('cancel',prevent);}
-      });actions.append(cancel,submit);dialog.append(title,editor,message,actions);dialog.addEventListener('close',()=>dialog.remove());document.body.append(dialog);activate(0);dialog.showModal();
+        try{if(await save()){draft=clone(values);baseline=clone(values);cancel.textContent='Cerrar';if(closeAfter)dialog.close();else activate(activeIndex);return true;}values=previous;render();message.textContent=status.textContent;return false;}finally{submit.disabled=false;cancel.disabled=false;editor.inert=false;dialog.removeEventListener('cancel',prevent);}
+
+      };
+      const submit=button('Guardar descripción',()=>saveDraft(true));
+      const slice=(data,part)=>{
+        if(part==='conflicto')return [data.consideraciones,data.aproximaciones];
+        if(part==='vias')return data.vias.map(road=>{const copy={...road};delete copy.medidas;return copy;});
+        if(part==='medidas')return [data.medidas,data.vias.filter(road=>road.medidas).map(road=>({nombre:road.nombre,medidas:road.medidas}))];
+        return data[part];
+      };
+      [...tabs.children].forEach((tab,index)=>{
+        const holder=el('div');holder.dataset.descriptionReviewPanel=reviewParts[index];reviewHolders.push(holder);reviewArea.append(holder);
+        window.uiatReportReview?.register('descripcion:'+reviewParts[index],tab,holder,{
+          message,
+          isDirty:()=>JSON.stringify(slice(draft,reviewParts[index]))!==JSON.stringify(slice(baseline,reviewParts[index])),
+          beforeChange:async reviewed=>!reviewed||await saveDraft(false)
+        });
+      });
+      editor.addEventListener('input',()=>window.uiatReportReview?.paint());
+      editor.addEventListener('change',()=>window.uiatReportReview?.paint());
+      editor.addEventListener('click',()=>queueMicrotask(()=>window.uiatReportReview?.paint()));
+      actions.append(cancel,submit);dialog.append(title,editor,message,actions);
+      dialog.addEventListener('close',()=>{[...tabs.children].forEach((tab,index)=>window.uiatReportReview?.unregister('descripcion:'+reviewParts[index],tab));dialog.remove();});
+      document.body.append(dialog);activate(0);dialog.showModal();
+
     };
     document.addEventListener('case-scene-updated',()=>{applyScene();render();});
     render();add.addEventListener('click',openModal);return()=>clone(values);

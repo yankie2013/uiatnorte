@@ -8,3 +8,8 @@
 #informe-policial [role="tab"][data-review-state="pending"],.report-sidebar-subtab[data-review-state="pending"]{background:linear-gradient(135deg,#fff7f7,#fbe7e8)!important;border-color:#e5a9b0!important;color:#a03e4d!important;opacity:1;filter:none}
 #informe-policial [role="tab"][data-review-state="reviewed"]::before{background:#58a678!important}#informe-policial [role="tab"][data-review-state="pending"]::before{background:#d27d89!important}
 #informe-policial [role="tab"][data-review-state].active,#informe-policial [role="tab"][data-review-state][aria-selected="true"]{box-shadow:inset 0 0 0 1px currentColor}
+
+.description-dialog [role="tab"][data-review-state="reviewed"]{background:linear-gradient(135deg,#f1fbf5,#dff3e7)!important;border-color:#86c49f!important;color:#236443!important}
+.description-dialog [role="tab"][data-review-state="pending"]{background:linear-gradient(135deg,#fff7f7,#fbe7e8)!important;border-color:#e5a9b0!important;color:#a03e4d!important}
+.description-dialog [role="tab"][data-review-state][aria-selected="true"]{box-shadow:inset 0 0 0 1px currentColor}
+.description-review-area{padding:0 12px}.description-review-area [data-description-review-panel][hidden]{display:none!important}

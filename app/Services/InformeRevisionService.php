@@ -9,6 +9,7 @@ use RuntimeException;
 final class InformeRevisionService
 {
     public const SECTION='revision-informe';
+    public const DESCRIPTION_PARTS=['inspeccion','vias','medidas','evidencias','conflicto','posiciones'];
     public function __construct(private PDO $pdo){}
 
     public static function hashes(array $general,array $units,array $analysis):array
@@ -28,6 +29,13 @@ final class InformeRevisionService
                 default=>[],
             };
             $items['analisis:'.$key]=[$data,$references];
+            if($key==='descripcion'){
+                $content=DescripcionAnaliticaService::withDefaults($data['contenido']??[]);
+                $roads=array_map(static function(array $road):array{unset($road['medidas']);return $road;},$content['vias']??[]);
+                $legacy=[];foreach($content['vias']??[] as $road)if(trim((string)($road['medidas']??''))!=='')$legacy[]=['nombre'=>$road['nombre']??'','medidas'=>$road['medidas']];
+                $parts=['inspeccion'=>$content['inspeccion']??[],'vias'=>$roads,'medidas'=>[$content['medidas']??[],$legacy],'evidencias'=>$content['evidencias']??[],'conflicto'=>[$content['consideraciones']??[],$content['aproximaciones']??[]],'posiciones'=>$content['posiciones']??[]];
+                foreach($parts as $part=>$value)$items['descripcion:'.$part]=$value;
+            }
         }
         return array_map(self::fingerprint(...),$items);
     }
@@ -48,6 +56,7 @@ final class InformeRevisionService
     {
         $states=[];
         foreach($hashes as $key=>$hash){$review=$saved[$key]??[];$states[$key]=['hash'=>$hash,'reviewed'=>!empty($review['reviewed'])&&hash_equals((string)($review['hash']??''),$hash),'by'=>(string)($review['by']??''),'at'=>(string)($review['at']??'')];}
+        if(isset($states['analisis:descripcion']))foreach(self::DESCRIPTION_PARTS as $part)if(empty($states['descripcion:'.$part]['reviewed']))$states['analisis:descripcion']['reviewed']=false;
         return $states;
     }
     private function saved(int $case):array
@@ -71,6 +80,11 @@ final class InformeRevisionService
             if(!isset($hashes[$key]))throw new RuntimeException('Apartado no válido.');
             if($reviewed&&!hash_equals($hashes[$key],$expected))throw new RuntimeException('El contenido cambió desde que abriste la revisión. Recarga el expediente, revisa el apartado y vuelve a marcarlo.',409);
             $saved=$this->saved($case);
+            if($reviewed&&$key==='analisis:descripcion'){
+                $states=self::states($hashes,$saved);
+                foreach(self::DESCRIPTION_PARTS as $part)if(empty($states['descripcion:'.$part]['reviewed']))throw new RuntimeException('Primero confirma los seis apartados dentro del editor de Descripción analítica.');
+            }
+            if(str_starts_with($key,'descripcion:')&&isset($saved['analisis:descripcion']))$saved['analisis:descripcion']['reviewed']=false;
             $saved[$key]=['hash'=>$hashes[$key],'reviewed'=>$reviewed,'user_id'=>(int)$actor['id'],'by'=>(string)$actor['nombre'],'at'=>(new \DateTimeImmutable('now',new \DateTimeZone('America/Lima')))->format(DATE_ATOM)];
             $s=$this->pdo->prepare('INSERT INTO accidente_analisis_informe (accidente_id,seccion,contenido) VALUES (?,?,?) ON DUPLICATE KEY UPDATE contenido=VALUES(contenido),version=version+1');$s->execute([$case,self::SECTION,json_encode($saved,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR)]);
             $this->pdo->commit();return self::states($hashes,$saved);

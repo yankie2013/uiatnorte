@@ -5,7 +5,7 @@
   const entries = new Map(), dirty = new Set();
   let states = {}, editable = false, busy = false, requestId = 0;
   const message = root.querySelector('[data-review-message]');
-  const register = (key, tab, panel) => {
+  const register = (key, tab, panel, options = {}) => {
     if (!tab || !panel) return;
     const controls = document.createElement('div');
     controls.className = 'report-review-controls'; controls.dataset.reportReviewControls = '';
@@ -18,7 +18,7 @@
     const detail = document.createElement('span'); detail.className = 'report-review-detail';
     controls.append(button, detail); panel.prepend(controls);
     tab.dataset.reviewState = 'pending';
-    entries.set(key, {tab, panel, button, circle, label, detail});
+    entries.set(key, {tab, panel, button, circle, label, detail, options});
     button.addEventListener('click', () => change(key));
   };
   for (const tab of root.querySelectorAll('#datos-generales-informe-tabs [data-bs-target]')) {
@@ -30,14 +30,14 @@
   }
   const paint = () => {
     for (const [key, item] of entries) {
-      const state = states[key], checked = Boolean(state?.reviewed && !dirty.has(key));
+      const state = states[key], changed = dirty.has(key) || Boolean(item.options.isDirty?.()), checked = Boolean(state?.reviewed && !changed);
       item.tab.dataset.reviewState = checked ? 'reviewed' : 'pending';
       item.tab.title = checked ? 'Revisado y confirmado' : 'Pendiente de revisión';
       item.button.setAttribute('aria-checked', String(checked));
       item.button.disabled = busy || !editable || !state;
       item.circle.textContent = checked ? '✓' : '';
       item.label.textContent = checked ? 'Revisado' : 'Marcar como revisado';
-      item.detail.textContent = dirty.has(key) ? 'Guarda los cambios antes de confirmar la revisión.' : checked ? 'Confirmado por ' + state.by + (state.at ? ' · ' + new Date(state.at).toLocaleString('es-PE') : '') : 'Pendiente de revisión';
+      item.detail.textContent = changed ? (item.options.beforeChange ? 'Al confirmar la revisión se guardarán los cambios de la descripción.' : 'Guarda los cambios antes de confirmar la revisión.') : checked ? 'Confirmado por ' + state.by + (state.at ? ' · ' + new Date(state.at).toLocaleString('es-PE') : '') : 'Pendiente de revisión';
     }
     for (const [prefix, selector] of [['generales:', '#datos-generales-informe-tab'], ['unidad:', '#unidades-informe-tab'], ['analisis:', '#analisis-tab']]) {
       const tab = document.querySelector(selector), keys = [...entries.keys()].filter(key => key.startsWith(prefix));
@@ -54,18 +54,22 @@
   };
   async function change(key) {
     if (busy || !editable) return;
-    if (dirty.has(key)) {message.textContent = 'Guarda los cambios del apartado antes de marcarlo como revisado.'; return;}
+    const item = entries.get(key), message = item?.options.message || root.querySelector('[data-review-message]');
+    if (dirty.has(key) && !item?.options.beforeChange) {message.textContent = 'Guarda los cambios del apartado antes de marcarlo como revisado.'; return;}
     busy = true; requestId++; paint(); message.textContent = 'Guardando revisión…';
     try {
+      const reviewed = !(states[key]?.reviewed && !item.options.isDirty?.());
+      if (item.options.beforeChange && !await item.options.beforeChange(reviewed)) return;
+      if (item.options.beforeChange) await read();
       const body = new FormData();
-      Object.entries({accidente_id:root.dataset.caseId, apartado:key, revisado:states[key]?.reviewed ? '0':'1', hash:states[key]?.hash || '', _csrf:root.dataset.csrf}).forEach(([k,v]) => body.append(k,v));
+      Object.entries({accidente_id:root.dataset.caseId, apartado:key, revisado:reviewed ? '1':'0', hash:states[key]?.hash || '', _csrf:root.dataset.csrf}).forEach(([k,v]) => body.append(k,v));
       const response = await fetch('informe_revision.php', {method:'POST', body, credentials:'same-origin'});
       const data = await response.json(); if (!response.ok || !data.ok) throw Error(data.message || 'No se pudo guardar la revisión.');
       requestId++; states = data.states; message.textContent = 'Revisión guardada.';
     } catch (error) {message.textContent = error instanceof SyntaxError ? 'Verifica tu sesión y vuelve a intentar.' : error.message;}
     finally {busy = false; paint();}
   }
-  window.uiatReportReview = {paint};
+  window.uiatReportReview = {paint, register, refresh:read, unregister:(key,tab)=>{if(entries.get(key)?.tab===tab)entries.delete(key);}};
   document.addEventListener('report-review-dirty', event => {dirty.add(event.detail.key); paint();});
   root.querySelector('.dgi-report')?.addEventListener('input', event => {
     const panel = event.target.closest('[id^="dgi-"][role="tabpanel"]');
