@@ -159,7 +159,8 @@ function summary_list_html($value): string {
       <h3 style="margin-top:14px">Epicrisis</h3>
       <div class="rowv"><div class="mut">Nosocomio</div><div><?= P($it,'nosocomio_epicrisis') ?: '-' ?></div></div>
       <div class="rowv"><div class="mut">N&ordm; Historia</div><div><?= P($it,'numero_historia_epicrisis') ?: '-' ?></div></div>
-      <div class="rowv"><div class="mut">Hora alta</div><div><?= P($it,'hora_alta_epicrisis') ?: '-' ?></div></div>
+      <div class="rowv"><div class="mut">Fecha de fallecimiento</div><div><?= P($it,'fecha_fallecimiento_epicrisis') ?: '-' ?></div></div>
+      <div class="rowv"><div class="mut">Hora de alta o fallecimiento</div><div><?= P($it,'hora_alta_epicrisis') ?: '-' ?></div></div>
       <div class="rowv">
         <div class="mut">Tratamiento</div>
         <div class="summary-wrap">

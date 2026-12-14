@@ -92,7 +92,7 @@ final class UnidadesInformeOutline
         if($title==='Licencia de conducir')return self::join([$item('Número','Licencia de conducir N.º '),$item('Clase','clase '),$item('Categoría','categoría '),$item('Expedido por','expedida por '),$get('Vigente desde')!==''?'vigente desde '.self::date($get('Vigente desde')):'',$get('Vigente hasta')!==''?'hasta el '.self::date($get('Vigente hasta')):'',$item('Restricciones','restricciones ')]);
         if($title==='Dosaje etílico')return self::join([$item('Certificado N.º','Certificado de dosaje etílico N.º '),$item('Registro','registro N.º '),$get('Fecha de extracción')!==''?'extracción el '.self::date($get('Fecha de extracción')):'',$item('Resultado cualitativo','resultado cualitativo '),$item('Resultado cuantitativo','resultado cuantitativo '),$item('Lectura','lectura '),$item('Observaciones','observaciones ')]);
         if($title==='Certificado médico legal')return self::join([$item('Número','Certificado Médico Legal N.º '),$get('Fecha')!==''?'de fecha '.self::date($get('Fecha')):'',$item('Atención facultativa','atención facultativa '),$item('Incapacidad médico legal','incapacidad médico legal '),$item('Observaciones','observaciones ')]);
-        $items=[];foreach($p as $label=>$value)if(trim((string)$value)!=='')$items[]=$label.': '.$value;
+        $items=[];foreach($p as $label=>$value)if(trim((string)$value)!=='')$items[]=$label.': '.($label==='Fecha de fallecimiento'?self::date((string)$value):$value);
         return implode("\n",$items);
     }
     private static function block(array $source,string $number,int $level,string $kind,array $record): array {

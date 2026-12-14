@@ -1082,7 +1082,8 @@ function human_label(string $key): string
         'nosocomio_epicrisis' => 'Nosocomio',
         'numero_historia_epicrisis' => 'Nro. historia clínica',
         'tratamiento_epicrisis' => 'Tratamiento',
-        'hora_alta_epicrisis' => 'Hora de alta',
+        'fecha_fallecimiento_epicrisis' => 'Fecha de fallecimiento',
+        'hora_alta_epicrisis' => 'Hora de alta o fallecimiento',
         'veh_placa' => 'Placa',
         'veh_serie_vin' => 'Serie VIN',
         'veh_nro_motor' => 'Nro. motor',
@@ -5113,7 +5114,7 @@ foreach ($personas as $persona) {
                     numero_pericial, fecha_pericial, hora_pericial, observaciones_pericial,
                     numero_protocolo, fecha_protocolo, hora_protocolo, lesiones_protocolo,
                     presuntivo_protocolo, dosaje_protocolo, toxicologico_protocolo,
-                    nosocomio_epicrisis, numero_historia_epicrisis, tratamiento_epicrisis, hora_alta_epicrisis
+                    nosocomio_epicrisis, numero_historia_epicrisis, tratamiento_epicrisis, fecha_fallecimiento_epicrisis, hora_alta_epicrisis
                FROM documento_occiso_activos
               WHERE persona_id = ? AND accidente_id = ?
            ORDER BY COALESCE(fecha_levantamiento, '9999-12-31') DESC, id DESC",
@@ -5368,6 +5369,7 @@ $summaryOccProtocoloFields = [
 $summaryOccEpicrisisFields = [
     ['key' => 'nosocomio_epicrisis', 'class' => 'span-2'],
     'numero_historia_epicrisis',
+    'fecha_fallecimiento_epicrisis',
     'hora_alta_epicrisis',
     ['key' => 'tratamiento_epicrisis', 'class' => 'span-4'],
 ];
@@ -9148,7 +9150,7 @@ $resumenInterventionRows = [
             ];
             $occEpicrisisFields = [
                 ['key' => 'nosocomio_epicrisis', 'class' => 'span-2'],
-                'numero_historia_epicrisis', 'hora_alta_epicrisis',
+                'numero_historia_epicrisis', 'fecha_fallecimiento_epicrisis', 'hora_alta_epicrisis',
                 ['key' => 'tratamiento_epicrisis', 'class' => 'span-4'],
             ];
           ?>

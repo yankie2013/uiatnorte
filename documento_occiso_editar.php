@@ -258,10 +258,11 @@ input:focus,select:focus,textarea:focus{ border-color:var(--primary); box-shadow
       <div class="card">
         <div class="card-h">Epicrisis</div>
         <div class="card-b">
-          <div class="g3">
+          <div class="g2">
             <div><label>Nosocomio</label><input type="text" name="nosocomio_epicrisis" value="<?=h($it['nosocomio_epicrisis']??'')?>" maxlength="255"></div>
             <div><label>N° Historia clínica</label><input type="text" name="numero_historia_epicrisis" value="<?=h($it['numero_historia_epicrisis']??'')?>" maxlength="50"></div>
-            <div><label>Hora de alta</label><input type="text" data-time24 inputmode="numeric" placeholder="HH:MM" maxlength="8" pattern="([01][0-9]|2[0-3]):[0-5][0-9](:[0-5][0-9])?" title="Hora en formato de 24 horas, por ejemplo 09:30 o 21:30" name="hora_alta_epicrisis" value="<?=h($it['hora_alta_epicrisis']??'')?>"></div>
+            <div><label>Fecha de fallecimiento</label><input type="date" name="fecha_fallecimiento_epicrisis" value="<?=h($it['fecha_fallecimiento_epicrisis']??'')?>"></div>
+            <div><label>Hora de alta o fallecimiento</label><input type="text" data-time24 inputmode="numeric" placeholder="HH:MM" maxlength="8" pattern="([01][0-9]|2[0-3]):[0-5][0-9](:[0-5][0-9])?" title="Hora en formato de 24 horas, por ejemplo 09:30 o 21:30" name="hora_alta_epicrisis" value="<?=h($it['hora_alta_epicrisis']??'')?>"></div>
           </div>
           <div>
             <label>Tratamiento</label>

@@ -31,6 +31,7 @@ final class DocumentoOccisoRepository
         'nosocomio_epicrisis',
         'numero_historia_epicrisis',
         'tratamiento_epicrisis',
+        'fecha_fallecimiento_epicrisis',
         'hora_alta_epicrisis',
     ];
 

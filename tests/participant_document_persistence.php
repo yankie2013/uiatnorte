@@ -40,8 +40,15 @@ assertDocument(\App\Support\DosajeNecropsia::fromInput(['dosaje_protocolo'=>'Res
 $structured=$submitted+['dosaje_sangre_protocolo_cualitativo'=>'positivo','dosaje_sangre_protocolo_cuantitativo'=>'1.90','dosaje_humor_vitreo_protocolo_cualitativo'=>'negativo','dosaje_orina_protocolo_cualitativo'=>'positivo','dosaje_orina_protocolo_cuantitativo'=>'2.10'];
 $service->actualizar($id,$structured);$updated=$service->detalle($id);
 assertDocument($updated['dosaje_sangre_protocolo_cuantitativo']==='1.90'&&$updated['dosaje_humor_vitreo_protocolo_cualitativo']==='negativo','Structured qualitative and quantitative results must persist.');
+$service->actualizar($id,['section'=>'epicrisis','nosocomio_epicrisis'=>'Hospital de prueba','tratamiento_epicrisis'=>'Tratamiento conservado','fecha_fallecimiento_epicrisis'=>'2026-12-08','hora_alta_epicrisis'=>'07:30']);
+$updated=$service->detalle($id);
+assertDocument($updated['fecha_fallecimiento_epicrisis']==='2026-12-08'&&$updated['hora_alta_epicrisis']==='07:30','Death date and existing discharge/death time must persist together.');
+assertDocument($updated['numero_protocolo']==='PROTOCOLO-ORIGINAL'&&$updated['dosaje_sangre_protocolo_cuantitativo']==='1.90','Epicrisis edit must preserve the necropsy protocol.');
+try{$service->actualizar($id,['section'=>'epicrisis','fecha_fallecimiento_epicrisis'=>'2026-02-30']);throw new LogicException('Invalid death date accepted.');}catch(InvalidArgumentException $expected){}
 $report=UnidadesInformeService::assemble(['id'=>50],[],[['id'=>71,'persona_id'=>71,'involucrado_id'=>12,'nombres'=>'Persona','apellido_paterno'=>'Prueba','rol_nombre'=>'Peatón','lesion'=>'Fallecido']],['occiso'=>[$updated]],[],[],[],['version'=>0,'data'=>[]]);
 $unit=$report['units'][0];$outline=UnidadesInformeOutline::build($unit);
+$epicrisis=array_values(array_filter($outline,static fn($block)=>$block['title']==='Epicrisis'))[0];
+assertDocument(str_contains($epicrisis['text'],'Fecha de fallecimiento: 08DIC2026')&&str_contains($epicrisis['text'],'Hora de alta o fallecimiento: 07:30'),'Report and previews must expose the saved death date and time.');
 $acta=array_values(array_filter($outline,static fn($block)=>$block['title']==='Acta de levantamiento de cadáver'))[0];
 assertDocument(str_contains($acta['text'],'Lesión corregida')&&str_contains($acta['text'],'Diagnóstico corregido'),'Report must immediately use the saved source data.');
 assertDocument($acta['source_edit']['id']===$id,'Report edit action must reopen the same source record.');
@@ -59,6 +66,7 @@ try{
     assertDocument($xp->query('//w:r[w:t="Dosaje etílico:"]/w:rPr/w:b[@w:val="true"]')->length===1,'Dosaje must have one formatted main heading.');
     foreach(['Sangre:','Humor vítreo:','Orina:'] as $specimen)assertDocument($xp->query('//w:r[w:t="'.$specimen.'"]/w:rPr/w:b[@w:val="true"]')->length===1,'Each recorded specimen needs a bold subtitle.');
     foreach(['Dosaje etílico:','Sangre:','Humor vítreo:','Orina:','Cualitativo: Positivo','Cualitativo: Negativo','Un gramo noventa centigramos de alcohol por litro de sangre','La muestra analizada presenta 1.90 g 0/00 de Alcohol Etilico','La muestra analizada no presenta alcohol etilico'] as $result)assertDocument(str_contains($xml,$result),'Word must distinguish each specimen: '.$result);
+    assertDocument(str_contains($xml,'Fecha de fallecimiento: 08DIC2026')&&str_contains($xml,'Hora de alta o fallecimiento: 07:30'),'Word must contain the saved epicrisis date and time.');
     assertDocument(str_contains($xml,'Lesión corregida')&&str_contains($xml,'Diagnóstico corregido')&&str_contains($xml,'PERICIAL-ORIGINAL'),'Word download must reuse the edited record and preserve other sections.');
     foreach(['Sangre: Negativo; Conclusiones: No presenta alcohol',''] as $rawDose){
         $variant=$unit;$variant['people'][0]['docs']['occiso'][0]['dosaje_protocolo']=$rawDose;

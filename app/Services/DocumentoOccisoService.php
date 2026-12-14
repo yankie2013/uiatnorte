@@ -32,6 +32,7 @@ final class DocumentoOccisoService
         'nosocomio_epicrisis',
         'numero_historia_epicrisis',
         'tratamiento_epicrisis',
+        'fecha_fallecimiento_epicrisis',
         'hora_alta_epicrisis',
     ];
 
@@ -111,6 +112,10 @@ final class DocumentoOccisoService
         $payload = [];
         foreach ($section === '' ? self::FIELDS : \App\Support\OccisoSections::FIELDS[$section] as $field) {
             $value = trim((string) ($input[$field] ?? ''));
+            if($field==='fecha_fallecimiento_epicrisis'&&$value!==''){
+                $date=\DateTimeImmutable::createFromFormat('!Y-m-d',$value);
+                if(!$date||$date->format('Y-m-d')!==$value)throw new InvalidArgumentException('La fecha de fallecimiento no es válida.');
+            }
             $payload[$field] = $value === '' ? null : $value;
         }
         return $payload;
