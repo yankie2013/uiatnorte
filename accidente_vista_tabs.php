@@ -8297,6 +8297,10 @@ $resumenInterventionRows = [
     <div class="tab-content mt-2">
       <div class="tab-pane fade" id="informe-policial" role="tabpanel" aria-labelledby="informe-policial-tab">
         <div class="tab-panel">
+          <div class="module-actions report-complete-actions" style="justify-content:space-between;gap:16px;align-items:center;margin-bottom:16px">
+            <div><strong>Informe Policial completo</strong><p class="small" style="margin:4px 0 0">Datos generales, unidades participantes y análisis, en un solo Word. Guarda los cambios antes de descargar.</p></div>
+            <a class="btn-shell btn-primary" data-full-report-download href="word_informe_completo.php?accidente_id=<?= (int)$accidente_id ?>">Descargar informe completo (.docx)</a>
+          </div>
           <div class="tab-content mt-2">
       <div class="tab-pane fade show active" id="datos-generales-informe" role="tabpanel" aria-labelledby="datos-generales-informe-tab">
         <?php require __DIR__ . '/partials/accidente_datos_generales_informe.php'; ?>

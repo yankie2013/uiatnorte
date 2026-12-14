@@ -1,0 +1,30 @@
+# Informe policial completo en Word
+
+En la cabecera de **Informe Policial**, el botón **Descargar informe completo (.docx)** reúne la información guardada del expediente. Permanece disponible al cambiar entre Datos Generales, Unidades participantes y Análisis. Las descargas individuales siguen disponibles. Antes de descargar se deben guardar los formularios abiertos.
+
+El documento usa las mismas plantillas y generadores que las descargas individuales. Su orden es:
+
+1. Transcripción de la ocurrencia y Datos de la intervención, incluidos antecedentes, diligencias y documentos recibidos.
+2. Unidades de tránsito en el orden del informe, incluidos combinados, peatones y otras unidades que devuelve `UnidadesInformeService`.
+3. Descripción analítica.
+4. Análisis del accidente: velocidad, comparación de daños y lesiones, evidencias e integral.
+5. Causalidad e infracciones administrativas.
+
+La numeración de los capítulos I–VI es multinivel nativa de Word, basada en la plantilla de Datos Generales. Los apartados de las unidades continúan A, B… dentro de un único capítulo. Las listas locales del análisis conservan sus reinicios, por ejemplo a–i para las características de cada vía. No se escriben los números como texto ni se usa `altChunk`.
+
+`InformeDocxMerger` importa estilos con identificadores propios, propiedades de párrafo y texto, numeración, tablas, fotografías y partes relacionadas de encabezados y pies. Conserva la configuración de página de los componentes y usa transiciones continuas para reunirlos sin imponer una página nueva por cada descarga individual. La paginación continúa entre secciones.
+
+Solo se importan las relaciones realmente utilizadas por el cuerpo de cada componente. Así no se duplican partes únicas de Word, como notas al pie o notas finales. Las plantillas actuales comparten un mismo tema; si se reemplaza una plantilla por otra con un tema distinto o con notas/referencias vinculadas no compatibles, la exportación se detiene para evitar entregar un documento dañado.
+
+El endpoint `word_informe_completo.php` comprueba sesión y acceso al expediente, lee un conjunto consistente de datos y elimina los archivos temporales al terminar. No modifica registros ni necesita migración SQL. Los indicadores de información pendiente de los generadores originales se conservan; descargar no completa ni inventa información.
+
+## Comprobaciones
+
+```sh
+php tests/informe_completo_word.php
+php tests/datos_generales_informe_regression.php
+php tests/unidades_informe_regression.php
+php tests/analisis_word_regression.php
+```
+
+La prueba sintética reúne un vehículo y un peatón, información en los siete apartados y una fotografía, y verifica contenido, orden, capítulos, estilos, justificación y relaciones internas. El resultado está en `tmp/informe-completo-qa/completo.docx` para revisión; no debe publicarse ese directorio. Se verificó también la apertura en Microsoft Word sin reparación y el renderizado de todas las páginas con LibreOffice del runtime.
