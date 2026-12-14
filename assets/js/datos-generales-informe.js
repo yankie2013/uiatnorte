@@ -49,8 +49,26 @@
   });
   const interventionForm=report.querySelector('[data-dgi-intervention]');
   const listEditors=[...report.querySelectorAll('[data-dgi-list-editor]')];
+  const resetDraft=editor=>{
+    editor.querySelector('[data-paragraph-draft]').value='';
+    editor.querySelector('[data-paragraph-add]').textContent='+ Agregar párrafo';
+    const label=editor.querySelector('[data-paragraph-label]');if(label)label.textContent='Nuevo párrafo';
+    const cancel=editor.querySelector('[data-paragraph-cancel]');if(cancel)cancel.hidden=true;
+  };
   const syncList=editor=>{
-    interventionForm.elements.namedItem(editor.dataset.dgiListEditor).value=[...editor.querySelectorAll('[data-paragraph-text]')].map(node=>node.textContent).join('\n');
+    const key=editor.dataset.dgiListEditor;
+    interventionForm.elements.namedItem(key).value=[...editor.querySelectorAll('li:not([data-automatic-hash]) > [data-paragraph-text]')].map(node=>node.textContent).join('\n');
+    const overrides=editor.querySelector('[data-automatic-overrides]');
+    if(overrides){
+      const values={};
+      editor.querySelectorAll('[data-automatic-hash]').forEach(row=>{
+        const changed=row.querySelector('[data-paragraph-text]').textContent!==row.dataset.automaticOriginal;
+        row.querySelector('[data-paragraph-restore]').hidden=!changed;
+        if(changed)values[row.dataset.automaticHash]=row.querySelector('[data-paragraph-text]').textContent;
+      });
+      overrides.value=JSON.stringify(values);
+    }
+    document.dispatchEvent(new CustomEvent('report-review-dirty',{detail:{key:'generales:'+key}}));
   };
   const commitParagraph=editor=>{
     const draft=editor.querySelector('[data-paragraph-draft]');
@@ -63,7 +81,7 @@
       for(const [action,label] of [['paragraphEdit','Editar'],['paragraphRemove','Quitar']]){const button=document.createElement('button');button.type='button';button.className='btn-shell';button.dataset[action]='';button.textContent=label;controls.append(button);}
       row.append(content,controls);editor.querySelector('ul').append(row);
     }
-    draft.value='';editor.querySelector('[data-paragraph-add]').textContent='+ Agregar párrafo';syncList(editor);
+    resetDraft(editor);syncList(editor);
   };
   const preview=document.createElement('dialog');
   preview.className='dgi-preview-modal';
@@ -104,13 +122,22 @@
     editor.addEventListener('click',event=>{
       const button=event.target.closest('button');if(!button)return;
       const draft=editor.querySelector('[data-paragraph-draft]');
+      if(button.hasAttribute('data-paragraph-cancel')){editor.querySelector('[data-paragraph-editing]')?.removeAttribute('data-paragraph-editing');resetDraft(editor);return;}
+      if(button.hasAttribute('data-paragraph-restore')){
+        const row=button.closest('li');row.querySelector('[data-paragraph-text]').textContent=row.dataset.automaticOriginal;
+        if(row.hasAttribute('data-paragraph-editing')){row.removeAttribute('data-paragraph-editing');resetDraft(editor);}
+        syncList(editor);return;
+      }
       if(button.hasAttribute('data-paragraph-add')){commitParagraph(editor);draft.focus();}
       if(button.hasAttribute('data-paragraph-remove')){
         const row=button.closest('li');if(row.hasAttribute('data-paragraph-editing')){draft.value='';editor.querySelector('[data-paragraph-add]').textContent='+ Agregar párrafo';}row.remove();syncList(editor);
       }
       if(button.hasAttribute('data-paragraph-edit')){
         commitParagraph(editor);const row=button.closest('li');row.dataset.paragraphEditing='';draft.value=row.querySelector('[data-paragraph-text]').textContent;
-        editor.querySelector('[data-paragraph-add]').textContent='Actualizar párrafo';draft.focus();
+        editor.querySelector('[data-paragraph-add]').textContent='Aplicar edición';
+        const label=editor.querySelector('[data-paragraph-label]');if(label)label.textContent='Editando el párrafo seleccionado';
+        const cancel=editor.querySelector('[data-paragraph-cancel]');if(cancel)cancel.hidden=false;
+        draft.focus();draft.scrollIntoView({block:'center',behavior:'smooth'});
       }
     });
   });

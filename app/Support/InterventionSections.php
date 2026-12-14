@@ -23,11 +23,31 @@ final class InterventionSections
         $inspections=self::inspections($pdo,$case);
         $videoVisualizations=self::videoVisualizations($pdo,$case);
         $automaticDiligencias=array_merge($inspections,$manifestations,$videoVisualizations);
+        $automaticDiligenciasOriginal=$automaticDiligencias;
+        $automaticDocumentsOriginal=self::receivedDocuments($pdo,$case);
+        $automaticDiligencias=self::applyOverrides($automaticDiligenciasOriginal,$data['automaticOverrides']['diligencias']??[]);
+        $automaticDocuments=self::applyOverrides($automaticDocumentsOriginal,$data['automaticOverrides']['documentos']??[]);
         $wordData=$data;
         $wordData['diligencias']=implode("\n",array_merge($automaticDiligencias,self::lines((string)($data['diligencias']??''))));
-        $automaticDocuments=self::receivedDocuments($pdo,$case);
         $wordData['documentos']=implode("\n",array_merge($automaticDocuments,self::lines((string)($data['documentos']??''))));
-        return ['data'=>$data,'version'=>(int)($row['version']??0),'manifestations'=>$manifestations,'automaticDiligencias'=>$automaticDiligencias,'automaticDocuments'=>$automaticDocuments,'wordData'=>$wordData];
+        return ['data'=>$data,'version'=>(int)($row['version']??0),'manifestations'=>$manifestations,'automaticDiligencias'=>$automaticDiligencias,'automaticDocuments'=>$automaticDocuments,'automaticDiligenciasOriginal'=>$automaticDiligenciasOriginal,'automaticDocumentsOriginal'=>$automaticDocumentsOriginal,'wordData'=>$wordData];
+    }
+    public static function applyOverrides(array $originals,array $overrides):array
+    {
+        return array_map(static fn(string $text):string=>isset($overrides[hash('sha256',$text)])?(string)$overrides[hash('sha256',$text)]:$text,$originals);
+    }
+    public static function validateOverrides(string $json,array $originals):array
+    {
+        if(strlen($json)>1000000)throw new RuntimeException('Los ajustes son demasiado extensos.');
+        $values=json_decode($json,true,32,JSON_THROW_ON_ERROR);
+        if(!is_array($values)||count($values)>500)throw new RuntimeException('Los ajustes de los párrafos no son válidos.');
+        $known=array_fill_keys(array_map(static fn(string $text):string=>hash('sha256',$text),$originals),true);$clean=[];
+        foreach($values as $hash=>$value){
+            if(!isset($known[$hash]))throw new RuntimeException('Cambió un registro de origen. Copia tu texto, recarga y vuelve a editar el párrafo actualizado.',409);
+            if(!is_string($value)||trim($value)===''||mb_strlen($value)>20000)throw new RuntimeException('El párrafo debe contener entre 1 y 20 000 caracteres.');
+            $clean[$hash]=trim(preg_replace('/\s*\R\s*/u',' ',$value));
+        }
+        return $clean;
     }
     public static function receivedDocuments(PDO $pdo,int $case): array {
         $s=$pdo->prepare("SELECT dv.*,v.placa,tv.nombre AS vehiculo_tipo

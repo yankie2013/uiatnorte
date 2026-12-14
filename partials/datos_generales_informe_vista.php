@@ -85,29 +85,31 @@ $renderPerson = static function (array $person) use ($esc, $editable): void {
     <section class="tab-pane fade" id="dgi-<?= $key ?>" role="tabpanel" aria-labelledby="dgi-<?= $key ?>-tab">
       <article class="dgi-paper dgi-intervention-section">
         <h3><?= $esc($title) ?></h3>
-        <?php if($key==='diligencias'&&!empty($report['intervention']['automaticDiligencias'])): ?>
-          <p class="dgi-note">ITP, manifestaciones y actas de visualización · sincronizadas con los registros guardados del expediente.</p>
-          <ul class="dgi-dash-list"><?php foreach($report['intervention']['automaticDiligencias'] as $text): ?><li><?= $esc($text) ?></li><?php endforeach; ?></ul>
-        <?php endif; ?>
-        <?php if($key==='documentos'&&!empty($report['intervention']['automaticDocuments'])): ?>
-          <p class="dgi-note">Peritajes y dosajes etílicos · sincronizados con los registros guardados del expediente.</p>
-          <ul class="dgi-dash-list"><?php foreach($report['intervention']['automaticDocuments'] as $text): ?><li><?= $esc($text) ?></li><?php endforeach; ?></ul>
-        <?php endif; ?>
+        <?php
+        $automaticOriginals=match($key){'diligencias'=>$report['intervention']['automaticDiligenciasOriginal'],'documentos'=>$report['intervention']['automaticDocumentsOriginal'],default=>[]};
+        $automaticTexts=match($key){'diligencias'=>$report['intervention']['automaticDiligencias'],'documentos'=>$report['intervention']['automaticDocuments'],default=>[]};
+        $activeOverrides=[];foreach($automaticOriginals as $i=>$original)if($original!==$automaticTexts[$i])$activeOverrides[hash('sha256',$original)]=$automaticTexts[$i];
+        ?>
+        <?php if($automaticOriginals): ?><p class="dgi-note"><?= $editable?'Puedes editar la redacción de cada párrafo para este informe. «Restaurar original» recupera el texto del registro de origen.':'Párrafos registrados en el informe.' ?></p><?php endif; ?>
         <?php if($editable): ?>
           <div data-dgi-list-editor="<?= $key ?>">
             <input type="hidden" form="dgi-intervention-form" name="<?= $key ?>" value="<?= $esc($report['intervention']['data'][$key]??'') ?>">
+            <?php if(in_array($key,['diligencias','documentos'],true)): ?><input type="hidden" form="dgi-intervention-form" name="ajustes_<?= $key ?>" data-automatic-overrides value="<?= $esc(json_encode((object)$activeOverrides,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR)) ?>"><?php endif; ?>
             <ul class="dgi-dash-list dgi-paragraph-items" aria-label="Párrafos de <?= $esc(substr($title,3)) ?>">
+              <?php foreach($automaticOriginals as $i=>$original): ?>
+                <li data-automatic-hash="<?= hash('sha256',$original) ?>" data-automatic-original="<?= $esc($original) ?>"><span data-paragraph-text><?= $esc($automaticTexts[$i]) ?></span><span class="dgi-paragraph-controls"><button type="button" class="btn-shell" data-paragraph-edit>Editar</button><button type="button" class="btn-shell" data-paragraph-restore <?= $original===$automaticTexts[$i]?'hidden':'' ?>>Restaurar original</button></span></li>
+              <?php endforeach; ?>
               <?php foreach(\App\Support\InterventionSections::lines((string)($report['intervention']['data'][$key]??'')) as $line): ?>
                 <li><span data-paragraph-text><?= $esc($line) ?></span><span class="dgi-paragraph-controls"><button type="button" class="btn-shell" data-paragraph-edit>Editar</button><button type="button" class="btn-shell" data-paragraph-remove>Quitar</button></span></li>
               <?php endforeach; ?>
             </ul>
-            <label class="dgi-note" for="dgi-intervention-<?= $key ?>">Nuevo párrafo</label>
+            <label class="dgi-note" for="dgi-intervention-<?= $key ?>" data-paragraph-label>Nuevo párrafo</label>
             <textarea id="dgi-intervention-<?= $key ?>" rows="2" data-paragraph-draft placeholder="Escribe el párrafo que deseas agregar…"></textarea>
-            <button type="button" class="btn-shell dgi-paragraph-add" data-paragraph-add>+ Agregar párrafo</button>
+            <button type="button" class="btn-shell dgi-paragraph-add" data-paragraph-add>+ Agregar párrafo</button> <button type="button" class="btn-shell" data-paragraph-cancel hidden>Cancelar edición</button>
           </div>
           <div class="dgi-intervention-actions"><button form="dgi-intervention-form" type="submit" class="btn-shell">Guardar cambios</button><span role="status" data-dgi-intervention-status></span></div>
         <?php else: ?>
-          <ul class="dgi-dash-list"><?php foreach(\App\Support\InterventionSections::lines((string)($report['intervention']['data'][$key]??'')) as $line): ?><li><?= $esc($line) ?></li><?php endforeach; ?></ul>
+          <ul class="dgi-dash-list"><?php foreach($automaticTexts as $text): ?><li><?= $esc($text) ?></li><?php endforeach; ?><?php foreach(\App\Support\InterventionSections::lines((string)($report['intervention']['data'][$key]??'')) as $line): ?><li><?= $esc($line) ?></li><?php endforeach; ?></ul>
         <?php endif; ?>
       </article>
     </section>

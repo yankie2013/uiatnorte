@@ -172,7 +172,7 @@ $tabDom=new DOMDocument();@$tabDom->loadHTML('<?xml encoding="UTF-8">'.$html);$t
 foreach(['antecedentes','diligencias','documentos'] as $key){
     checkDgi($tabXp->query('//*[@id="datos-generales-informe-tabs"]/button[@data-bs-target="#dgi-'.$key.'"]')->length===1,'Intervention section must have a tab beside Situation.');
     checkDgi($tabXp->query('//*[@id="dgi-situacion"]//*[@id="dgi-intervention-'.$key.'"]')->length===0,'Extra intervention fields must not be inside Situation.');
-    checkDgi($tabXp->query('//*[@id="dgi-'.$key.'"]//input[@form="dgi-intervention-form"]')->length===1,'Each tab must contain its own field linked to the shared save form.');
+    checkDgi($tabXp->query('//*[@id="dgi-'.$key.'"]//input[@form="dgi-intervention-form" and @name="'.$key.'"]')->length===1,'Each tab must contain its own field linked to the shared save form.');
 }
 checkDgi(str_contains($html, 'TEST-001/TEST-002'), 'Combined vehicle missing from view.');
 checkDgi(!str_contains($html, '<script>alert(1)</script>') && str_contains($html, '&lt;script&gt;'), 'Report content must be escaped.');
@@ -284,6 +284,25 @@ checkDgi(!str_contains($automaticDocuments[5],'0.00')&&!str_contains($automaticD
 checkDgi(str_contains($documentsReport['intervention']['wordData']['documentos'],$automaticDocuments[4]),'Word must receive the same synchronized certificates.');
 checkDgi(str_contains($render($documentsReport,true),htmlspecialchars($automaticDocuments[3],ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8')),'Documents tab must render the synchronized certificates.');
 checkDgi(!str_contains((string)($documentsReport['intervention']['data']['documentos']??''),'D-01'),'Automatic certificates must not be copied to manual paragraphs.');
+$adjustedDb=new DgiConnection($documentsDb->fixtures);
+$original=$automaticDocuments[0];$hash=hash('sha256',$original);$edited='Certificado verificado y redactado para el informe & constancia <especial>.';
+$adjustedDb->fixtures['accidente_analisis_informe'][]=['seccion'=>\App\Support\InterventionSections::SECTION,'version'=>1,'contenido'=>json_encode(['documentos'=>'Párrafo adicional manual.','automaticOverrides'=>['documentos'=>[$hash=>$edited]]])];
+$adjusted=load($adjustedDb,50);
+checkDgi($adjusted['intervention']['automaticDocuments'][0]===$edited&&$adjusted['intervention']['automaticDocumentsOriginal'][0]===$original,'Edited automatic paragraph must retain its original separately.');
+checkDgi(substr_count($adjusted['intervention']['wordData']['documentos'],$edited)===1&&!str_contains($adjusted['intervention']['wordData']['documentos'],$original),'Word must contain the edited paragraph once, replacing the generated wording.');
+checkDgi(str_contains($adjusted['intervention']['wordData']['documentos'],'Párrafo adicional manual.'),'Manual paragraphs remain alongside edited automatic paragraphs.');
+$adjustedHtml=$render($adjusted,true);checkDgi(str_contains($adjustedHtml,'data-automatic-hash="'.$hash.'"')&&str_contains($adjustedHtml,'Restaurar original')&&str_contains($adjustedHtml,htmlspecialchars($edited,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8')),'Automatic paragraphs must offer edit and restore with safe escaped content.');
+checkDgi(\App\Support\InterventionSections::applyOverrides([$original],[])===[$original],'Removing an override restores the source wording.');
+checkDgi(\App\Support\InterventionSections::applyOverrides([$original.' actualizado'],[$hash=>$edited])===[$original.' actualizado'],'An adjustment must not overwrite a changed source.');
+checkDgi(\App\Support\InterventionSections::validateOverrides(json_encode([$hash=>$edited]),[$original])===[$hash=>$edited],'Only valid adjustments for current source paragraphs may be saved.');
+try{\App\Support\InterventionSections::validateOverrides(json_encode([$hash=>$edited]),[$original.' actualizado']);throw new LogicException('Stale source accepted.');}catch(RuntimeException $e){checkDgi($e->getCode()===409,'Stale source must cause a conflict.');}
+$tmpAdjusted=tempnam(sys_get_temp_dir(),'uiat_adjusted_');
+try{
+ copy(dirname(__DIR__).'/plantillas/word_informe_datos_generales.docx',$tmpAdjusted);
+ \App\Support\InterventionSections::appendWord($tmpAdjusted,$adjusted['intervention']['wordData']);
+ $z=new ZipArchive();$z->open($tmpAdjusted);$doc=new DOMDocument();$doc->loadXML($z->getFromName('word/document.xml'),LIBXML_NONET);$z->close();
+ checkDgi(str_contains($doc->textContent,$edited)&&!str_contains($doc->textContent,$original),'Actual DOCX must include the adjusted wording without the original duplicate.');
+}finally{unlink($tmpAdjusted);}
 $readonly = $render($report, false);
 checkDgi(!str_contains($readonly, 'Editar ocurrencia') && !str_contains($readonly, 'js-header-edit-general'), 'Read-only report must not offer editing.');
 
