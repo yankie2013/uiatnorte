@@ -3,8 +3,8 @@ const {JSDOM} = require('jsdom');
 const {readFileSync} = require('node:fs');
 const assert = require('node:assert/strict');
 const script = readFileSync(require('node:path').join(__dirname, '../assets/js/accidente-analisis-informe.js'), 'utf8');
-function setup(section, data) {
-  const context = {caseId: 1, saved: {[section]: {version: 1, data}}, vehicles: [{id: 7, placa: 'TEST-123', label: 'Automóvil TEST-123'}], people: [], editable: true, csrf: 'fixture'};
+function setup(section, data, extraContext = {}) {
+  const context = {caseId: 1, saved: {[section]: {version: 1, data}}, vehicles: [{id: 7, placa: 'TEST-123', label: 'Automóvil TEST-123'}], people: [], editable: true, csrf: 'fixture', ...extraContext};
   const dom = new JSDOM(`<script type="application/json" id="report-analysis-context">${JSON.stringify(context)}</script><form class="report-analysis" data-section="${section}"><h3>Análisis</h3><fieldset><div class="report-analysis-groups"></div></fieldset><p role="status"></p></form>`, {runScripts: 'outside-only', url: 'https://example.test/accidente_vista_tabs.php'});
   const {window: w} = dom;
   w.HTMLDialogElement.prototype.showModal = function () {this.open = true;};
@@ -20,6 +20,23 @@ const clickText = (root, label) => {
 };
 const tick = () => new Promise(resolve => setImmediate(resolve));
 (async () => {
+  {
+    const {dom,doc}=setup('danos-lesiones',{parrafos:[]},{deceasedReferences:[
+      {label:'Persona de prueba A',sources:{levantamiento:'Lesiones del acta A',protocolo:'Lesiones de necropsia A'}},
+      {label:'Persona de prueba B',sources:{levantamiento:'Lesiones del acta B',protocolo:''}}
+    ]});
+    clickText(doc.querySelector('[data-group="parrafos"]'),'Añadir párrafo');
+    const panel=doc.querySelectorAll('.report-damage-reference')[1];
+    const detail=panel.querySelector('[role="tabpanel"]');
+    assert.equal(detail.textContent,'Lesiones del acta A');
+    clickText(panel,'Protocolo de necropsia');assert.equal(detail.textContent,'Lesiones de necropsia A');
+    const select=panel.querySelector('select');select.value='1';select.dispatchEvent(new dom.window.Event('change'));
+    assert.match(detail.textContent,/Sin lesiones registradas en el protocolo/);
+    clickText(panel,'Acta de levantamiento');assert.equal(detail.textContent,'Lesiones del acta B');
+    assert.equal(panel.querySelectorAll('[aria-selected="true"]').length,1);
+    dom.window.close();console.log('Lesiones: pestañas por documento, selección de persona y estado vacío OK');
+  }
+
   for (const section of ['velocidad', 'danos-lesiones', 'integral']) {
     const {dom, doc, saves} = setup(section, {parrafos: [{texto: 'Primer párrafo'}, {texto: 'Segundo párrafo'}]});
     clickText(doc.querySelector('[data-group="parrafos"]'), 'Añadir párrafo');

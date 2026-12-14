@@ -5240,20 +5240,24 @@ foreach ($personas as $persona) {
 
     $extras = $personaExtras[(int) ($persona['involucrado_id'] ?? 0)] ?? ['occ' => []];
     $lesiones = [];
+    $lesionesPorDocumento = ['levantamiento'=>[], 'protocolo'=>[]];
     foreach (($extras['occ'] ?? []) as $occ) {
         $lesionProtocolo = trim((string) ($occ['lesiones_protocolo'] ?? ''));
         $lesionLevantamiento = trim((string) ($occ['lesiones_levantamiento'] ?? ''));
         if ($lesionProtocolo !== '') {
             $lesiones[] = $lesionProtocolo;
+            $lesionesPorDocumento['protocolo'][] = $lesionProtocolo;
         }
         if ($lesionLevantamiento !== '') {
             $lesiones[] = $lesionLevantamiento;
+            $lesionesPorDocumento['levantamiento'][] = $lesionLevantamiento;
         }
     }
     $lesiones = array_values(array_unique(array_filter($lesiones)));
 
 $analysisFallecidoRows[] = [
         'nombre' => person_label($persona),
+        'lesiones_documentos' => array_map(static fn(array $texts): string => implode("\n\n", array_values(array_unique($texts))), $lesionesPorDocumento),
         'lesiones' => $lesiones !== [] ? implode("\n", $lesiones) : trim((string) ($persona['lesion'] ?? '')),
     ];
 }

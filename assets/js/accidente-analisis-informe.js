@@ -469,21 +469,34 @@
           if (section === 'integral') references.append(buildAnalysisReferences('integral'));
           if (section === 'danos-lesiones' && numbered) {
             dialog.classList.add('report-damage-dialog'); references.className = 'report-damage-references';
-            for (const [title, entries, emptyText] of [
+            for (const [title, entries, emptyText, injurySources] of [
               ['Daños del vehículo', context.damageReferences || [], 'No hay vehículos involucrados registrados.'],
-              ['Lesiones de la persona fallecida', context.deceasedReferences || [], 'No hay personas fallecidas registradas.']
+              ['Lesiones de la persona fallecida', context.deceasedReferences || [], 'No hay personas fallecidas registradas.', true]
             ]) {
               const panel = document.createElement('section'); panel.className = 'report-damage-reference';
               const label = document.createElement('h4'); label.textContent = title; panel.append(label);
               const detail = document.createElement('div'); detail.className = 'report-damage-detail'; detail.setAttribute('aria-live', 'polite');
+              let selectedPerson=0, selectedSource='levantamiento';
+              const refreshDetail=()=>{const entry=entries[selectedPerson];detail.textContent=!entry?emptyText:injurySources?(entry.sources?.[selectedSource]|| (selectedSource==='levantamiento'?'Sin lesiones registradas en el acta de levantamiento.':'Sin lesiones registradas en el protocolo de necropsia.')):entry.detail;};
+              const sourceTabs=document.createElement('div');sourceTabs.className='report-injury-tabs';sourceTabs.setAttribute('role','tablist');sourceTabs.setAttribute('aria-label','Documento de lesiones');
+              if(injurySources){
+                detail.id=`injury-reference-${section}-${key}`;detail.setAttribute('role','tabpanel');
+                for(const [sourceKey,sourceLabel] of [['levantamiento','Acta de levantamiento'],['protocolo','Protocolo de necropsia']]){
+                  const tab=document.createElement('button');tab.type='button';tab.className='btn-shell';tab.textContent=sourceLabel;tab.id=detail.id+'-'+sourceKey;tab.setAttribute('role','tab');tab.setAttribute('aria-controls',detail.id);
+                  const activate=()=>{selectedSource=sourceKey;[...sourceTabs.children].forEach(button=>{const active=button===tab;button.setAttribute('aria-selected',String(active));button.tabIndex=active?0:-1;});detail.setAttribute('aria-labelledby',tab.id);refreshDetail();};
+                  tab.addEventListener('click',activate);tab.addEventListener('keydown',event=>{if(['ArrowLeft','ArrowRight','Home','End'].includes(event.key)){event.preventDefault();const target=event.key==='Home'?sourceTabs.firstElementChild:event.key==='End'?sourceTabs.lastElementChild:[...sourceTabs.children].find(button=>button!==tab);target.click();target.focus();}});
+                  sourceTabs.append(tab);if(sourceKey===selectedSource)activate();
+                }
+                sourceTabs.lastElementChild.setAttribute('aria-selected','false');sourceTabs.lastElementChild.tabIndex=-1;
+              }
               if (entries.length > 1) {
                 const select = document.createElement('select'); select.setAttribute('aria-label', title);
                 entries.forEach((entry, index) => select.append(new Option(entry.label, String(index))));
-                select.addEventListener('change', () => {detail.textContent = entries[Number(select.value)].detail;}); panel.append(select);
+                select.addEventListener('change', () => {selectedPerson=Number(select.value);refreshDetail();}); panel.append(select);
               } else if (entries.length === 1) {
                 const name = document.createElement('p'); name.textContent = entries[0].label; panel.append(name);
               }
-              detail.textContent = entries[0]?.detail || emptyText; panel.append(detail); references.append(panel);
+              if(injurySources)panel.append(sourceTabs);refreshDetail();panel.append(detail);references.append(panel);
             }
           }
           const editor = document.createElement('form'); editor.className = 'report-risk-entry';
