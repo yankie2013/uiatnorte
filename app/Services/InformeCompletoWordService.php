@@ -36,6 +36,9 @@ final class InformeCompletoWordService
             $parts[]=['path'=>$base,'kind'=>'general'];
             foreach($units['units'] as $unit){$file=$temp();(new UnidadesInformeWordService())->generate($units,$unit,$file);$parts[]=['path'=>$file,'kind'=>'unidad'];}
             foreach(self::ANALYSIS_ORDER as $section){if(!isset($analysis[$section]))throw new RuntimeException('Falta un apartado del análisis: '.$section);[$data,$context]=$analysis[$section];$file=$temp();(new AnalisisWordService())->generate($section,$data,$context,$file,$section==='infracciones');$parts[]=['path'=>$file,'kind'=>$section];}
+            $closing=$temp();
+            (new InformeCierreWordService())->generate($units['accident']['responsable_documento']??[], $closing);
+            $parts[]=['path'=>$closing,'kind'=>'cierre'];
             (new InformeDocxMerger())->merge($parts,$output);
         }finally{foreach($files as $file)if(is_file($file))unlink($file);}
     }

@@ -11,7 +11,7 @@ $markers=array_fill_keys($t->getVariables(),'Sin registrar');$markers['acc_unida
 $general=['markers'=>$markers,'intervention'=>['wordData'=>['antecedentes'=>'ANTECEDENTE_PRUEBA_COMPLETO','diligencias'=>'DILIGENCIA_PRUEBA_COMPLETO','documentos'=>'DOCUMENTO_PRUEBA_COMPLETO']]];
 $vehicle=['involucrado_id'=>10,'vehiculo_id'=>100,'orden_participacion'=>'UT-1','participacion_tipo'=>'Unidad','tipo_nombre'=>'Automóvil','placa'=>'QA-COMPLETO','color'=>'Gris'];
 $people=[['involucrado_id'=>1,'persona_id'=>1,'vehiculo_id'=>100,'rol_nombre'=>'Conductor','lesion'=>'Ileso','nombres'=>'CONDUCTOR_PRUEBA_COMPLETO','apellido_paterno'=>'Prueba','edad'=>35],['involucrado_id'=>2,'persona_id'=>2,'vehiculo_id'=>null,'rol_nombre'=>'Peatón','lesion'=>'Fallecido','nombres'=>'PEATON_PRUEBA_COMPLETO','apellido_paterno'=>'Prueba','edad'=>40]];
-$report=U::assemble(['id'=>1,'registro_sidpol'=>'PRUEBA'],[$vehicle],$people,[],[],[],[],['data'=>[],'version'=>0]);
+$report=U::assemble(['id'=>1,'registro_sidpol'=>'PRUEBA','responsable_documento'=>$GLOBALS['data']['responsable_documento']],[$vehicle],$people,[],[],[],[],['data'=>[],'version'=>0]);
 $context=['accidente'=>['id'=>1,'lugar'=>'Lugar de prueba'],'vehicles'=>[100=>['placa'=>'QA-COMPLETO']],'people'=>[1=>['nombre'=>'CONDUCTOR_PRUEBA_COMPLETO','rol'=>'Conductor']]];
 $analysis=[];foreach(InformeCompletoWordService::ANALYSIS_ORDER as $section){$data=match($section){'descripcion'=>['contenido'=>['vias'=>[['nombre'=>'VIA_PRUEBA_COMPLETO','descripcion'=>'Vía recta de prueba.','configuracion'=>'Recta','control'=>'Señalización de prueba']]]],'velocidad'=>['parrafos'=>[['texto'=>'VELOCIDAD_PRUEBA_COMPLETO']]],'danos-lesiones'=>['parrafos'=>[['texto'=>'DANOS_PRUEBA_COMPLETO']]],'evidencias'=>['evidencias'=>[['tipo'=>'Material','detalle'=>'EVIDENCIA_PRUEBA_COMPLETO','ubicacion'=>'Lugar de prueba','caracteristicas'=>'Marca de prueba','consecuencia'=>'Resultado de prueba','determinacion'=>'Determinación de prueba']]],'integral'=>['parrafos'=>[['texto'=>str_repeat('ANALISIS_INTEGRAL_PRUEBA_COMPLETO. ',35)]]],'causalidad'=>['factores'=>[['tipo'=>'Predominante','involucrado_id'=>1,'descripcion'=>'CAUSA_PRUEBA_COMPLETO']]],'infracciones'=>['infracciones'=>[['codigo'=>'M01','descripcion'=>'INFRACCION_PRUEBA_COMPLETO','involucrado_id'=>1]]],};$analysis[$section]=[$data,$context];}
 $analysis['infracciones'][0]['anexos']=[['texto'=>'ANEXO_PRUEBA_COMPLETO: acta registrada'],['texto'=>'ANEXO_SEGUNDO_PRUEBA_COMPLETO: protocolo registrado']];
@@ -42,7 +42,16 @@ $xp->registerNamespace('r','http://schemas.openxmlformats.org/officeDocument/200
 fullCheck($xp->query('//*[local-name()="blip"]')->length>0,'Fotografía conservada.');
 fullCheck(substr_count($text,'DOCUMENTOS ANEXOS')===1,'El capítulo final de anexos no se duplica.');
 fullCheck(mb_strpos($text,'ANEXO_PRUEBA_COMPLETO')>mb_strpos($text,'DOCUMENTOS ANEXOS'),'Los anexos registrados aparecen dentro del capítulo final.');
+fullCheck(mb_strpos($text,'EL INSTRUCTOR')>mb_strpos($text,'ANEXO_SEGUNDO_PRUEBA_COMPLETO'),'El cierre va después del último anexo.');
+fullCheck(str_contains($text,'Responsable de prueba')&&str_contains($text,'ES CONFORME')&&str_contains($text,'MONTENEGRO PERALES'),'Instructor del expediente y conformidad de la plantilla.');
+fullCheck(!str_contains($text,'MERINO SANCHO'),'No se conserva un instructor ajeno al expediente.');
+fullCheck($xp->query('/w:document/w:body/w:p[w:pPr/w:spacing[@w:line="2000"]]')->length===1,'El cierre reserva espacio real para los sellos.');
 $zip->close();
+$closing=$dir.'/cierre.docx';
+(new App\Services\InformeCierreWordService())->generate(['nombre'=>'Otro instructor de prueba','grado'=>'ST1. PNP','cip'=>'QA-SEGUNDO','unidad'=>'UIAT Norte'],$closing,new DateTimeImmutable('2026-12-15T02:00:00+00:00'));
+$closingZip=new ZipArchive();$closingZip->open($closing);$closingDoc=new DOMDocument();$closingDoc->loadXML($closingZip->getFromName('word/document.xml'));
+fullCheck(str_contains($closingDoc->textContent,'Santa Rosa, 14 de diciembre de 2026.'),'La fecha del cierre usa el día de Lima.');
+fullCheck(str_contains($closingDoc->textContent,'Otro instructor de prueba')&&str_contains($closingDoc->textContent,'QA-SEGUNDO')&&!str_contains($closingDoc->textContent,'Responsable de prueba'),'El perfil explícito prevalece sobre otros contextos abiertos.');$closingZip->close();
 $analysis['infracciones'][0]['anexos']=[];
 (new InformeCompletoWordService())->compose($general,$report,$analysis,$dir.'/sin-anexos.docx');
 $empty=new ZipArchive();$empty->open($dir.'/sin-anexos.docx');$emptyDoc=new DOMDocument();$emptyDoc->loadXML($empty->getFromName('word/document.xml'));

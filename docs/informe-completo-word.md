@@ -29,3 +29,5 @@ php tests/analisis_word_regression.php
 ```
 
 La prueba sintética reúne un vehículo y un peatón, información en los siete apartados y una fotografía, y verifica contenido, orden, capítulos, estilos, justificación y relaciones internas. El resultado está en `tmp/informe-completo-qa/completo.docx` para revisión; no debe publicarse ese directorio. Se verificó también la apertura en Microsoft Word sin reparación y el renderizado de todas las páginas con LibreOffice del runtime.
+
+El cierre se incorpora después del último anexo con la fecha de descarga en horario de Lima y los dos sellos originales de `analisis_del_informe.docx`. El instructor usa el perfil del responsable del expediente (incluido el investigador de origen de un expediente archivado); ES CONFORME conserva el jefe y cargo del modelo. Los párrafos se mantienen juntos y reservan espacio para los sellos flotantes, pasando a la siguiente página cuando no caben.

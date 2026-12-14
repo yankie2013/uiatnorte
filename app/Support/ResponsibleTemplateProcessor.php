@@ -10,11 +10,11 @@ use ZipArchive;
 /** Personaliza una copia temporal de la plantilla ANTES de incorporar datos del expediente. */
 final class ResponsibleTemplateProcessor extends TemplateProcessor
 {
-    public function __construct($documentTemplate) {
+    public function __construct($documentTemplate, ?array $profile = null) {
         $copy=tempnam(sys_get_temp_dir(),'uiat_tpl_');
         if($copy===false || !copy($documentTemplate,$copy))throw new RuntimeException('No se pudo preparar la plantilla.');
         try {
-            $profile=self::contextProfile();
+            $profile ??= self::contextProfile();
             $zip=new ZipArchive();if($zip->open($copy)!==true)throw new RuntimeException('Plantilla Word no disponible.');
             for($i=0;$i<$zip->numFiles;$i++) {
                 $name=$zip->getNameIndex($i);
