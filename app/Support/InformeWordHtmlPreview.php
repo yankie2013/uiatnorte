@@ -58,7 +58,7 @@ final class InformeWordHtmlPreview
         $chain=[];$seen=[];$id=$this->value('w:pPr/w:pStyle/@w:val',$paragraph);
         while(isset($this->styles[$id])&&!isset($seen[$id])){$seen[$id]=true;$style=$this->styles[$id];array_unshift($chain,$style);$id=$this->value('w:basedOn/@w:val',$style);}
         $chain[]=$paragraph;$result=[];
-        foreach($chain as $node)foreach(['numId'=>'w:numPr/w:numId','level'=>'w:numPr/w:ilvl','align'=>'w:jc','before'=>'w:spacing/@w:before','after'=>'w:spacing/@w:after','left'=>'w:ind/@w:left','first'=>'w:ind/@w:firstLine','hanging'=>'w:ind/@w:hanging'] as $key=>$query){
+        foreach($chain as $node)foreach(['outline'=>'w:outlineLvl','numId'=>'w:numPr/w:numId','level'=>'w:numPr/w:ilvl','align'=>'w:jc','before'=>'w:spacing/@w:before','after'=>'w:spacing/@w:after','left'=>'w:ind/@w:left','first'=>'w:ind/@w:firstLine','hanging'=>'w:ind/@w:hanging'] as $key=>$query){
             $query='w:pPr/'.$query.(str_contains($query,'@')?'':'/@w:val');$value=$this->value($query,$node);if($value!=='')$result[$key]=$value;
         }
         return $result;
@@ -88,31 +88,52 @@ final class InformeWordHtmlPreview
     private function block(DOMElement $node):string
     {
         if($node->localName==='tbl'){
+            $rows=iterator_to_array($this->xp->query('w:tr',$node));
+            $details=false;
+            foreach($rows as $row){$cells=iterator_to_array($this->xp->query('w:tc',$row));if(count($cells)===4&&trim($this->text($cells[2]))===':'){$details=true;break;}}
+            if($details){
+                $html='<table class="word-details"><colgroup><col style="width:32%"><col></colgroup><tbody>';
+                foreach($rows as $row){
+                    $cells=iterator_to_array($this->xp->query('w:tc',$row));
+                    if(count($cells)===4){$html.='<tr><th scope="row">'.self::esc(trim($this->text($cells[1]))).'</th><td>';foreach($this->xp->query('w:p|w:tbl',$cells[3]) as $child)$html.=$this->block($child);$html.='</td></tr>';}
+                    else{$html.='<tr><td colspan="2">';foreach($cells as $cell){if(in_array(trim($this->text($cell)),['','-'],true))continue;foreach($this->xp->query('w:p|w:tbl',$cell) as $child)$html.=$this->block($child);}$html.='</td></tr>';}
+                }
+                return $html.'</tbody></table>';
+            }
             $html='<table>';foreach($this->xp->query('w:tr',$node) as $row){$html.='<tr>';foreach($this->xp->query('w:tc',$row) as $cell){$span=(int)($this->value('w:tcPr/w:gridSpan/@w:val',$cell)?:1);$html.='<td colspan="'.$span.'">';foreach($this->xp->query('w:p|w:tbl',$cell) as $child)$html.=$this->block($child);$html.='</td>';}$html.='</tr>';}return $html.'</table>';
         }
         if($node->localName!=='p')return '';
-        $properties=$this->properties($node);$label=$this->label($properties);$content='';
+        $properties=$this->properties($node);$label=$this->label($properties);$content='';$plain='';
         foreach($this->xp->query('w:r|w:hyperlink/w:r',$node) as $run){
             $text='';foreach($run->childNodes as $child){
-                if($child->localName==='t')$text.=self::esc($child->textContent);
-                elseif($child->localName==='tab')$text.='<span class="word-tab">&#9;</span>';
-                elseif($child->localName==='br')$text.='<br>';
+                if($child->localName==='t'){$text.=self::esc($child->textContent);$plain.=$child->textContent;}
+                elseif($child->localName==='tab'){$text.=' ';$plain.="\t";}
+                elseif($child->localName==='br'){$text.='<br>';$plain.="\n";}
                 elseif($child->localName==='drawing')foreach($this->xp->query('.//*[local-name()="inline"]//*[local-name()="blip"]/@r:embed',$child) as $id){$image=$this->image($id->value);if($image!=='')$text.='<img class="report-photo" src="'.$image.'" alt="Fotografía del informe">';}
             }
             if($text==='')continue;
-            $css=[];$size=$this->value('w:rPr/w:sz/@w:val',$run);if(is_numeric($size))$css[]='font-size:'.((float)$size/2).'pt';
-            $color=$this->value('w:rPr/w:color/@w:val',$run);if(preg_match('/^[a-f0-9]{6}$/i',$color))$css[]='color:#'.$color;
-            $font=$this->value('w:rPr/w:rFonts/@w:ascii',$run);if(preg_match('/^[\w -]+$/u',$font))$css[]='font-family:'.self::esc($font).',Arial,sans-serif';
+            $css=[];
             if($this->xp->query('w:rPr/w:b[not(@w:val="0") and not(@w:val="false")]',$run)->length)$css[]='font-weight:bold';
             if($this->xp->query('w:rPr/w:i[not(@w:val="0") and not(@w:val="false")]',$run)->length)$css[]='font-style:italic';
             if($this->xp->query('w:rPr/w:u[not(@w:val="none")]',$run)->length)$css[]='text-decoration:underline';
             $content.='<span style="'.implode(';',$css).'">'.$text.'</span>';
         }
-        if($content==='')return '';
-        $css=['text-align:'.(['both'=>'justify','center'=>'center','right'=>'right'][$properties['align']??'']??'left')];
-        foreach(['before'=>'margin-top','after'=>'margin-bottom','left'=>'margin-left'] as $key=>$rule)if(isset($properties[$key]))$css[]=$rule.':'.max(0,min(144,(float)$properties[$key]/20)).'pt';
-        $heading=(bool)preg_match('/^[IVXLCDM]+\.$/',$label)&&($properties['level']??'')==='0';
-        return '<div class="word-paragraph'.($label!==''?' word-numbered':'').($heading?' word-chapter':'').'" style="'.implode(';',$css).'">'.($label!==''?'<span class="word-label">'.self::esc($label).'</span>':'').'<div>'.$content.'</div></div>';
+        if($content===''||(trim($plain)===''&&!str_contains($content,'<img')))return '';
+        $heading=isset($properties['outline'])&&(int)$properties['outline']<9;
+        $chapter=(bool)preg_match('/^[IVXLCDM]+\.$/',$label)&&($properties['level']??'')==='0';
+        if(!$heading&&preg_match('/^([^:\n]{2,90}?)\s*:\s*(.*)$/us',trim($plain),$pair)){
+            $labelHtml=($label!==''?'<span class="word-field-number">'.self::esc($label).'</span>':'').self::esc(trim($pair[1]));
+            $lines=[];
+            foreach(explode("\n",$pair[2]) as $line){$safe=self::esc($line);$lines[]=preg_match('/^(?:UT-\d+\b|(?:Conductor|Peatón|Pasajero|Ocupante|Testigo)\s*:)/iu',trim($line))?'<strong>'.$safe.'</strong>':$safe;}
+            $meta=in_array(mb_strtolower(trim($pair[1])),['asunto','competencia'],true);
+            return '<div class="word-field'.($meta?' word-meta':'').'"><div class="word-field-name">'.$labelHtml.'</div><span aria-hidden="true">:</span><div class="word-field-value">'.implode('<br>',$lines).'</div></div>';
+        }
+        // Word tab stops and hanging indents are not additive browser margins.
+        // Use their starting edge, then cap nesting to keep the reading column wide.
+        $indent=$heading?min(4,(int)$properties['outline'])*16:min(64,max(0,((float)($properties['left']??0)-(float)($properties['hanging']??0))/15));
+        $align=$heading?'left':(['center'=>'center','right'=>'right'][$properties['align']??'']??'justify');
+        $classes='word-paragraph'.($label!==''?' word-numbered':'').($heading?' word-heading':'').($chapter?' word-chapter':'').(!$heading&&$label!==''?' word-list-item':'');
+        return '<div class="'.$classes.'" style="text-align:'.$align.';--word-indent:'.$indent.'px">'.($label!==''?'<span class="word-label">'.self::esc($label).'</span>':'').'<div>'.$content.'</div></div>';
     }
     private function image(string $id):string
     {

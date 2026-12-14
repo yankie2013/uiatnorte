@@ -10,5 +10,9 @@ fullCheck(strpos($text,'EL INSTRUCTOR')>strpos($text,'ANEXO_SEGUNDO_PRUEBA_COMPL
 fullCheck($x->query('//img[starts-with(@src,"data:image/")]')->length>0,'Fotografía embebida sin acceso externo.');
 fullCheck($x->query('//*[local-name()="svg"]')->length===2,'Dos sellos en el cierre.');
 fullCheck(!str_contains($preview,'<script')&&!str_contains($preview,'<input'),'Vista de solo lectura.');
+fullCheck(!preg_match('/color:|font-size:|font-family:|margin-left:/',$preview),'La lectura no copia colores rojos, fuentes dispares ni sangrías de tabulaciones Word.');
+fullCheck($x->query('//*[@class="word-field"]')->length>=10,'Los datos se presentan en columnas alineadas.');
+fullCheck($x->query('//table[@class="word-details"]//th')->length>=8,'Peritaje con etiquetas y valores, sin columnas de guiones y dos puntos.');
+fullCheck($x->query('//*[contains(@class,"word-heading")]')->length>7,'Subtítulos con jerarquía visible.');
 file_put_contents($dir.'/preview.html','<!doctype html><html lang="es"><head><meta charset="utf-8"><link rel="stylesheet" href="../../assets/css/informe-completo-preview.css"></head><body><main class="complete-report-paper">'.$preview.'</main></body></html>');
 echo "PASS: vista previa del DOCX, capítulos I–VII, contenido completo, fotografías y cierre.\n";
