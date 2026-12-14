@@ -84,7 +84,7 @@ final class AnalisisWordService
         return $result;
     }
 
-    public function generate(string $section, array $data, array $context, string $output): void
+    public function generate(string $section, array $data, array $context, string $output, bool $includeAnnexSection = false): void
     {
         if (!isset(self::TITLES[$section])) throw new RuntimeException('Apartado no válido.');
         $template=dirname(__DIR__,2).'/plantillas/analisis/'.$section.'.docx';
@@ -144,7 +144,7 @@ final class AnalisisWordService
                         $this->p('texto',$item['descripcion']);
                     }
                     break;
-                case 'infracciones': $this->infractions($data); break;
+                case 'infracciones': $this->infractions($data, $includeAnnexSection); break;
             }
             $this->body->appendChild($properties);
             \App\Support\WordPackageCompatibility::clearParagraphIds($this->dom);
@@ -257,7 +257,7 @@ final class AnalisisWordService
         $this->p('posiciones_titulo','Posiciones finales');
         foreach($data['posiciones']??[] as $item){$this->p('posicion_titulo',$item['unidad'],'final-positions');$this->p('posicion_texto',$item['ubicacion']);}
     }
-    private function infractions(array $data): void
+    private function infractions(array $data, bool $includeAnnexSection = false): void
     {
         $evaluations=$data['evaluaciones']??null;
         if($evaluations===null){
@@ -275,7 +275,11 @@ final class AnalisisWordService
             if($yes)foreach($item['articulos']??[] as $article){$this->p('apartado','Artículo '.$article['numero'].'.- '.$article['titulo']);$this->p('texto',$article['contenido']);}
         }
         if(!empty($data['informacion'])){$this->p('adicional','INFORMACIÓN ADICIONAL');foreach($data['informacion'] as $item)$this->p('adicional_texto',$item['texto']);}
-        if(!empty($data['anexos'])){$this->p('anexos','ANEXOS');$this->items($data['anexos'], 'anexo');}
+        if($includeAnnexSection || !empty($data['anexos'])){
+            $this->p('anexos','DOCUMENTOS ANEXOS');
+            if(!empty($data['anexos']))$this->items($data['anexos'], 'anexo');
+            elseif($includeAnnexSection)$this->p('adicional_texto','Pendiente de registrar los documentos anexos.');
+        }
     }
     private function picture(string $reference, string $caption): void
     {

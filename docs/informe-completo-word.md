@@ -9,8 +9,9 @@ El documento usa las mismas plantillas y generadores que las descargas individua
 3. Descripción analítica.
 4. Análisis del accidente: velocidad, comparación de daños y lesiones, evidencias e integral.
 5. Causalidad e infracciones administrativas.
+6. Documentos anexos, como último capítulo romano (VII), con la lista guardada en el apartado de infracciones y anexos. Si no hay anexos guardados, se conserva el título y se indica que falta registrarlos.
 
-La numeración de los capítulos I–VI es multinivel nativa de Word, basada en la plantilla de Datos Generales. Los apartados de las unidades continúan A, B… dentro de un único capítulo. Las listas locales del análisis conservan sus reinicios, por ejemplo a–i para las características de cada vía. No se escriben los números como texto ni se usa `altChunk`.
+La numeración de los capítulos I–VII es multinivel nativa de Word, basada en la plantilla de Datos Generales. Los apartados de las unidades continúan A, B… dentro de un único capítulo. Las listas locales del análisis conservan sus reinicios, por ejemplo a–i para las características de cada vía. No se escriben los números como texto ni se usa `altChunk`.
 
 `InformeDocxMerger` importa estilos con identificadores propios, propiedades de párrafo y texto, numeración, tablas, fotografías y partes relacionadas de encabezados y pies. Conserva la configuración de página de los componentes y usa transiciones continuas para reunirlos sin imponer una página nueva por cada descarga individual. La paginación continúa entre secciones.
 

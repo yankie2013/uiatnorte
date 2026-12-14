@@ -35,7 +35,7 @@ final class InformeCompletoWordService
             \App\Support\DatosGeneralesInforme\save_template_doc_dg(dirname(__DIR__,2).'/plantillas/word_informe_datos_generales.docx',$base,$general['markers'],$general['intervention']['wordData']);
             $parts[]=['path'=>$base,'kind'=>'general'];
             foreach($units['units'] as $unit){$file=$temp();(new UnidadesInformeWordService())->generate($units,$unit,$file);$parts[]=['path'=>$file,'kind'=>'unidad'];}
-            foreach(self::ANALYSIS_ORDER as $section){if(!isset($analysis[$section]))throw new RuntimeException('Falta un apartado del análisis: '.$section);[$data,$context]=$analysis[$section];$file=$temp();(new AnalisisWordService())->generate($section,$data,$context,$file);$parts[]=['path'=>$file,'kind'=>$section];}
+            foreach(self::ANALYSIS_ORDER as $section){if(!isset($analysis[$section]))throw new RuntimeException('Falta un apartado del análisis: '.$section);[$data,$context]=$analysis[$section];$file=$temp();(new AnalisisWordService())->generate($section,$data,$context,$file,$section==='infracciones');$parts[]=['path'=>$file,'kind'=>$section];}
             (new InformeDocxMerger())->merge($parts,$output);
         }finally{foreach($files as $file)if(is_file($file))unlink($file);}
     }
