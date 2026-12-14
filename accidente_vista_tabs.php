@@ -3240,8 +3240,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $payload['tipo_doc'] = $payload['tipo_doc'] !== '' ? $payload['tipo_doc'] : 'DNI';
             $payload['nacionalidad'] = $payload['nacionalidad'] !== '' ? $payload['nacionalidad'] : 'PERUANA';
 
-            $personaService->update($personaId, $payload);
-            json_response(['ok' => true, 'message' => 'Persona actualizada correctamente.']);
+            if ((string)($_POST['partial_persona'] ?? '') === '1') {
+                $changed = array_filter((array)($_POST['changed_fields'] ?? []), 'is_string');
+                $payload = array_intersect_key($payload, array_flip($changed));
+            }
+            $caseId = (int)($_GET['accidente_id'] ?? $_GET['id'] ?? $_POST['accidente_id'] ?? 0);
+            (new \App\Services\PersonaCaseService($pdo))->update($personaId, $caseId, $payload);
+            json_response(['ok' => true, 'message' => 'Datos actualizados en este expediente y en la ficha para futuras reutilizaciones.']);
         } catch (Throwable $e) {
             json_response(['ok' => false, 'message' => $e->getMessage()], 422);
         }
@@ -4216,7 +4221,7 @@ $policias = safe_query_all(
             p.departamento_nac,
             p.provincia_nac,
             p.distrito_nac,
-            p.domicilio,
+            IF(pi.snapshot_guardado=1,pi.domicilio_snapshot,p.domicilio) AS domicilio,
             p.domicilio_departamento,
             p.domicilio_provincia,
             p.domicilio_distrito,
@@ -4224,8 +4229,8 @@ $policias = safe_query_all(
             p.grado_instruccion,
             p.nombre_padre,
             p.nombre_madre,
-            p.celular,
-            p.email,
+            IF(pi.snapshot_guardado=1,pi.celular_snapshot,p.celular) AS celular,
+            IF(pi.snapshot_guardado=1,pi.email_snapshot,p.email) AS email,
             p.notas,
             p.foto_path,
             p.api_fuente,
@@ -4256,7 +4261,7 @@ $propietarios = safe_query_all(
             pn.departamento_nac AS owner_departamento_nac,
             pn.provincia_nac AS owner_provincia_nac,
             pn.distrito_nac AS owner_distrito_nac,
-            pn.domicilio AS owner_domicilio,
+            IF(pv.snapshot_guardado=1,pv.domicilio_nat_snapshot,pn.domicilio) AS owner_domicilio,
             pn.domicilio_departamento AS owner_domicilio_departamento,
             pn.domicilio_provincia AS owner_domicilio_provincia,
             pn.domicilio_distrito AS owner_domicilio_distrito,
@@ -4264,8 +4269,8 @@ $propietarios = safe_query_all(
             pn.grado_instruccion AS owner_grado_instruccion,
             pn.nombre_padre AS owner_nombre_padre,
             pn.nombre_madre AS owner_nombre_madre,
-            pn.celular AS owner_celular,
-            pn.email AS owner_email,
+            IF(pv.snapshot_guardado=1,pv.celular_nat_snapshot,pn.celular) AS owner_celular,
+            IF(pv.snapshot_guardado=1,pv.email_nat_snapshot,pn.email) AS owner_email,
             pn.notas AS owner_notas,
             pn.foto_path AS owner_foto_path,
             pn.api_fuente AS owner_api_fuente,
@@ -4284,7 +4289,7 @@ $propietarios = safe_query_all(
             pr.departamento_nac AS rep_departamento_nac,
             pr.provincia_nac AS rep_provincia_nac,
             pr.distrito_nac AS rep_distrito_nac,
-            pr.domicilio AS rep_domicilio,
+            IF(pv.snapshot_guardado=1,pv.domicilio_rep_snapshot,pr.domicilio) AS rep_domicilio,
             pr.domicilio_departamento AS rep_domicilio_departamento,
             pr.domicilio_provincia AS rep_domicilio_provincia,
             pr.domicilio_distrito AS rep_domicilio_distrito,
@@ -4292,8 +4297,8 @@ $propietarios = safe_query_all(
             pr.grado_instruccion AS rep_grado_instruccion,
             pr.nombre_padre AS rep_nombre_padre,
             pr.nombre_madre AS rep_nombre_madre,
-            pr.celular AS rep_celular,
-            pr.email AS rep_email,
+            IF(pv.snapshot_guardado=1,pv.celular_rep_snapshot,pr.celular) AS rep_celular,
+            IF(pv.snapshot_guardado=1,pv.email_rep_snapshot,pr.email) AS rep_email,
             pr.notas AS rep_notas,
             pr.foto_path AS rep_foto_path,
             pr.api_fuente AS rep_api_fuente,
@@ -4386,7 +4391,7 @@ $familiares = safe_query_all(
             pr.departamento_nac AS fam_departamento_nac,
             pr.provincia_nac AS fam_provincia_nac,
             pr.distrito_nac AS fam_distrito_nac,
-            pr.domicilio AS fam_domicilio,
+            IF(ff.snapshot_guardado=1,ff.domicilio_snapshot,pr.domicilio) AS fam_domicilio,
             pr.domicilio_departamento AS fam_domicilio_departamento,
             pr.domicilio_provincia AS fam_domicilio_provincia,
             pr.domicilio_distrito AS fam_domicilio_distrito,
@@ -4394,8 +4399,8 @@ $familiares = safe_query_all(
             pr.grado_instruccion AS fam_grado_instruccion,
             pr.nombre_padre AS fam_nombre_padre,
             pr.nombre_madre AS fam_nombre_madre,
-            pr.celular AS fam_celular,
-            pr.email AS fam_email,
+            IF(ff.snapshot_guardado=1,ff.celular_snapshot,pr.celular) AS fam_celular,
+            IF(ff.snapshot_guardado=1,ff.email_snapshot,pr.email) AS fam_email,
             pr.notas AS fam_notas,
             pr.foto_path AS fam_foto_path,
             pr.api_fuente AS fam_api_fuente,
@@ -9215,7 +9220,7 @@ $resumenInterventionRows = [
             <div class="inner-tabs nav nav-tabs flex-nowrap" id="<?= h($personPaneId) ?>" role="tablist">
               <button class="nav-link active" data-bs-toggle="tab" data-bs-target="#<?= h($personPaneId) ?>-persona" type="button" role="tab">
                 Persona
-                <span class="tab-mini">Ficha principal</span>
+                <span class="tab-mini">Datos del expediente</span>
               </button>
               <button class="nav-link" data-bs-toggle="tab" data-bs-target="#<?= h($personPaneId) ?>-participacion" type="button" role="tab">
                 Participación
@@ -9311,7 +9316,10 @@ $resumenInterventionRows = [
                       </div>
                     </div>
 
-                    <?php $personaPrincipal = (new PersonaRepository($pdo))->find((int)$persona['persona_id']) ?? $persona; ?>
+                    <?php
+                      $personaPrincipal = (new PersonaRepository($pdo))->find((int)$persona['persona_id']) ?? $persona;
+                      foreach (\App\Services\PersonaCaseService::SNAPSHOT_FIELDS as $field) if(array_key_exists($field,$persona)) $personaPrincipal[$field]=$persona[$field];
+                    ?>
                     <div class="editable-view person-primary-grid" data-edit-view="persona-<?= (int) $persona['involucrado_id'] ?>">
                       <?php foreach ($personaSections as $sectionTitle => $sectionFields): ?>
                         <article class="record-card dosage-record person-primary-record">
@@ -9324,7 +9332,7 @@ $resumenInterventionRows = [
                     <form class="editable-form persona-edit-modal js-inline-ajax-form js-persona-inline-form" id="persona-inline-form-<?= (int) $persona['involucrado_id'] ?>" data-shell="persona-<?= (int) $persona['involucrado_id'] ?>" data-error="persona-inline-error-<?= (int) $persona['involucrado_id'] ?>" method="post" hidden>
                       <div class="persona-edit-dialog" role="dialog" aria-modal="true" aria-labelledby="persona-edit-title-<?= (int) $persona['involucrado_id'] ?>">
                         <header class="persona-edit-head">
-                          <div><span>Ficha principal</span><h3 id="persona-edit-title-<?= (int) $persona['involucrado_id'] ?>">Editar <?= h(person_label($persona)) ?></h3></div>
+                          <div><span>Datos de este expediente</span><h3 id="persona-edit-title-<?= (int) $persona['involucrado_id'] ?>">Editar <?= h(person_label($persona)) ?></h3></div>
                           <div class="editable-actions" data-edit-actions="persona-<?= (int) $persona['involucrado_id'] ?>" hidden>
                             <button type="button" class="btn-shell js-edit-cancel" data-shell="persona-<?= (int) $persona['involucrado_id'] ?>">Cancelar</button>
                             <button type="submit" class="btn-shell btn-primary">Guardar cambios</button>
@@ -9338,7 +9346,7 @@ $resumenInterventionRows = [
                           <input type="hidden" name="api_fuente" value="<?= h((string) ($persona['api_fuente'] ?? '')) ?>">
                           <input type="hidden" name="api_ref" value="<?= h((string) ($persona['api_ref'] ?? '')) ?>">
 
-                          <p class="small">Los datos de identidad registrados son fijos; los campos vacíos se pueden completar. Los datos variables actualizan la ficha principal y conservan las copias de los expedientes.</p>
+                          <p class="small">Los cambios de domicilio y contacto se guardan en este expediente y como últimos datos de la persona para futuros registros. Los expedientes anteriores conservan su copia. Los datos de identidad registrados son fijos.</p>
                           <?php foreach ($personaEditSections as $sectionTitle => $sectionFields): ?>
                             <div class="section-block">
                               <h3><?= h($sectionTitle) ?></h3>
@@ -11868,6 +11876,7 @@ $resumenInterventionRows = [
     function initPersonaInlineForm(form) {
       if (!form || form.dataset.personaBound === '1') return;
       form.dataset.personaBound = '1';
+      form.__personaOriginalValues = new Map([...form.querySelectorAll('[name]')].map(field => [field.name, field.value]));
 
       const birth = form.querySelector('[name="fecha_nacimiento"]');
       const age = form.querySelector('[name="edad_preview"]');
@@ -12970,9 +12979,16 @@ $resumenInterventionRows = [
         if (submitter) submitter.disabled = true;
 
         try {
+          const body = new FormData(form);
+          if (form.classList.contains('js-persona-inline-form') && form.__personaOriginalValues) {
+            body.append('partial_persona', '1');
+            for (const field of form.querySelectorAll('[name]')) {
+              if (form.__personaOriginalValues.has(field.name) && field.value !== form.__personaOriginalValues.get(field.name)) body.append('changed_fields[]', field.name);
+            }
+          }
           const response = await fetch(window.location.href, {
             method: 'POST',
-            body: new FormData(form),
+            body,
             headers: {
               'X-Requested-With': 'XMLHttpRequest'
             }

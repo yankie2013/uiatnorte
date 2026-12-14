@@ -1,0 +1,12 @@
+const {JSDOM}=require('jsdom'),fs=require('fs'),assert=require('node:assert/strict');
+const src=fs.readFileSync('accidente_vista_tabs.php','utf8');
+const html='<form class="js-persona-inline-form"><input name="action" value="save_persona_inline"><input name="persona_id" value="71"><input name="celular" value="900111222"><textarea name="domicilio">Dirección del expediente anterior</textarea></form>';
+const dom=new JSDOM(html,{runScripts:'outside-only'}),w=dom.window,form=w.document.querySelector('form');
+form.__personaOriginalValues=new Map([...form.querySelectorAll('[name]')].map(field=>[field.name,field.value]));
+form.elements.celular.value='900333444';
+const start=src.indexOf('          const body = new FormData(form);',src.indexOf("form.addEventListener('submit', async (event)"));
+const end=src.indexOf('          const response = await fetch',start);
+assert(start>0&&end>start);
+w.eval('window.buildBody = form => {'+src.slice(start,end)+'return body;}');
+const body=w.buildBody(form);assert.equal(body.get('partial_persona'),'1');assert.deepEqual([...body.getAll('changed_fields[]')],['celular']);assert.equal(body.get('domicilio'),'Dirección del expediente anterior');
+w.close();console.log('PASS: el formulario identifica solo los campos modificados y evita reutilizar valores antiguos sin editar.');
