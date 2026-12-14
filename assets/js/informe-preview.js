@@ -57,7 +57,7 @@
       value.textContent = original.tagName === 'SELECT' ? original.selectedOptions[0]?.textContent || '' : original.value;
       input.replaceWith(value);
     });
-    copy.querySelectorAll('button,script,style,dialog,.uri-section-actions,.uri-source-note,.report-analysis-footer,.report-analysis-status,.report-analysis-empty,.report-row-actions').forEach(node => node.remove());
+    copy.querySelectorAll('[data-report-review-controls],button,script,style,dialog,.uri-section-actions,.uri-source-note,.report-analysis-footer,.report-analysis-status,.report-analysis-empty,.report-row-actions').forEach(node => node.remove());
     copy.querySelectorAll('a').forEach(link => {const text = document.createElement('span'); text.textContent = link.textContent; link.replaceWith(text);});
     for (const node of [copy, ...copy.querySelectorAll('*')]) {
       for (const attr of ['id','for','form','aria-labelledby','aria-controls']) node.removeAttribute(attr);

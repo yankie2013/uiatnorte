@@ -35,16 +35,7 @@
       ['anexos', 'ANEXOS', 'Añadir anexo', [text('texto', 'Anexo')]]
     ]
   };
-  const updateAnalysisTab = (section, data = {}) => {
-    const tab = document.querySelector(`#analisis-tabs [data-bs-target="#analisis-${section}"]`);
-    if (!tab) return;
-    const hasInformation = section === 'descripcion' ? Boolean(data.contenido && (Object.values(data.contenido.inspeccion || {}).some(Boolean) || ['vias','consideraciones','aproximaciones','posiciones'].some(key => data.contenido[key]?.length))) : (groups[section] || []).some(([key]) => {
-      const rows = data[key] || (key === 'evaluaciones' ? data.infracciones : []);
-      return Array.isArray(rows) && rows.length > 0;
-    });
-    tab.dataset.information = hasInformation ? 'filled' : 'empty';
-    tab.title = hasInformation ? 'Con información guardada' : 'Sin información guardada';
-  };
+  const updateAnalysisTab = () => window.uiatReportReview?.paint();
   for (const section of Object.keys(groups)) updateAnalysisTab(section, context.saved[section]?.data);
   const buildAnalysisReferences = (prefix, includeIntegral = false) => {
     const references = document.createElement('div');
@@ -134,7 +125,7 @@
       const heading = form.querySelector('[data-group="determinaciones"] h4');
       if (heading) heading.textContent = `${(containers.parrafos?.children.length || 0) + 2}. Lo analizado en los puntos que anteceden permite determinar:`;
     };
-    const dirty = () => { pending.add(section); status.textContent = 'Cambios sin guardar.'; };
+    const dirty = () => { document.dispatchEvent(new CustomEvent('report-review-dirty',{detail:{key:'analisis:'+section}})); pending.add(section); status.textContent = 'Cambios sin guardar.'; };
     form.addEventListener('input', dirty);
     form.addEventListener('change', dirty);
     for (const [key, title, addLabel, fields] of groups[section]) {
@@ -631,7 +622,7 @@
         const result = await response.json();
         if (!response.ok || !result.ok) throw new Error(result.message || 'No se pudo guardar.');
         if(result.scene){context.scene=result.scene;document.dispatchEvent(new CustomEvent('case-scene-updated',{detail:result.scene}));}
-        version = result.version; context.saved[section] = {version, data: content}; updateAnalysisTab(section, content); pending.delete(section); status.textContent = 'Apartado guardado correctamente.'; return true;
+        version = result.version; context.saved[section] = {version, data: content}; updateAnalysisTab(section, content); pending.delete(section); document.dispatchEvent(new CustomEvent('report-content-saved',{detail:{keys:['analisis:'+section]}})); status.textContent = 'Apartado guardado correctamente.'; return true;
       } catch (error) { status.textContent = error instanceof SyntaxError ? 'Respuesta no válida. Verifica tu sesión y vuelve a intentar; tus cambios siguen en pantalla.' : error.message; return false; }
       finally {fieldset.disabled = false;}
     }

@@ -8296,7 +8296,10 @@ $resumenInterventionRows = [
 
     <div class="tab-content mt-2">
       <div class="tab-pane fade" id="informe-policial" role="tabpanel" aria-labelledby="informe-policial-tab">
-        <div class="tab-panel">
+        <div class="tab-panel" data-report-review data-case-id="<?= (int)$accidente_id ?>" data-csrf="<?= h(\App\Support\Access::csrf()) ?>">
+          <link rel="stylesheet" href="assets/css/informe-revision.css?v=<?= filemtime(__DIR__.'/assets/css/informe-revision.css') ?>">
+          <script src="assets/js/informe-revision.js?v=<?= filemtime(__DIR__.'/assets/js/informe-revision.js') ?>" defer></script>
+          <p data-review-message role="status" aria-live="polite"></p>
           <div class="module-actions report-complete-actions" style="justify-content:space-between;gap:16px;align-items:center;margin-bottom:16px">
             <div><strong>Informe Policial completo</strong><p class="small" style="margin:4px 0 0">Datos generales, unidades participantes y análisis, en un solo Word. Guarda los cambios antes de descargar.</p></div>
             <div class="report-complete-buttons" style="display:flex;gap:8px;flex-wrap:wrap">

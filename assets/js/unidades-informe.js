@@ -112,6 +112,8 @@
       let data;
       try {data = await response.json();} catch {throw Error('No se pudo guardar. Verifica tu sesión y vuelve a intentarlo.');}
       if (!response.ok || !data.ok) throw Error(data.message || 'No se pudo guardar el apartado.');
+      const reviewedUnit = opener.closest('[data-unit-panel]')?.dataset.unitPanel;
+      if (reviewedUnit) document.dispatchEvent(new CustomEvent('report-content-saved',{detail:{keys:['unidad:'+reviewedUnit]}}));
       root.dataset.version = String(data.version);
       current.values = restoring ? current.generated : normalized;
       render(opener.dataset.editBlock, current.values); initial = JSON.stringify(current.values);

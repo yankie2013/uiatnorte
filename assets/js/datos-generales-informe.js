@@ -91,7 +91,7 @@
       if(!source)continue;
       const copy=source.cloneNode(true);
       // Show only report content, without form controls or editing guidance.
-      copy.querySelectorAll('button,a.btn-shell,.dgi-note,.dgi-intervention-actions,.dgi-paragraph-controls,input,textarea,label').forEach(node=>node.remove());
+      copy.querySelectorAll('[data-report-review-controls],button,a.btn-shell,.dgi-note,.dgi-intervention-actions,.dgi-paragraph-controls,input,textarea,label').forEach(node=>node.remove());
       copy.querySelectorAll('[id],[for]').forEach(node=>{node.removeAttribute('id');node.removeAttribute('for');});
       copy.querySelectorAll('[data-dgi-list-editor]').forEach(node=>node.removeAttribute('data-dgi-list-editor'));
       copy.querySelectorAll('[data-paragraph-text]').forEach(node=>node.removeAttribute('data-paragraph-text'));
@@ -123,7 +123,7 @@
     try{
       const response=await fetch(interventionForm.action,{method:'POST',body:new FormData(interventionForm),credentials:'same-origin'});
       const result=await response.json();if(!response.ok||!result.ok)throw new Error(result.message||'No se pudo guardar.');
-      interventionForm.elements.version.value=result.version;status.textContent='Cambios guardados. Ya están disponibles en Word.';
+      document.dispatchEvent(new CustomEvent('report-content-saved',{detail:{keys:['generales:antecedentes','generales:diligencias','generales:documentos']}}));interventionForm.elements.version.value=result.version;status.textContent='Cambios guardados. Ya están disponibles en Word.';
     }catch(error){status.textContent=error.message||'No se pudo guardar. Inténtalo nuevamente.';}
     finally{button.disabled=false;}
   });
