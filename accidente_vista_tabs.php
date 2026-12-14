@@ -9703,11 +9703,13 @@ $resumenInterventionRows = [
                           ],
                       ];
                     ?>
+                    <p class="occiso-guide">Registra cada sección a medida que recibas la información. Puedes guardar los datos disponibles y completarlos después.</p>
                     <div class="inner-tabs nav nav-tabs flex-nowrap" id="<?= h($occSectionTabsId) ?>-tabs" role="tablist">
                       <?php foreach ($occSectionTabs as $occSectionIndex => $occSection): ?>
+                        <?php $occSectionCount = count(array_filter($extras['occ'], static fn($row) => \App\Support\OccisoSections::hasData($row, $occSection['id']))); ?>
                         <button class="nav-link <?= $occSectionIndex === 0 ? 'active' : '' ?>" data-bs-toggle="tab" data-bs-target="#<?= h($occSectionTabsId . '-' . $occSection['id']) ?>" type="button" role="tab">
                           <?= h((string) $occSection['label']) ?>
-                          <span class="tab-mini"><?= h((string) $occSection['mini']) ?></span>
+                          <span class="tab-mini"><?= $occSectionCount ? (count($extras['occ']) > 1 ? $occSectionCount.' con datos' : 'Con datos') : 'Sin registrar' ?></span>
                         </button>
                       <?php endforeach; ?>
                     </div>
@@ -9716,14 +9718,22 @@ $resumenInterventionRows = [
                         <?php
                           $occSectionId = (string) $occSection['id'];
                           $occSectionFields = $occSection['fields'];
-                          $occSectionAlways = (bool) ($occSection['always'] ?? false);
+                          $occSingle = count($extras['occ']) === 1 ? reset($extras['occ']) : null;
+                          $occAction = $occSingle ? \App\Support\OccisoSections::action($occSingle, $occSectionId) : 'Registrar '.mb_strtolower(\App\Support\OccisoSections::LABELS[$occSectionId]);
                           $occWorkbenchId = 'occiso-workbench-' . (int) $persona['involucrado_id'] . '-' . $occSectionId;
                           $occFrameId = 'occiso-frame-' . (int) $persona['involucrado_id'] . '-' . $occSectionId;
                         ?>
                         <div class="tab-pane fade <?= $occSectionIndex === 0 ? 'show active' : '' ?>" id="<?= h($occSectionTabsId . '-' . $occSectionId) ?>" role="tabpanel">
-                          <div class="record-actions" style="margin-top:0">
-                            <a class="btn-shell js-inline-open" href="documento_occiso_nuevo.php?persona_id=<?= (int) $persona['persona_id'] ?>&personaId=<?= (int) $persona['persona_id'] ?>&rol_id=<?= (int) ($persona['rol_id'] ?? 0) ?>&accidente_id=<?= (int) $accidente_id ?>&accidenteId=<?= (int) $accidente_id ?>&section=<?= h(urlencode($occSectionId)) ?>&embed=1&return_to=<?= $occReturnTo ?>" data-workbench="<?= h($occWorkbenchId) ?>" data-frame="<?= h($occFrameId) ?>" data-title="<?= h((string) $occSection['label']) ?>">+ Nuevo documento de occiso</a>
-                            <a class="btn-shell btn-necropsia" href="oficio_protocolo_express.php?accidente_id=<?= (int) $accidente_id ?>&invol_id=<?= (int) $persona['involucrado_id'] ?>&return_to=<?= $occReturnTo ?>">Generar oficio necropsia</a>
+                          <div class="record-actions occiso-section-actions" style="margin-top:0">
+                            <?php if (!$extras['occ'] || $occSingle): ?>
+                              <?php $occActionUrl = $occSingle
+                                ? 'documento_occiso_editar.php?id='.(int)$occSingle['id']
+                                : 'documento_occiso_nuevo.php?persona_id='.(int)$persona['persona_id'].'&accidente_id='.(int)$accidente_id; ?>
+                              <a class="btn-shell" data-participant-document href="<?= h($occActionUrl) ?>&amp;section=<?= h($occSectionId) ?>&amp;return_to=<?= $occReturnTo ?>" data-document-title="<?= h($occAction) ?>"><?= h($occAction) ?></a>
+                            <?php endif; ?>
+                            <?php if ($occSectionId === 'protocolo'): ?>
+                              <a class="btn-shell btn-necropsia" href="oficio_protocolo_express.php?accidente_id=<?= (int)$accidente_id ?>&amp;invol_id=<?= (int)$persona['involucrado_id'] ?>&amp;return_to=<?= $occReturnTo ?>">Generar oficio de necropsia</a>
+                            <?php endif; ?>
                           </div>
                           <div class="inline-workbench" id="<?= h($occWorkbenchId) ?>" hidden>
                             <div class="inline-head">
@@ -9733,33 +9743,45 @@ $resumenInterventionRows = [
                             <iframe class="inline-frame" id="<?= h($occFrameId) ?>" src="about:blank" loading="lazy"></iframe>
                           </div>
                           <?php if (!$extras['occ']): ?>
-                            <div class="empty-state">No hay documentos de occiso para esta persona en este accidente.</div>
+                            <p class="occiso-pending-note">Esta sección aún no tiene datos. Usa «<?= h($occAction) ?>» para empezar.</p>
                           <?php else: ?>
                             <div class="record-stack">
                               <?php foreach ($extras['occ'] as $occ): ?>
-                                <?php $occHasSectionContent = $occSectionAlways || record_has_any_content($occ, $occSectionFields); ?>
+                                <?php
+                                  $occHasSectionContent = \App\Support\OccisoSections::hasData($occ, $occSectionId);
+                                  $occCardTitle = match ($occSectionId) {
+                                    'levantamiento' => trim((string)($occ['lugar_levantamiento'] ?? '')) ?: 'Levantamiento',
+                                    'protocolo' => !empty($occ['numero_protocolo']) ? 'Protocolo N.º '.$occ['numero_protocolo'] : 'Protocolo de necropsia',
+                                    'epicrisis' => trim((string)($occ['nosocomio_epicrisis'] ?? '')) ?: 'Epicrisis',
+                                    'pericial' => !empty($occ['numero_pericial']) ? 'Informe N.º '.$occ['numero_pericial'] : 'Informe pericial',
+                                  };
+                                ?>
                                 <article class="record-card">
-                                  <h5><?= h((string) (($occ['lugar_levantamiento'] ?? '') !== '' ? $occ['lugar_levantamiento'] : 'Documento de occiso')) ?></h5>
-                                  <div class="record-chipline">
-                                    <span class="chip-simple"><?= h(fecha_simple($occ['fecha_levantamiento'] ?? null)) ?> <?= h((string) (($occ['hora_levantamiento'] ?? '') !== '' ? substr((string) $occ['hora_levantamiento'], 0, 5) : '')) ?></span>
-                                    <span class="chip-simple">Prot. <?= h((string) (($occ['numero_protocolo'] ?? '') !== '' ? $occ['numero_protocolo'] : '—')) ?></span>
-                                  </div>
+                                  <h5><?= h($occCardTitle) ?></h5>
+                                  <div class="record-chipline"><span class="chip-simple"><?= $occHasSectionContent ? 'Con datos registrados' : 'Sin registrar' ?></span><?php if (count($extras['occ']) > 1): ?><span class="chip-simple">Registro #<?= (int)$occ['id'] ?></span><?php endif; ?></div>
                                   <?php if ($occHasSectionContent): ?>
                                     <div class="section-block">
                                       <h3><?= h((string) $occSection['label']) ?></h3>
                                       <div class="field-grid"><?= render_field_cards($occ, $occSectionFields) ?></div>
                                     </div>
                                   <?php else: ?>
-                                    <div class="empty-state"><?= h((string) $occSection['empty']) ?></div>
+                                    <p class="occiso-pending-note">Aún no se registró esta sección. Usa «<?= h(\App\Support\OccisoSections::action($occ, $occSectionId)) ?>» para añadir sus datos al registro existente.</p>
                                   <?php endif; ?>
                                   <div class="record-actions">
-                                    <a class="btn-shell" href="documento_occiso_ver.php?id=<?= (int) $occ['id'] ?>&return_to=<?= $occReturnTo ?>">Ver</a>
-                                    <a class="btn-shell js-inline-open" href="documento_occiso_editar.php?id=<?= (int) $occ['id'] ?>&section=<?= h(urlencode($occSectionId)) ?>&embed=1&return_to=<?= $occReturnTo ?>" data-workbench="<?= h($occWorkbenchId) ?>" data-frame="<?= h($occFrameId) ?>" data-title="<?= h((string) $occSection['label']) ?>">Editar</a>
-                                    <a class="btn-shell danger" href="documento_occiso_eliminar.php?id=<?= (int) $occ['id'] ?>&return_to=<?= $occReturnTo ?>">Eliminar</a>
+                                    <?php if (!$occSingle): ?>
+                                      <a class="btn-shell" data-participant-document href="documento_occiso_editar.php?id=<?= (int)$occ['id'] ?>&amp;section=<?= h($occSectionId) ?>&amp;return_to=<?= $occReturnTo ?>" data-document-title="<?= h(\App\Support\OccisoSections::action($occ, $occSectionId)) ?>"><?= h(\App\Support\OccisoSections::action($occ, $occSectionId)) ?></a>
+                                    <?php endif; ?>
+                                    <?php if ($occHasSectionContent): ?><a class="btn-shell" href="documento_occiso_ver.php?id=<?= (int)$occ['id'] ?>&amp;return_to=<?= $occReturnTo ?>">Ver registro completo</a><?php endif; ?>
+                                    <?php if ($occSectionId === 'levantamiento'): ?>
+                                      <a class="btn-shell danger" href="documento_occiso_eliminar.php?id=<?= (int)$occ['id'] ?>&amp;return_to=<?= $occReturnTo ?>">Eliminar registro completo</a>
+                                    <?php endif; ?>
                                   </div>
                                 </article>
                               <?php endforeach; ?>
                             </div>
+                          <?php endif; ?>
+                          <?php if ($occSectionId === 'levantamiento' && $extras['occ']): ?>
+                            <details class="occiso-extra-record"><summary>Otros registros de levantamiento</summary><p>Crea otro registro solo si corresponde a un levantamiento distinto. Para completar protocolo, epicrisis o pericial, usa su pestaña.</p><a class="btn-shell" data-participant-document data-document-title="Registrar otro levantamiento" href="documento_occiso_nuevo.php?persona_id=<?= (int)$persona['persona_id'] ?>&amp;accidente_id=<?= (int)$accidente_id ?>&amp;section=levantamiento&amp;return_to=<?= $occReturnTo ?>">Registrar otro levantamiento</a></details>
                           <?php endif; ?>
                         </div>
                       <?php endforeach; ?>

@@ -70,3 +70,22 @@ try{
     }
 }finally{unlink($file);}
 echo "PASS: source update, no duplicate record, preserved hidden tabs, refreshed report and Word download use the same saved data.\n";
+
+// Completing a pending section updates the same record and only that section.
+$sectionId=$service->crear(['persona_id'=>71,'accidente_id'=>50,'section'=>'levantamiento','fecha_levantamiento'=>'2026-12-12','lugar_levantamiento'=>'Lugar original','numero_protocolo'=>'NO DEBE GUARDARSE']);
+$initial=$service->detalle($sectionId);
+assertDocument($initial['numero_protocolo']===null,'Creating a scoped section must ignore other section fields.');
+assertDocument(\App\Support\OccisoSections::action($initial,'protocolo')==='Registrar protocolo de necropsia','Pending protocol has a register action.');
+$service->actualizar($sectionId,['section'=>'protocolo','numero_protocolo'=>'PROTO-NUEVO','fecha_levantamiento'=>'2000-01-01']);
+$afterProtocol=$service->detalle($sectionId);
+assertDocument($afterProtocol['fecha_levantamiento']==='2026-12-12' && $afterProtocol['lugar_levantamiento']==='Lugar original','Registering protocol must preserve the lifting act.');
+assertDocument(\App\Support\OccisoSections::action($afterProtocol,'protocolo')==='Editar protocolo de necropsia','Registered protocol has an edit action.');
+$service->actualizar($sectionId,['section'=>'epicrisis','nosocomio_epicrisis'=>'Hospital de prueba']);
+$afterEpicrisis=$service->detalle($sectionId);
+assertDocument($afterEpicrisis['numero_protocolo']==='PROTO-NUEVO' && $afterEpicrisis['lugar_levantamiento']==='Lugar original','Epicrisis must preserve protocol and lifting.');
+assertDocument(!\App\Support\OccisoSections::hasData($afterEpicrisis,'pericial'),'Other pending sections remain pending.');
+$service->actualizar($sectionId,['section'=>'epicrisis','nosocomio_epicrisis'=>'']);
+assertDocument(!\App\Support\OccisoSections::hasData($service->detalle($sectionId),'epicrisis'),'Clearing the selected section does not change other sections.');
+$blocked=false;try{$service->actualizar($sectionId,['section'=>'desconocida']);}catch(InvalidArgumentException){$blocked=true;}
+assertDocument($blocked,'Invalid document sections are rejected.');
+echo "PASS: completar secciones pendientes en el mismo registro sin sobrescribir las demás.\n";

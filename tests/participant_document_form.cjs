@@ -23,13 +23,17 @@ for(const [stem,names] of Object.entries(definitions))for(const action of ['nuev
  const invalid=d.querySelector(`[name="${names[0]}"]`);invalid.required=true;invalid.value='';form.checkValidity();assert.equal(tabs[0].getAttribute('aria-selected'),'true');
  dom.window.close();
 }
-for(const action of ['nuevo','editar']){
+for(const action of ['nuevo','editar']) for(const section of ['', 'levantamiento', 'protocolo', 'epicrisis', 'pericial']) {
  const cards=[['levantamiento','fecha_levantamiento'],['protocolo','numero_protocolo'],['epicrisis','nosocomio_epicrisis'],['pericial','numero_pericial']];
- const html=`<form method="post"><input type="hidden" name="persona_id" value="71"><div class="cols"><div class="col">${cards.map(([key,name])=>`<div class="card"><div class="card-h">${key}</div>${field(name)}</div>`).join('')}</div></div><div class="actions"><button type="submit">Guardar</button></div></form>`;
- const dom=new JSDOM(html,{runScripts:'outside-only',url:`https://example.test/documento_occiso_${action}.php?case_embed=1&section=pericial`});const w=dom.window,d=w.document,form=d.querySelector('form');w.eval(script);
- const tabs=[...d.querySelectorAll('[role=tab]')];assert.equal(tabs.length,4);assert.match(d.querySelector('[aria-selected=true]').textContent,/pericial/);
- const first=form.elements.namedItem('fecha_levantamiento');first.value='CAMBIO';tabs[0].click();tabs[3].click();
- assert.equal(new w.FormData(form).get('fecha_levantamiento'),'CAMBIO');assert.equal(new w.FormData(form).get('numero_protocolo'),'dato-numero_protocolo');
+ const card=([key,name])=>`<div class="card"><div class="card-h">${key}</div>${field(name)}</div>`;
+ const html=`<form method="post"><input type="hidden" name="persona_id" value="71"><input type="hidden" name="section" value="${section}"><div class="cols"><div class="col">${[cards[0],cards[3]].map(card).join('')}</div><div class="col">${[cards[1],cards[2]].map(card).join('')}</div></div><div class="actions"><button type="submit">Guardar</button></div></form>`;
+ const dom=new JSDOM(html,{runScripts:'outside-only',url:`https://example.test/documento_occiso_${action}.php?case_embed=1`});const w=dom.window,d=w.document,form=d.querySelector('form');w.eval(script);
+ const tabs=[...d.querySelectorAll('[role=tab]')];assert.equal(tabs.length,section?1:4);
+ const data=new w.FormData(form);
+ for(const [key,name] of cards) assert.equal(data.get(name),!section||key===section?'dato-'+name:null,'A focused form must submit only its own section: '+name);
+ assert.equal(data.get('persona_id'),'71');assert.equal(data.get('section'),section);
+ if(!section) {const first=form.elements.namedItem('fecha_levantamiento');first.value='CAMBIO';tabs[0].click();tabs[3].click();assert.equal(new w.FormData(form).get('fecha_levantamiento'),'CAMBIO');}
+ else {assert.match(d.querySelector('[aria-selected=true]').textContent,new RegExp(section==='pericial'?'pericial':section==='protocolo'?'Protocolo':section==='epicrisis'?'Epicrisis':'Levantamiento'));assert.equal(d.querySelector('.participant-previous').hidden,true);assert.equal(d.querySelector('.participant-next').hidden,true);}
  assert.equal(form.querySelectorAll('button[type=submit]').length,1);assert.equal(form.querySelector('.cols'),null);
  dom.window.close();
 }

@@ -60,7 +60,7 @@
     dosaje: [['certificado','Certificado y extracción',['numero','numero_registro','fecha','hora','fecha_extraccion']],['resultado','Resultado',['resultado_cualitativo','resultado_cuantitativo','leer_cuantitativo','leer_cuantitativo_view','observaciones']]],
     manifestacion: [['diligencia','Fecha y horario',['fecha','horario_inicio','hora_termino']],['modalidad','Modalidad',['modalidad']]]
   };
-  const groups = [];
+  let groups = [];
   if (type === 'itp') {
     const fieldsets=[...form.querySelectorAll(':scope > .fieldset')];
     const general=fieldsets.find(node=>node.querySelector('[name="fecha_itp"]'));
@@ -99,9 +99,15 @@
       const card = [...(cols?.querySelectorAll('.card') || [])].find(card => card.querySelector(`[name$="_${key}"]`) || (key === 'pericial' && card.querySelector('[name="numero_pericial"]')));
       if (card) groups.push({key,label,content:card});
     }
+    const allOccisoGroups = groups.slice();
+    const scope = form.elements.namedItem('section')?.value || new URLSearchParams(location.search).get('section');
+    if (definitions.some(([key]) => key === scope)) {
+      groups = groups.filter(group => group.key === scope);
+      form.classList.add('participant-section-form');
+    }
     // Context (person and case) stays visible above every tab.
     if (cols && groups.length) {
-      const selected = new Set(groups.map(group => group.content));
+      const selected = new Set(allOccisoGroups.map(group => group.content));
       const context = [...cols.children].filter(child => !selected.has(child) && ![...selected].some(card => child.contains(card)));
       const holder = document.createElement('div'); holder.className = 'participant-form-context'; context.forEach(node => holder.append(node));
       cols.before(holder);
@@ -135,8 +141,8 @@
     groups.forEach((group,i) => {
       group.button.setAttribute('aria-selected',String(i===index)); group.button.tabIndex = i===index ? 0 : -1; group.panel.hidden = i!==index;
     });
-    previous.disabled = index===0; next.hidden = index===groups.length-1;
-    summary.textContent = `Paso ${index+1} de ${groups.length} · ${groups[index].label}`;
+    previous.disabled = index===0; previous.hidden = groups.length === 1; next.hidden = index===groups.length-1;
+    summary.textContent = groups.length === 1 ? groups[index].label : `Paso ${index+1} de ${groups.length} · ${groups[index].label}`;
   };
   const previous = document.createElement('button'); previous.type='button'; previous.className='btn participant-previous'; previous.textContent='Anterior';
   const next = document.createElement('button'); next.type='button'; next.className='btn participant-next'; next.textContent='Siguiente';

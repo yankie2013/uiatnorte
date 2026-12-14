@@ -69,10 +69,12 @@ final class DocumentoOccisoRepository
 
     public function update(int $id, array $payload): void
     {
-        $sets = implode(', ', array_map(static fn(string $field): string => "{$field}=?", self::FIELDS));
+        $fields = array_values(array_intersect(self::FIELDS, array_keys($payload)));
+        if ($fields === []) return;
+        $sets = implode(', ', array_map(static fn(string $field): string => "{$field}=?", $fields));
         $sql = "UPDATE documento_occiso SET {$sets} WHERE id=? LIMIT 1";
         $params = [];
-        foreach (self::FIELDS as $field) {
+        foreach ($fields as $field) {
             $params[] = $payload[$field] ?? null;
         }
         $params[] = $id;

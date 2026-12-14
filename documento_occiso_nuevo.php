@@ -32,11 +32,12 @@ $persona_id_get = (int) g('persona_id', 0);
 $accidente_id_get = (int) g('accidente_id', 0);
 $embed = (int) g('embed', 0);
 $return_to = g('return_to', '');
-$section = g('section', '');
+$section = trim((string)($_POST['section'] ?? g('section', '')));
 $validSections = ['levantamiento', 'protocolo', 'epicrisis', 'pericial'];
 if (!in_array($section, $validSections, true)) {
   $section = '';
 }
+$sectionAction = $section !== '' ? 'Registrar '.mb_strtolower(\App\Support\OccisoSections::LABELS[$section]) : 'Crear registro de occiso';
 $personas = $service->personaOptions();
 $accidentes = $service->accidenteOptions();
 $old = [
@@ -48,7 +49,7 @@ $err = '';
 
 if($_SERVER['REQUEST_METHOD']==='POST'){
   try {
-    $newId = $service->crear($_POST);
+    $newId = $service->crear(array_replace($_POST, ['section'=>$section]));
         \App\Support\CaseParticipantEmbed::saved();
     $personaId = (int) ($_POST['persona_id'] ?? $persona_id_get);
     $accidenteId = (int) ($_POST['accidente_id'] ?? $accidente_id_get);
@@ -165,6 +166,10 @@ input:focus,select:focus,textarea:focus{ border-color:var(--primary); box-shadow
   <?php endif; ?>
 
  <form method="post" autocomplete="off">
+  <input type="hidden" name="section" value="<?=h($section)?>">
+  <?php if ($section !== ''): ?>
+    <div class="occiso-form-intro"><h2><?=h($sectionAction)?></h2><p>Completa los datos disponibles. Puedes guardar y continuar después; las demás secciones conservan sus datos.</p></div>
+  <?php endif; ?>
 
   <?php if ($persona_id_get > 0 && $accidente_id_get > 0): ?>
     <input type="hidden" name="persona_id" value="<?= (int)$persona_id_get ?>">
@@ -314,7 +319,7 @@ input:focus,select:focus,textarea:focus{ border-color:var(--primary); box-shadow
   </div>
 
   <div class="actions">
-    <button type="submit" class="btn primary">Guardar</button>
+    <button type="submit" class="btn primary">Guardar <?=h($section !== '' ? mb_strtolower(\App\Support\OccisoSections::LABELS[$section]) : 'registro')?></button>
     <button type="button" class="btn" onclick="cerrar()">Cerrar</button>
   </div>
 </form>

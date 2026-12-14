@@ -106,9 +106,10 @@ final class DocumentoOccisoService
 
     private function payload(array $input): array
     {
-        $input['dosaje_protocolo']=\App\Support\DosajeNecropsia::fromInput($input);
+        $section = \App\Support\OccisoSections::scope($input);
+        if ($section === '' || $section === 'protocolo') $input['dosaje_protocolo']=\App\Support\DosajeNecropsia::fromInput($input);
         $payload = [];
-        foreach (self::FIELDS as $field) {
+        foreach ($section === '' ? self::FIELDS : \App\Support\OccisoSections::FIELDS[$section] as $field) {
             $value = trim((string) ($input[$field] ?? ''));
             $payload[$field] = $value === '' ? null : $value;
         }

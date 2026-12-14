@@ -112,3 +112,17 @@ body.participant-document-form.p{padding:12px;background:#fff}
 .damage-system-item{margin-top:10px}
 .participant-document-form .damage-system-item>label{display:flex;align-items:center;gap:7px}
 .damage-system-item input[type=checkbox]{flex:0 0 auto}
+
+/* Each occiso action opens the section named by the participant card. */
+.participant-section-form>.participant-form-tabs,.participant-section-form>.participant-form-summary{display:none}
+.occiso-form-intro{margin:0 0 16px;padding:14px 16px;background:var(--pf-fill,#f5f8fc);border:1px solid var(--pf-border,#d4dfed);border-radius:12px}
+.occiso-form-intro h2{font-size:19px;margin:0 0 6px}
+.occiso-form-intro p,.occiso-guide,.occiso-pending-note{font-size:13px;line-height:1.55;color:#52647c}
+.occiso-guide{margin:0 0 12px}
+.occiso-pending-note{margin:14px 0;padding:14px 16px;background:#f7faff;border:1px dashed #c3d5ed;border-radius:12px}
+.occiso-section-actions{gap:10px;margin-bottom:14px}
+.occiso-extra-record{margin-top:16px;padding:12px 14px;border:1px solid #d4dfed;border-radius:12px;font-size:13px;color:#52647c}
+.occiso-extra-record summary{cursor:pointer;font-weight:650}
+.occiso-extra-record p{line-height:1.55}
+html[data-theme-resolved="dark"] :is(.occiso-guide,.occiso-pending-note,.occiso-extra-record){color:#c7d6e8}
+html[data-theme-resolved="dark"] .occiso-pending-note{background:#1c2a3f;border-color:#4b6280}

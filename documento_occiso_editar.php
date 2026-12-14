@@ -21,7 +21,7 @@ $service = new DocumentoOccisoService(new DocumentoOccisoRepository($pdo));
 $id = (int)g('id',0);
 $embed = (int)g('embed',0);
 $return_to = g('return_to','');
-$section = g('section', '');
+$section = trim((string)($_POST['section'] ?? g('section', '')));
 $validSections = ['levantamiento', 'protocolo', 'epicrisis', 'pericial'];
 if (!in_array($section, $validSections, true)) {
   $section = '';
@@ -31,11 +31,12 @@ if($id<=0){ die('ID invalido'); }
 $it = $service->detalle($id);
 if(!$it){ die('No encontrado'); }
 
+$sectionAction = $section !== '' ? \App\Support\OccisoSections::action($it, $section) : 'Editar registro de occiso';
 $ok = false;
 $err = '';
 if($_SERVER['REQUEST_METHOD']==='POST'){
   try {
-    $service->actualizar($id, $_POST);
+    $service->actualizar($id, array_replace($_POST, ['section'=>$section]));
     \App\Support\CaseParticipantEmbed::saved();
     $ok = true;
     $it = $service->detalle($id) ?? $it;
@@ -144,6 +145,10 @@ input:focus,select:focus,textarea:focus{ border-color:var(--primary); box-shadow
   <?php endif; ?>
 
  <form method="post" autocomplete="off">
+  <input type="hidden" name="section" value="<?=h($section)?>">
+  <?php if ($section !== ''): ?>
+    <div class="occiso-form-intro"><h2><?=h($sectionAction)?></h2><p>Completa los datos disponibles. Puedes guardar y continuar después; las demás secciones conservan sus datos.</p></div>
+  <?php endif; ?>
 
   <?php if (!$embed): ?>
   <!-- Relaciones arriba, ancho completo (solo lectura, igual estilo) -->
@@ -271,7 +276,7 @@ input:focus,select:focus,textarea:focus{ border-color:var(--primary); box-shadow
   </div>
 
   <div class="actions">
-    <button type="submit" class="btn primary">Guardar cambios</button>
+    <button type="submit" class="btn primary">Guardar <?=h($section !== '' ? mb_strtolower(\App\Support\OccisoSections::LABELS[$section]) : 'cambios')?></button>
     <?php if($return_to): ?>
       <a class="btn" href="<?=h($return_to)?>">Cerrar</a>
     <?php else: ?>
