@@ -123,7 +123,7 @@ foreach(array_keys($fixtures) as $section){
         foreach([
             'DESCRIPCIÓN ANALÍTICA'=>['Ttulo1',0], 'INSPECCIÓN TÉCNICO POLICIAL'=>['Ttulo2',1],
             'Llegada al lugar del evento'=>['Ttulo3',2], 'Zona de conflicto'=>['Ttulo3',2],
-            'Área de impacto de las unidades participantes'=>['Ttulo4',3], 'Punto de despiste'=>['Ttulo4',3],
+            'Teniendo en consideración lo siguiente:'=>['Ttulo4',3], 'Se establece por aproximación:'=>['Ttulo4',3],
             'Medidas de la vía'=>['Ttulo3',2], 'Punto de Referencia (P.R.)'=>['Ttulo3',2], 'Referente a las Evidencias'=>['Ttulo3',2],
             'Área de impacto'=>['Ttulo5',4], 'Posiciones finales'=>['Ttulo3',2], 'Automóvil TEST-123'=>['Ttulo4',3], 'Peatón'=>['Ttulo4',3],
         ] as $text=>[$style,$level]){
@@ -166,3 +166,19 @@ $structured['contenido']=\App\Services\DescripcionAnaliticaService::validate($st
 [$text]=readWord("$dir/descripcion-estructura.docx");
 foreach(['Medidas de la vía','Calzada oeste : 06.00 m.','Acera este : 05.60 m.','Berma : 00.60 m.','Punto de Referencia (P.R.)','Referente a las Evidencias','Evidencia Biológica','Evidencia Material','Evidencia Física','Punto de despiste','Área de volcadura','Área de caída','Posiciones finales'] as $expected)assertAnalysisWord(str_contains($text,$expected),'Falta estructura o formato: '.$expected);
 echo "Descripción 1–10, medidas normalizadas, punto de referencia, tres tipos de evidencias y cuatro zonas: OK.\n";
+// Conflict areas follow the supplied police outline, not separate empty type groups.
+$conflict=$fixtures['descripcion'];
+$conflict['contenido']['aproximaciones']=[['tipo'=>'caida','titulo'=>'Área de caída del conductor de la unidad TEST-123','descripcion'=>'Primera área registrada.'],['tipo'=>'impacto','titulo'=>'Área de impacto de las unidades TEST-123 y TEST-456','descripcion'=>'Segunda área registrada.']];
+(new AnalisisWordService())->generate('descripcion',$conflict,$context,"$dir/conflicto-formato.docx");
+[$text,$conflictDom]=readWord("$dir/conflicto-formato.docx");
+assertAnalysisWord(strpos($text,'Teniendo en consideración lo siguiente:')<strpos($text,'Se establece por aproximación:'),'Orden incorrecto de apartados a y b.');
+assertAnalysisWord(strpos($text,'Área de caída del conductor')<strpos($text,'Área de impacto de las unidades TEST'),'Debe conservar el orden registrado de áreas.');
+assertAnalysisWord(!str_contains($text,'Punto de despiste'),'No debe añadir tipos de áreas sin registrar.');
+$xpath=new DOMXPath($conflictDom);$xpath->registerNamespace('w',$w);
+$archive=new ZipArchive();$archive->open("$dir/conflicto-formato.docx");
+$lists=new \App\Support\WordListInstances($archive);
+$first=$lists->resolve($paragraphByText($xpath,'Área de caída del conductor de la unidad TEST-123'));
+$second=$lists->resolve($paragraphByText($xpath,'Área de impacto de las unidades TEST-123 y TEST-456'));
+assertAnalysisWord($first===$second&&$first['level']===4,'Áreas numeradas de forma consecutiva en el mismo nivel nativo.');
+$archive->close();
+echo "Zona de conflicto: apartados a/b, áreas consecutivas y orden registrado OK.\n";

@@ -137,3 +137,7 @@ html[data-theme-resolved="dark"] .uiat-case-view .main-panel-itp{background:line
 .description-conflict-bullets {list-style:none;padding-left:1.4em;}
 .description-conflict-bullets > li {position:relative;text-align:justify;margin:.35em 0;}
 .description-conflict-bullets > li::before {content:'-';position:absolute;left:-1em;}
+.description-conflict-heading,.description-conflict-area h6 {font-weight:700;text-decoration:underline;}
+.description-conflict-area {margin:1em 0 1em 1em;break-inside:avoid;}
+.description-conflict-area h6 {font-size:inherit;margin:0;}
+.description-conflict-area p {text-align:justify;margin:0 0 0 1.4em;}

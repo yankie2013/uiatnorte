@@ -247,15 +247,15 @@ final class AnalisisWordService
             }
         }
         $this->p('conflicto_titulo','Zona de conflicto');
+        $this->p('conflicto_subtitulo','Teniendo en consideración lo siguiente:','conflict-parts');
         $this->items(ZonaConflictoConsideraciones::compose($this->context['conflictConsiderations']??[], $data['consideraciones']??[]), 'conflicto_lista');
-        foreach (['impacto'=>'Área de impacto de las unidades participantes','despiste'=>'Punto de despiste','volcadura'=>'Área de volcadura','caida'=>'Área de caída'] as $type=>$label) {
-            $this->p('conflicto_subtitulo',$label,'conflict-types');
-            foreach ($data['aproximaciones']??[] as $item) if (($item['tipo']??'')===$type) {
-                if (!empty($item['titulo'])) $this->p('aproximacion_titulo',$item['titulo'],'conflict-'.$type);
-                $this->p('aproximacion_texto',$item['descripcion']);
-            }
+        $this->p('aproximacion_subtitulo','Se establece por aproximación:','conflict-parts');
+        $labels=['impacto'=>'Área de impacto de las unidades participantes','despiste'=>'Punto de despiste','volcadura'=>'Área de volcadura','caida'=>'Área de caída'];
+        foreach ($data['aproximaciones']??[] as $item) {
+            $title=trim((string)($item['titulo']??''))?:($labels[$item['tipo']??'']??'Área establecida por aproximación');
+            $this->p('aproximacion_titulo',$title,'conflict-areas');
+            $this->p('aproximacion_texto',$item['descripcion']??'');
         }
-        foreach ($data['aproximaciones']??[] as $item) if (empty($item['tipo'])) {$this->p('aproximacion_titulo',$item['titulo']);$this->p('aproximacion_texto',$item['descripcion']);}
         $this->p('posiciones_titulo','Posiciones finales');
         foreach($data['posiciones']??[] as $item){$this->p('posicion_titulo',$item['unidad'],'final-positions');$this->p('posicion_texto',$item['ubicacion']);}
     }
