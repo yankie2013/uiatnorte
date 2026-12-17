@@ -144,5 +144,3 @@ html[data-theme-resolved="dark"] .uiat-case-view .main-panel-itp{background:line
 .report-reference-unit-select {max-width:100%;padding:.6em;border:1px solid #bcd4ef;border-radius:8px;background:white;color:#24578d;font:inherit;margin-bottom:1em;}
 .report-reference-unit-content .uri-unit-panel {display:block;margin:0;}
 .report-reference-unit-content .uri-paper {width:auto;max-width:100%;margin:0;box-shadow:none;}
-.oficio-action-tooltip {position:fixed;z-index:20000;max-width:min(320px,calc(100vw - 16px));padding:8px 11px;border-radius:7px;background:#183452;color:#fff;font:600 13px/1.35 system-ui,sans-serif;box-shadow:0 4px 14px #132b4933;pointer-events:none;overflow-wrap:anywhere;}
-.oficio-action-tooltip[hidden] {display:none;}

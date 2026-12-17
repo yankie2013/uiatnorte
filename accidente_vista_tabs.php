@@ -13950,7 +13950,6 @@ if ($officeDownloadUrl !== '') {
 <link rel="stylesheet" href="assets/css/police-occurrences.css?v=<?= filemtime(__DIR__.'/assets/css/police-occurrences.css') ?>">
 <script src="assets/js/police-occurrences.js?v=<?= filemtime(__DIR__.'/assets/js/police-occurrences.js') ?>"></script>
 <link rel="stylesheet" href="assets/css/case-module-menu.css?v=<?= filemtime(__DIR__.'/assets/css/case-module-menu.css') ?>">
-<script src="assets/js/oficio-action-tooltips.js?v=<?= filemtime(__DIR__ . '/assets/js/oficio-action-tooltips.js') ?>" defer></script>
 <script src="assets/js/received-content-toggle.js?v=<?= filemtime(__DIR__ . '/assets/js/received-content-toggle.js') ?>"></script>
 </body>
 </html>
