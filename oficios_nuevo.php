@@ -1377,3 +1377,10 @@ document.addEventListener('click', (event) => {
   if (mode.value) apply(mode.value);
 })();
 </script>
+
+<?php if ($editingId === 0 && !$cameraActa && !$gestion && $_SERVER['REQUEST_METHOD'] !== 'POST'): ?>
+<?php $welcomeName = preg_split('/\s+/u', trim((string)(current_user()['nombre'] ?? '')))[0] ?? ''; ?>
+<script type="application/json" id="office-welcome-context"><?= json_encode(['name'=>$welcomeName], JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_UNESCAPED_UNICODE) ?></script>
+<link rel="stylesheet" href="assets/css/oficio-welcome.css?v=<?= filemtime(__DIR__.'/assets/css/oficio-welcome.css') ?>">
+<script src="assets/js/oficio-welcome.js?v=<?= filemtime(__DIR__.'/assets/js/oficio-welcome.js') ?>" defer></script>
+<?php endif; ?>
