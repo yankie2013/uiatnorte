@@ -349,6 +349,7 @@ final class OficioRepository
                 $s=$this->pdo->prepare('INSERT INTO oficio_firmas(oficio_id,firmante_id,datos) VALUES (?,?,?) ON DUPLICATE KEY UPDATE firmante_id=VALUES(firmante_id),datos=VALUES(datos)');
                 $s->execute([$id,(int)$payload['firma_oficio']['id'],json_encode($payload['firma_oficio'],JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR)]);
             }
+            (new \App\Services\PeritajeOficioLink($this->pdo))->syncOficio($id);
             $this->pdo->commit();
             return $id;
         } catch (\Throwable $error) {
@@ -880,8 +881,11 @@ final class OficioRepository
 
     public function updateEstado(int $id, string $estado): void
     {
-        $st = $this->pdo->prepare('UPDATE oficios SET estado = ? WHERE id = ? LIMIT 1');
-        $st->execute([$estado, $id]);
+        \App\Services\PeritajePendienteVehiculo::transaction($this->pdo, function () use ($id, $estado): void {
+            $st = $this->pdo->prepare('UPDATE oficios SET estado = ? WHERE id = ? LIMIT 1');
+            $st->execute([$estado, $id]);
+            (new \App\Services\PeritajeOficioLink($this->pdo))->syncOficio($id);
+        });
     }
 
     public function create(array $payload): int
@@ -979,8 +983,14 @@ final class OficioRepository
     public function delete(int $id): void
     {
         \App\Support\Access::requireDeleteCaseRecord((int) ($this->find($id)['accidente_id'] ?? 0));
-        $st = $this->pdo->prepare('DELETE FROM oficios WHERE id = ? LIMIT 1');
-        $st->execute([$id]);
+        \App\Services\PeritajePendienteVehiculo::transaction($this->pdo, function () use ($id): void {
+            $caseId = (int)($this->find($id)['accidente_id'] ?? 0);
+            $st = $this->pdo->prepare('DELETE FROM oficios WHERE id = ? LIMIT 1');
+            $st->execute([$id]);
+            $sync = new \App\Services\PeritajeOficioLink($this->pdo);
+            $sync->syncOficio($id);
+            if ($caseId > 0) $sync->syncCase($caseId);
+        });
     }
 
     public function identificacionCadaverReferencia(int $case,int $person):array

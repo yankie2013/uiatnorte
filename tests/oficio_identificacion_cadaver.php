@@ -21,7 +21,9 @@ foreach(['NN 02','PROTO-2026-PRUEBA','16 de diciembre de 2026','15DIC2026','12DI
 for($i=0;$i<$zip->numFiles;$i++){if(str_ends_with($zip->getNameIndex($i),'.xml')||str_ends_with($zip->getNameIndex($i),'.rels')){$dom=new DOMDocument();identCheck($dom->loadXML($zip->getFromIndex($i),LIBXML_NONET),'XML válido');}}
 $source=new ZipArchive();$source->open(dirname(__DIR__).'/plantillas/identificacion_cadaver_UTANFOR.docx');foreach(['word/header2.xml','word/footer1.xml'] as $part)identCheck($zip->getFromName($part)===$source->getFromName($part),'Conserva membrete y pie: '.$part);$source->close();$zip->close();
 echo "PASS: campos requeridos, fechas independientes, NN, destinatario, responsable, Word y eliminación de datos antiguos.\n";
-$p=App\Database\Database::connection();$r=new App\Repositories\OficioRepository($p);$service=new App\Services\OficioService($r);
+$p=App\Database\Database::connection();
+$p->exec('CREATE TEMPORARY TABLE peritajes_pendientes_vehiculos(accidente_id INT,vehiculo_id INT,involucrado_vehiculo_id INT,diligencia_id INT)');
+$p->exec('CREATE TEMPORARY TABLE oficios_activos AS SELECT * FROM oficios WHERE 0');$r=new App\Repositories\OficioRepository($p);$service=new App\Services\OficioService($r);
 $meta=(new ReflectionMethod($service,'downloadMetaForAsunto'))->invoke($service,'Identificación de cadáver','Con protocolo de necropsia','SOLICITAR');identCheck(str_contains($meta['url'],'word_oficio_identificacion_cadaver.php'),'Prioridad de la descarga correcta');
 $row=$p->query('SELECT * FROM oficios ORDER BY id LIMIT 1')->fetch(PDO::FETCH_ASSOC);identCheck((bool)$row,'Existe oficio para probar persistencia temporal');
 // Session-local shadows exercise the real save transaction without changing records.

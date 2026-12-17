@@ -30,3 +30,13 @@ Cada vehículo identificado que se vincula al expediente genera una diligencia *
 `PeritajePendienteVehiculo` se ejecuta dentro de la transacción de registro/edición. La tabla `peritajes_pendientes_vehiculos` conserva un vínculo único por expediente y vehículo, incluso si cambia la observación, se vuelve a guardar o se retira y agrega la participación. La creación del oficio no completa por sí sola esta obligación. Se mantienen las opciones existentes para vincular actuaciones y registrar su resultado. Si la participación ya tiene número o fecha de peritaje, no se crea un pendiente nuevo.
 
 Instalar antes de publicar el código con `php docs/scripts/migrar_peritajes_pendientes_vehiculos.php --database=NOMBRE_REAL --apply`. La migración solo crea la tabla de vínculos; no genera tareas masivas ni modifica diligencias anteriores. En registros existentes se evalúa la regla cuando se edita el vehículo o su participación.
+
+## Vinculación automática desde Oficios
+
+`PeritajeOficioLink` vincula las tareas automáticas al guardar un oficio desde la pestaña Oficios, incluso si no se abrió desde Diligencias pendientes. Exige asunto de tipo SOLICITAR reconocido como peritaje de constatación de daños, oficio activo y no anulado, y coincidencia de expediente y vehículo real mediante su participación. No usa solo el número UT ni coincidencias de texto de placa. Para vehículos anteriores a la generación automática, guardar una solicitud también crea su pendiente si aún corresponde.
+
+La solicitud deja la tarea **En proceso**. Registrar una respuesta del mismo expediente referida a esa solicitud permite el estado **Realizado**. Registrar el número o fecha de peritaje en el documento del mismo vehículo también completa la obligación, aunque el resultado se haya registrado directamente desde la ficha del vehículo. SOAT, propiedad y revisión técnica no cuentan como peritaje.
+
+Si existen varias solicitudes, se prioriza la que tiene respuesta; de lo contrario se vincula la más reciente. Editar el asunto, vehículo o expediente del oficio, anularlo o eliminarlo reconcilia sus vínculos. Editar o eliminar la respuesta también vuelve a evaluar la solicitud correcta. Eliminar un resultado devuelve la tarea a En proceso si aún hay solicitud, o a Pendiente si no queda evidencia. No se sobrescriben estados manuales explícitos ni tareas canceladas; se conserva la precedencia descrita antes.
+
+La actualización del oficio y su vínculo se guarda en una misma transacción. No se duplican pendientes ni se crea una carga retroactiva al desplegar. La lectura del estado se comparte entre bandeja, detalle, contadores y pestaña del expediente. No requiere otra migración después de instalar `peritajes_pendientes_vehiculos`.

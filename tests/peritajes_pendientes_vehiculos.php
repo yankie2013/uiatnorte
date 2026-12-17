@@ -6,6 +6,7 @@ use App\Services\PeritajePendienteVehiculo;
 class PeritajeFixturePDO extends PDO {
     public function prepare(string $query, array $options=[]): PDOStatement|false {
         $query=str_replace(['involucrados_vehiculos_activos','documento_vehiculo_activos',' FOR UPDATE'],['involucrados_vehiculos','documento_vehiculo',''],$query);
+        if (preg_match('/^(UPDATE|DELETE) /i', $query)) $query=str_replace(' LIMIT 1','',$query);
         return parent::prepare($query,$options);
     }
 }
@@ -20,7 +21,13 @@ INSERT INTO vehiculos VALUES(1,'TEST-1'),(2,'TEST-2'),(3,'SPLACA003'),(4,'TEST-4
 CREATE TABLE involucrados_vehiculos(id INTEGER PRIMARY KEY AUTOINCREMENT,accidente_id INT,vehiculo_id INT,orden_participacion TEXT,tipo TEXT,observaciones TEXT);
 CREATE TABLE documento_vehiculo(id INTEGER PRIMARY KEY,involucrado_vehiculo_id INT,numero_peritaje TEXT,fecha_peritaje TEXT);
 CREATE TABLE tipo_diligencia(id INTEGER PRIMARY KEY,nombre TEXT); INSERT INTO tipo_diligencia VALUES(1,'Peritaje de Constatación de daños');
-CREATE TABLE diligencias_pendientes(id INTEGER PRIMARY KEY AUTOINCREMENT,accidente_id INT,tipo_diligencia_id INT,tipo_diligencia TEXT,accion TEXT,contenido TEXT,estado TEXT,creado_en TEXT,actualizado_en TEXT);
+CREATE TABLE diligencias_pendientes(id INTEGER PRIMARY KEY AUTOINCREMENT,accidente_id INT,tipo_diligencia_id INT,tipo_diligencia TEXT,accion TEXT,contenido TEXT,estado TEXT,oficio_id INT,creado_en TEXT,actualizado_en TEXT);
+CREATE VIEW diligencias_pendientes_activos AS SELECT * FROM diligencias_pendientes;
+CREATE VIEW involucrados_vehiculos_activos AS SELECT * FROM involucrados_vehiculos;
+CREATE VIEW documento_vehiculo_activos AS SELECT * FROM documento_vehiculo;
+CREATE TABLE oficios_activos(id INTEGER PRIMARY KEY,accidente_id INT,involucrado_vehiculo_id INT,asunto_id INT,estado TEXT);
+CREATE TABLE oficio_asunto(id INTEGER PRIMARY KEY,nombre TEXT,detalle TEXT,tipo TEXT);
+CREATE TABLE documentos_recibidos_activos(id INTEGER PRIMARY KEY,accidente_id INT,referencia_oficio_id INT);
 CREATE TABLE peritajes_pendientes_vehiculos(accidente_id INT,vehiculo_id INT,involucrado_vehiculo_id INT,diligencia_id INT UNIQUE,PRIMARY KEY(accidente_id,vehiculo_id));");
 $r=new InvolucradoVehiculoRepository($p);
 $count=fn()=>(int)$p->query('SELECT COUNT(*) FROM diligencias_pendientes')->fetchColumn();

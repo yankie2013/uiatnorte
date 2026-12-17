@@ -52,6 +52,19 @@ final class DiligenciaEstado
         }
         if ($acts) $document = "($document OR EXISTS (SELECT 1 FROM diligencias_actas ae WHERE ae.diligencia_id=$alias.id AND (".implode(' OR ',$acts).')))';
 
+        $peritajeDone = '0=1';
+        if ($this->has('peritajes_pendientes_vehiculos', 'diligencia_id')
+            && $this->has('involucrados_vehiculos_activos', 'vehiculo_id')
+            && $this->has('documento_vehiculo_activos', 'numero_peritaje')
+            && $this->has('documento_vehiculo_activos', 'fecha_peritaje')
+            && $this->has('documento_vehiculo_activos', 'vehiculo_id')) {
+            $peritajeDone = "EXISTS (SELECT 1 FROM peritajes_pendientes_vehiculos pv
+                JOIN involucrados_vehiculos_activos vi ON vi.accidente_id=pv.accidente_id AND vi.vehiculo_id=pv.vehiculo_id
+                JOIN documento_vehiculo_activos vd ON vd.involucrado_vehiculo_id=vi.id AND vd.vehiculo_id=vi.vehiculo_id
+                WHERE pv.diligencia_id=$alias.id AND pv.accidente_id=$alias.accidente_id
+                  AND (TRIM(COALESCE(vd.numero_peritaje,''))<>'' OR vd.fecha_peritaje IS NOT NULL))";
+        }
+
         $citationsDone = '0=1'; $citationsPending = '0=1'; $citationsInvalid = '0=1';
         if ($this->has('diligencias_pendientes_activos','citacion_id') && $this->has('citacion_activos','id')) {
             $link = "$alias.citacion_id=ce.id";
@@ -84,7 +97,7 @@ final class DiligenciaEstado
         return "CASE
             WHEN $alias.estado='Cancelado' THEN 'Cancelado'
             $manual
-            WHEN ($reply OR $received OR $citationsDone) THEN 'Realizado'
+            WHEN ($reply OR $received OR $citationsDone OR $peritajeDone) THEN 'Realizado'
             WHEN ($citationsInvalid AND NOT ($office OR $document OR $citationsPending)) THEN 'Pendiente'
             WHEN $alias.estado='Realizado' THEN 'Realizado'
             WHEN ($office OR $document OR $citationsPending OR $alias.estado='En proceso') THEN 'En proceso'

@@ -39,7 +39,10 @@ final class PeritajePendienteVehiculo
         $lock->execute([$row['accidente_id']]);
         $exists = $this->pdo->prepare('SELECT diligencia_id FROM peritajes_pendientes_vehiculos WHERE accidente_id=? AND vehiculo_id=?');
         $exists->execute([$row['accidente_id'], $row['vehiculo_id']]);
-        if ($exists->fetchColumn() !== false) return;
+        if ($exists->fetchColumn() !== false) {
+            (new PeritajeOficioLink($this->pdo))->syncCase((int)$row['accidente_id']);
+            return;
+        }
 
         // Existing examination is evidence, rather than a newly pending obligation.
         $done = $this->pdo->prepare("SELECT id FROM documento_vehiculo_activos WHERE involucrado_vehiculo_id=? AND (TRIM(COALESCE(numero_peritaje,''))<>'' OR fecha_peritaje IS NOT NULL) LIMIT 1");
@@ -56,5 +59,6 @@ final class PeritajePendienteVehiculo
         $taskId = (int)$this->pdo->lastInsertId();
         $link = $this->pdo->prepare('INSERT INTO peritajes_pendientes_vehiculos (accidente_id,vehiculo_id,involucrado_vehiculo_id,diligencia_id) VALUES (?,?,?,?)');
         $link->execute([$row['accidente_id'], $row['vehiculo_id'], $involucradoId, $taskId]);
+        (new PeritajeOficioLink($this->pdo))->syncCase((int)$row['accidente_id']);
     }
 }

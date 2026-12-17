@@ -212,6 +212,7 @@ final class DocumentoRecibidoRepository
             $st->execute(array_values($data));
             $id = (int) $this->pdo->lastInsertId();
             $this->replaceAnexos($id, $payload['anexos'] ?? []);
+            (new \App\Services\PeritajeOficioLink($this->pdo))->syncOficio((int)($payload['referencia_oficio_id'] ?? 0));
             $this->pdo->commit();
             return $id;
         } catch (\Throwable $e) {
@@ -226,6 +227,7 @@ final class DocumentoRecibidoRepository
     {
         $this->pdo->beginTransaction();
         try {
+            $previous = $this->find($id);
             $data = $this->persistenceData($payload);
             $sets = [];
             foreach (array_keys($data) as $column) {
@@ -236,6 +238,8 @@ final class DocumentoRecibidoRepository
             $st = $this->pdo->prepare($sql);
             $st->execute([...array_values($data), $id]);
             $this->replaceAnexos($id, $payload['anexos'] ?? []);
+            $sync = new \App\Services\PeritajeOficioLink($this->pdo);
+            foreach (array_unique([(int)($previous['referencia_oficio_id'] ?? 0), (int)($payload['referencia_oficio_id'] ?? 0)]) as $officeId) $sync->syncOficio($officeId);
             $this->pdo->commit();
         } catch (\Throwable $e) {
             if ($this->pdo->inTransaction()) {
@@ -247,8 +251,12 @@ final class DocumentoRecibidoRepository
 
     public function delete(int $id): void
     {
-        $st = $this->pdo->prepare('DELETE FROM documentos_recibidos WHERE id=? LIMIT 1');
-        $st->execute([$id]);
+        \App\Services\PeritajePendienteVehiculo::transaction($this->pdo, function () use ($id): void {
+            $previous = $this->find($id);
+            $st = $this->pdo->prepare('DELETE FROM documentos_recibidos WHERE id=? LIMIT 1');
+            $st->execute([$id]);
+            (new \App\Services\PeritajeOficioLink($this->pdo))->syncOficio((int)($previous['referencia_oficio_id'] ?? 0));
+        });
     }
 
     private function persistenceData(array $payload): array
