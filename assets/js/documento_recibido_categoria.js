@@ -62,6 +62,7 @@
       });
       activeIndex = -1;
       list.innerHTML = '';
+      if (root.hasAttribute('data-suggest-matches-only') && visibleOptions.length === 0) {closeList(); return;}
 
       visibleOptions.forEach(function (option, index) {
         var item = document.createElement('li');

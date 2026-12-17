@@ -471,7 +471,7 @@ input:focus,select:focus,textarea:focus{outline:0;border-color:#60a5fa;box-shado
       <?php endif; ?>
       <div class="<?= $cameraActa ? 'c12' : 'c8' ?>">
         <label for="plantilla_nombre">Categoría / plantilla*</label>
-        <div class="category-combobox" data-creatable-combobox data-filter-select="#tipo" data-options="<?= h(json_encode(array_map(static fn(array $item): array => ['label' => $item['nombre'], 'search' => $item['busqueda'], 'tipo' => $item['tipo']], $plantillasAsunto), JSON_UNESCAPED_UNICODE)) ?>">
+        <div class="category-combobox" data-creatable-combobox data-suggest-on-type data-suggest-matches-only data-filter-select="#tipo" data-options="<?= h(json_encode(array_map(static fn(array $item): array => ['label' => $item['nombre'], 'search' => $item['busqueda'], 'tipo' => $item['tipo']], $plantillasAsunto), JSON_UNESCAPED_UNICODE)) ?>">
           <input id="plantilla_nombre" type="text" name="plantilla_nombre" value="<?= h($plantillaNombreActual) ?>" maxlength="160" autocomplete="off" placeholder="Escribe para buscar o crear una plantilla" role="combobox" aria-autocomplete="list" aria-expanded="false" required>
         </div>
         <div class="combo-hint" id="plantillaHint">Busca por nombre o contenido. Si no existe, el texto escrito se guardará como una plantilla nueva.</div>

@@ -4,6 +4,7 @@
   const form=document.getElementById('frmOficio'), type=document.getElementById('tipo'), template=document.getElementById('plantilla_nombre');
   if(!context||!form||!type||!template)return;
   const {name}=JSON.parse(context.textContent);
+  document.body.classList.add('office-editorial');
   const el=(tag,text='',className='')=>{const node=document.createElement(tag);node.textContent=text;node.className=className;return node;};
   const btn=(text,action,className='btn')=>{const node=el('button',text,className);node.type='button';node.addEventListener('click',action);return node;};
   const fields=el('div','','office-welcome-fields');while(form.firstChild)fields.append(form.firstChild);
@@ -13,7 +14,7 @@
   const intro=el('p','Bienvenido a Oficios. ¿Qué deseas hacer hoy?','office-welcome-intro');
   const choices=el('div','','office-welcome-choices');
   const step=el('div','','office-welcome-template');step.hidden=true;
-  const stepTitle=el('h3');const slot=el('div','','office-welcome-template-slot');
+  const stepTitle=el('h3');stepTitle.hidden=true;const slot=el('div','','office-welcome-template-slot');
   const templateField=template.closest('.c8,.c12'), placeholder=document.createComment('Categoría / plantilla');templateField.before(placeholder);
   const typeField=type.closest('.c4');
   const back=btn('← Volver',()=>showWelcome());
