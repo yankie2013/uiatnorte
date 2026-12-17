@@ -1,18 +1,14 @@
 (() => {
   'use strict';
-  const context=document.getElementById('office-welcome-context');
+  const welcome=document.getElementById('office-welcome');
   const form=document.getElementById('frmOficio'), type=document.getElementById('tipo'), template=document.getElementById('plantilla_nombre');
-  if(!context||!form||!type||!template)return;
-  const {name}=JSON.parse(context.textContent);
-  document.body.classList.add('office-editorial');
+  if(!welcome||!form||!type||!template)return;
   const el=(tag,text='',className='')=>{const node=document.createElement(tag);node.textContent=text;node.className=className;return node;};
   const btn=(text,action,className='btn')=>{const node=el('button',text,className);node.type='button';node.addEventListener('click',action);return node;};
   const fields=el('div','','office-welcome-fields');while(form.firstChild)fields.append(form.firstChild);
-  const welcome=el('section','','office-welcome');welcome.setAttribute('aria-labelledby','office-welcome-title');
-  const eyebrow=el('p','NUEVO OFICIO','office-welcome-eyebrow');
-  const heading=el('h2',name?`Hola, ${name}`:'Hola');heading.id='office-welcome-title';heading.tabIndex=-1;
-  const intro=el('p','Bienvenido a Oficios. ¿Qué deseas hacer hoy?','office-welcome-intro');
-  const choices=el('div','','office-welcome-choices');
+  const heading=welcome.querySelector('h2');
+  const intro=welcome.querySelector('.office-welcome-intro');
+  const choices=welcome.querySelector('.office-welcome-choices');
   const step=el('div','','office-welcome-template');step.hidden=true;
   const stepTitle=el('h3');stepTitle.hidden=true;const slot=el('div','','office-welcome-template-slot');
   const templateField=template.closest('.c8,.c12'), placeholder=document.createComment('Categoría / plantilla');templateField.before(placeholder);
@@ -25,12 +21,11 @@
     choices.hidden=true;step.hidden=false;intro.textContent=value==='SOLICITAR'?'Elige qué deseas solicitar.':'Elige qué deseas remitir.';
     stepTitle.textContent='Categoría o plantilla';slot.append(templateField);template.focus();
   };
-  for(const [value,label,description,icon] of [['SOLICITAR','Solicitar','Pide documentos, información o diligencias.','↗'],['REMITIR','Remitir','Envía documentos, informes o diligencias.','↗']]){
-    const card=btn('',()=>choose(value),'office-welcome-choice');card.append(el('span',icon,'office-welcome-icon'),el('strong',label),el('span',description));choices.append(card);
-  }
+  choices.querySelectorAll('[data-welcome-type]').forEach(card=>card.addEventListener('click',()=>choose(card.dataset.welcomeType)));
   const change=btn('← Cambiar tipo o plantilla',()=>showWelcome(),'btn office-welcome-change');change.hidden=true;
   const showWelcome=()=>{placeholder.after(templateField);templateField.hidden=false;fields.hidden=true;welcome.hidden=false;change.hidden=true;choices.hidden=false;step.hidden=true;intro.textContent='Bienvenido a Oficios. ¿Qué deseas hacer hoy?';heading.focus();};
-  welcome.append(eyebrow,heading,intro,choices,step);form.append(welcome,change,fields);
+  welcome.append(step);form.append(welcome,change,fields);
   form.addEventListener('submit',event=>{if(!welcome.hidden){event.preventDefault();if(!step.hidden)next.click();}});
   showWelcome();
+  form.removeAttribute('data-welcome-pending');
 })();

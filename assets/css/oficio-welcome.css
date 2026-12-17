@@ -26,3 +26,4 @@ body.office-editorial{font-family:Inter,system-ui,sans-serif;background:#eeede7;
 @keyframes office-welcome-enter{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 @media(max-width:600px){.office-welcome{padding:28px 20px}.office-welcome-choices{grid-template-columns:1fr;gap:12px}.office-welcome-choice{padding:22px}}
 @media(prefers-reduced-motion:reduce){.office-welcome{animation:none}.office-welcome-choice{transition:none}}
+#frmOficio[data-welcome-pending]{display:none!important}

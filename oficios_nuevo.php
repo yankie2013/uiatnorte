@@ -260,6 +260,8 @@ if ($personaDestinoTexto === '' && !empty($data['persona_id'])) {
         }
     }
 }
+$showOfficeWelcome = $editingId === 0 && !$cameraActa && !$gestion && $_SERVER['REQUEST_METHOD'] !== 'POST';
+$welcomeName = preg_split('/\s+/u', trim((string)(current_user()['nombre'] ?? '')))[0] ?? '';
 $caseSummaryContext = case_summary_widget_context($pdo, (int) ($data['accidente_id'] ?? 0));
 
 if (!$embed) {
@@ -356,8 +358,14 @@ input:focus,select:focus,textarea:focus{outline:0;border-color:#60a5fa;box-shado
 @media(max-width:600px){.office-choice-grid{grid-template-columns:1fr}.office-mode-choice{margin:0 auto;padding:14px 4px}.office-choice{min-height:170px;padding:20px;gap:10px}}
 </style>
 <script src="assets/js/horas-24.js?v=<?= filemtime(__DIR__.'/assets/js/horas-24.js') ?>" defer></script>
+<?php if ($showOfficeWelcome): ?>
+<link rel="preload" href="assets/fonts/instrument-serif/InstrumentSerif-Regular.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="preload" href="assets/fonts/inter/Inter-variable.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="assets/css/oficio-welcome.css?v=<?= filemtime(__DIR__.'/assets/css/oficio-welcome.css') ?>">
+<script src="assets/js/oficio-welcome.js?v=<?= filemtime(__DIR__.'/assets/js/oficio-welcome.js') ?>" defer></script>
+<?php endif; ?>
 </head>
-<body class="<?= $embed ? 'is-embed' : '' ?>">
+<body class="<?= $embed ? 'is-embed' : '' ?> <?= $showOfficeWelcome ? 'office-editorial' : '' ?>">
 <div class="wrap">
   <?php if (!$embed): ?>
   <div class="office-page-head">
@@ -386,7 +394,18 @@ input:focus,select:focus,textarea:focus{outline:0;border-color:#60a5fa;box-shado
     </div>
   </section>
   <?php endif; ?>
-  <form method="post" class="card" id="frmOficio" <?= $showCaseChoice ? 'hidden' : '' ?>>
+  <?php if ($showOfficeWelcome): ?>
+  <section id="office-welcome" class="office-welcome" aria-labelledby="office-welcome-title">
+    <p class="office-welcome-eyebrow">NUEVO OFICIO</p>
+    <h2 id="office-welcome-title" tabindex="-1"><?= $welcomeName !== '' ? 'Hola, '.h($welcomeName) : 'Hola' ?></h2>
+    <p class="office-welcome-intro">Bienvenido a Oficios. ¿Qué deseas hacer hoy?</p>
+    <div class="office-welcome-choices">
+      <button type="button" class="office-welcome-choice" data-welcome-type="SOLICITAR"><span class="office-welcome-icon" aria-hidden="true">↗</span><strong>Solicitar</strong><span>Pide documentos, información o diligencias.</span></button>
+      <button type="button" class="office-welcome-choice" data-welcome-type="REMITIR"><span class="office-welcome-icon" aria-hidden="true">↗</span><strong>Remitir</strong><span>Envía documentos, informes o diligencias.</span></button>
+    </div>
+  </section>
+  <?php endif; ?>
+  <form method="post" class="card" id="frmOficio" <?= $showOfficeWelcome ? 'data-welcome-pending' : '' ?> <?= $showCaseChoice ? 'hidden' : '' ?>>
     <?php if ($gestion): ?><input type="hidden" name="case_mode" id="case_mode" value="<?= h($caseMode) ?>"><?php endif; ?>
     <input type="hidden" name="origin" value="<?= h($oficioOrigin) ?>">
     <input type="hidden" name="origin" value="<?= h(($_GET['origin'] ?? $_POST['origin'] ?? '') === 'acta_visualizacion' ? 'acta_visualizacion' : '') ?>">
@@ -1377,10 +1396,3 @@ document.addEventListener('click', (event) => {
   if (mode.value) apply(mode.value);
 })();
 </script>
-
-<?php if ($editingId === 0 && !$cameraActa && !$gestion && $_SERVER['REQUEST_METHOD'] !== 'POST'): ?>
-<?php $welcomeName = preg_split('/\s+/u', trim((string)(current_user()['nombre'] ?? '')))[0] ?? ''; ?>
-<script type="application/json" id="office-welcome-context"><?= json_encode(['name'=>$welcomeName], JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_UNESCAPED_UNICODE) ?></script>
-<link rel="stylesheet" href="assets/css/oficio-welcome.css?v=<?= filemtime(__DIR__.'/assets/css/oficio-welcome.css') ?>">
-<script src="assets/js/oficio-welcome.js?v=<?= filemtime(__DIR__.'/assets/js/oficio-welcome.js') ?>" defer></script>
-<?php endif; ?>
