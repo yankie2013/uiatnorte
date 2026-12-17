@@ -4554,6 +4554,7 @@ $oficios = safe_query_all(
             COALESCE(NULLIF(e.siglas, ''), e.nombre) AS entidad,
             COALESCE(a2.nombre, '') AS asunto_nombre,
             COALESCE(a2.detalle, '') AS asunto_detalle,
+            COALESCE(a2.tipo, '') AS asunto_tipo,
             COALESCE(iv.orden_participacion, '') AS veh_ut,
             COALESCE(v.placa, '') AS veh_placa,
             o.involucrado_persona_id AS inv_per_id,
@@ -8812,7 +8813,7 @@ $resumenInterventionRows = [
                     <?php
                       $summaryOficioAsunto = trim((string) (($row['asunto_nombre'] ?? '') !== '' ? $row['asunto_nombre'] : ($row['asunto_detalle'] ?? '')));
                       $summaryOficioMotivo = trim((string) ($row['motivo'] ?? ''));
-                      $summaryOficioText = mb_strtolower((string) (($row['asunto_nombre'] ?? '') . ' ' . ($row['detalle'] ?? '') . ' ' . ($row['motivo'] ?? '')), 'UTF-8');
+                      $summaryOficioText = mb_strtolower((string) (($row['asunto_nombre'] ?? '') . ' ' . ($row['asunto_detalle'] ?? '') . ' ' . ($row['motivo'] ?? '')), 'UTF-8');
                       $summaryOficioTipo = strtoupper(trim((string) ($row['asunto_tipo'] ?? '')));
                       $summaryEsCamara = (str_contains($summaryOficioText, 'camara') || str_contains($summaryOficioText, 'cámara') || str_contains($summaryOficioText, 'camaras') || str_contains($summaryOficioText, 'cámaras')) && (str_contains($summaryOficioText, 'video') || str_contains($summaryOficioText, 'vigilancia'));
                       $summaryEsRemitir = $summaryOficioTipo === 'REMITIR' || str_contains($summaryOficioText, 'remitir diligencia');
@@ -10446,7 +10447,7 @@ $resumenInterventionRows = [
                         $oficioNumeroCompleto = 'Oficio N° ' . trim((string) ($row['numero'] ?? ''))
                           . '-' . trim((string) ($row['anio'] ?? ''))
                           . '-DIRNOS-DIRTTSV/DIVPIAT-UIAT-NORTE';
-                        $oficioDownloadText = mb_strtolower((string) (($row['asunto_nombre'] ?? '') . ' ' . ($row['detalle'] ?? '') . ' ' . ($row['motivo'] ?? '')), 'UTF-8');
+                        $oficioDownloadText = mb_strtolower((string) (($row['asunto_nombre'] ?? '') . ' ' . ($row['asunto_detalle'] ?? '') . ' ' . ($row['motivo'] ?? '')), 'UTF-8');
                         $oficioTipo = strtoupper(trim((string) ($row['asunto_tipo'] ?? '')));
                         $oficioEsDefuncionReniec = \App\Support\DefuncionReniec::matches($oficioDownloadText);
                         $oficioEsCamara = (str_contains($oficioDownloadText, 'camara') || str_contains($oficioDownloadText, 'cámara') || str_contains($oficioDownloadText, 'camaras') || str_contains($oficioDownloadText, 'cámaras')) && (str_contains($oficioDownloadText, 'video') || str_contains($oficioDownloadText, 'vigilancia'));
