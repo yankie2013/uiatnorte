@@ -42,3 +42,13 @@ Preparar `storage/oficio-firmas` para escritura del usuario PHP (750; archivos 6
 - `php tests/oficio_firma_word.php`: las 11 plantillas disponibles, firma única, sello común, iniciales, grupo editable sin tablas, formato delante del texto, raya encima del CIP y ausencia de nombres/códigos anteriores; genera documentos en `tmp/oficio-firma-qa`.
 - Se verificaron la carga multipart de PNG y la extracción real de DOCX, sin cambios permanentes en el catálogo.
 - Se renderizaron peritaje e identificación para comprobar el bloque; con contenido de longitud habitual el peritaje mantiene una página. El bloque fluye a la página siguiente si el contenido no cabe, sin superponerse al texto.
+
+## Selección y estado de oficiales
+
+El paso Firma permite seleccionar al oficial firmante entre los activos cuya vigencia cubre la fecha del oficio. Se muestra una sola opción por CIP, usando su versión vigente más reciente. La vista previa y el campo `oficio_firmante_id` corresponden al seleccionado. La lista se actualiza al cambiar la fecha, pulsar Actualizar lista o volver de la pestaña de registro. La opción Agregar oficial abre un registro en blanco; se conservan los permisos de alta existentes, incluido administrador.
+
+Solo el rol admin puede activar, inactivar o eliminar oficiales desde `oficio_firmantes.php`. Inactivar exige motivo de hasta 500 caracteres, por ejemplo Cambios generales 2027. El cambio administrativo se aplica a todas las versiones del mismo CIP: una versión anterior no vuelve a ofrecerse por haber inactivado la más reciente. Registrar una nueva versión de un oficial inactivo conserva ese estado; se requiere activación administrativa. Un oficial retirado solo puede registrarse nuevamente por un administrador. El historial administrativo conserva actor, acción, fecha y motivo.
+
+Eliminar retira al oficial del catálogo mediante marca de eliminación; no borra sus imágenes ni las copias `oficio_firmas`. Un oficio existente conserva su copia aunque el oficial se inactive o elimine. Un oficio nuevo rechaza en servidor una selección inactiva o eliminada, además de comprobar su vigencia.
+
+Instalar antes del código: `php docs/scripts/migrar_firmantes_estado.php --database=NOMBRE_REAL --apply`. Se añaden estado/motivo/metadatos de eliminación e historial, manteniendo activos los registros existentes y sin modificar oficios ni firmas guardadas. Las pruebas `tests/oficio_firmantes.php` usan tablas temporales para altas, múltiples opciones, estados, permisos y preservación histórica. `tests/oficio_firma_selector.cjs` verifica selector, vista previa, campo enviado y listas actualizadas/vacías.

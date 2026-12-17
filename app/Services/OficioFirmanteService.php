@@ -11,12 +11,41 @@ final class OficioFirmanteService
     public function __construct(private PDO $pdo){}
     public static function canManage():bool{return in_array(Access::role(),['admin','jefe_emi','secretaria','administracion'],true);}
     public function available():bool{return (bool)$this->pdo->query("SHOW TABLES LIKE 'oficio_firmantes'")->fetchColumn();}
-    public function all():array{return $this->available()?$this->pdo->query('SELECT * FROM oficio_firmantes ORDER BY vigente_desde DESC,id DESC')->fetchAll(PDO::FETCH_ASSOC):[];}
+    public function all():array{return $this->available()?self::distinctOfficials($this->pdo->query('SELECT * FROM oficio_firmantes WHERE eliminado_en IS NULL ORDER BY vigente_desde DESC,id DESC')->fetchAll(PDO::FETCH_ASSOC)):[];}
+    private static function key(array $row):string{return preg_replace('/[^A-Z0-9]/','',strtoupper((string)$row['cip'])) ?: 'id:'.($row['id']??'nuevo');}
+    private static function distinctOfficials(array $rows):array{$result=[];$seen=[];foreach($rows as $row){$key=self::key($row);if(isset($seen[$key]))continue;$seen[$key]=true;$result[]=$row;}return $result;}
+    private function versions(array $row):array{return array_values(array_filter($this->pdo->query('SELECT * FROM oficio_firmantes WHERE eliminado_en IS NULL FOR UPDATE')->fetchAll(PDO::FETCH_ASSOC),fn($candidate)=>self::key($candidate)===self::key($row)));}
     public function find(int $id):array{$s=$this->pdo->prepare('SELECT * FROM oficio_firmantes WHERE id=?');$s->execute([$id]);return $s->fetch(PDO::FETCH_ASSOC)?:[];}
-    public function current(string $date):array
+    public function activeForDate(string $date):array
     {
         if(!$this->available())return [];
-        $s=$this->pdo->prepare('SELECT * FROM oficio_firmantes WHERE vigente_desde<=? AND (vigente_hasta IS NULL OR vigente_hasta>=?) ORDER BY vigente_desde DESC,id DESC LIMIT 1');$s->execute([$date,$date]);return $s->fetch(PDO::FETCH_ASSOC)?:[];
+        $s=$this->pdo->prepare('SELECT * FROM oficio_firmantes WHERE activo=1 AND eliminado_en IS NULL AND vigente_desde<=? AND (vigente_hasta IS NULL OR vigente_hasta>=?) ORDER BY vigente_desde DESC,id DESC');
+        $s->execute([$date,$date]);return self::distinctOfficials($s->fetchAll(PDO::FETCH_ASSOC));
+    }
+    public function current(string $date):array {return $this->activeForDate($date)[0]??[];}
+    public function changeStatus(int $id,bool $active,string $reason=''):void
+    {
+        if(!Access::admin())throw new \RuntimeException('Solo el administrador puede activar o inactivar oficiales.');
+        $reason=trim($reason);
+        if((!$active&&$reason==='')||mb_strlen($reason)>500)throw new InvalidArgumentException('Indica el motivo de inactivación (máximo 500 caracteres).');
+        PeritajePendienteVehiculo::transaction($this->pdo,function()use($id,$active,$reason):void{
+            $row=$this->find($id);if(!$row||!empty($row['eliminado_en']))throw new InvalidArgumentException('Oficial no disponible.');
+            foreach($this->versions($row) as $version)$this->pdo->prepare('UPDATE oficio_firmantes SET activo=?,motivo_inactivo=?,estado_actualizado_en=NOW(),estado_actualizado_por=? WHERE id=?')->execute([$active?1:0,$active?null:$reason,Access::id(),$version['id']]);
+            $this->event($id,$active?'activar':'inactivar',$reason);
+        });
+    }
+    public function delete(int $id):void
+    {
+        if(!Access::admin())throw new \RuntimeException('Solo el administrador puede eliminar oficiales.');
+        PeritajePendienteVehiculo::transaction($this->pdo,function()use($id):void{
+            $row=$this->find($id);if(!$row||!empty($row['eliminado_en']))throw new InvalidArgumentException('Oficial no disponible.');
+            foreach($this->versions($row) as $version)$this->pdo->prepare('UPDATE oficio_firmantes SET activo=0,eliminado_en=NOW(),eliminado_por=? WHERE id=?')->execute([Access::id(),$version['id']]);
+            $this->event($id,'eliminar','Retirado del catálogo; se conservan firmas de oficios anteriores.');
+        });
+    }
+    private function event(int $id,string $action,string $reason):void
+    {
+        $this->pdo->prepare('INSERT INTO oficio_firmante_eventos(firmante_id,usuario_id,accion,motivo) VALUES (?,?,?,?)')->execute([$id,Access::id(),$action,$reason?:null]);
     }
     public static function snapshot(array $row):array
     {
@@ -28,7 +57,8 @@ final class OficioFirmanteService
         $date=substr((string)($input['fecha_emision']??''),0,10);$id=(int)($input['oficio_firmante_id']??0);
         if($existing&&(!$id||$id===(int)($existing['id']??0))&&$existing['vigente_desde']<=$date&&(empty($existing['vigente_hasta'])||$existing['vigente_hasta']>=$date))return $existing;
         $row=$id?$this->find($id):$this->current($date);
-        if(!$row)throw new InvalidArgumentException('Registra el jefe que firma los oficios para esta fecha.');
+        if(!$row)throw new InvalidArgumentException('Selecciona o registra un oficial activo para esta fecha.');
+        if(empty($row['activo'])||!empty($row['eliminado_en']))throw new InvalidArgumentException('El oficial seleccionado está inactivo o fue eliminado. Selecciona otro firmante.');
         if($row['vigente_desde']>$date||(!empty($row['vigente_hasta'])&&$row['vigente_hasta']<$date))throw new InvalidArgumentException('La vigencia del jefe no corresponde a la fecha del oficio. Actualiza el firmante.');
         return self::snapshot($row);
     }
@@ -59,7 +89,15 @@ final class OficioFirmanteService
         if($previous&&($previous['nombre']!==$data['nombre']||$previous['cip']!==$data['cip'])&&$data['firma_archivo']===$previous['firma_archivo'])throw new InvalidArgumentException('Carga la firma del nuevo jefe; no se reutiliza la firma de otra persona.');
         if($data['firma_archivo']==='')throw new InvalidArgumentException('Carga la firma escaneada o selecciona una imagen del Word.');
         self::path($data['firma_archivo']);self::path($data['sello_archivo']);
-        $s=$this->pdo->prepare('INSERT INTO oficio_firmantes(nombre,grado,cip,cargo,unidad,vigente_desde,vigente_hasta,firma_archivo,sello_archivo,creado_por) VALUES (?,?,?,?,?,?,?,?,?,?)');$s->execute([...array_values($data),Access::id()]);return (int)$this->pdo->lastInsertId();
+        return PeritajePendienteVehiculo::transaction($this->pdo,function()use($data):int{
+            $active=1;$reason=null;
+            foreach($this->pdo->query('SELECT * FROM oficio_firmantes ORDER BY id DESC FOR UPDATE')->fetchAll(PDO::FETCH_ASSOC) as $registered){
+                if(self::key($registered)!==self::key($data))continue;
+                if(!empty($registered['eliminado_en'])&&!Access::admin())throw new InvalidArgumentException('Este oficial fue retirado del catálogo. Un administrador debe registrarlo nuevamente.');
+                if(empty($registered['eliminado_en'])){$active=(int)$registered['activo'];$reason=$registered['motivo_inactivo'];}break;
+            }
+            $s=$this->pdo->prepare('INSERT INTO oficio_firmantes(nombre,grado,cip,cargo,unidad,vigente_desde,vigente_hasta,firma_archivo,sello_archivo,creado_por,activo,motivo_inactivo) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)');$s->execute([...array_values($data),Access::id(),$active,$reason]);$id=(int)$this->pdo->lastInsertId();$this->event($id,'registrar','Registro de oficial o nueva vigencia.');return $id;
+        });
     }
     public static function extractWord(array $upload):array
     {

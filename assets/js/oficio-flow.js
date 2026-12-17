@@ -7,7 +7,7 @@
   if (!sections.length) return;
   const make = (tag, text, className) => { const n = document.createElement(tag); n.textContent = text || ''; if (className) n.className = className; return n; };
   const button = (text, fn, className = 'btn') => { const n = make('button', text, className); n.type = 'button'; n.addEventListener('click', fn); return n; };
-  const shortNames = {'Datos del oficio':'Datos', 'Destinatario':'Destino', 'Asunto y contenido':'Contenido', 'Vinculos del caso':'Caso', 'Firma del jefe de unidad':'Firma'};
+  const shortNames = {'Datos del oficio':'Datos', 'Destinatario':'Destino', 'Asunto y contenido':'Contenido', 'Vinculos del caso':'Caso', 'Firma del jefe de unidad':'Firma', 'Firma del oficio':'Firma'};
   const tips = {'Datos':'Define el número y la fecha de emisión.', 'Destino':'Elige la entidad y la persona a quien se dirige.', 'Contenido':'Revisa el asunto, el texto y la referencia.', 'Caso':'Confirma la persona, el vehículo o el rango solicitado.', 'Firma':'Confirma quién firma antes de revisar el oficio.'};
   const panels = sections.map((node, index) => {
     const title = node.querySelector('.section-head h2')?.textContent.trim() || 'Expediente';

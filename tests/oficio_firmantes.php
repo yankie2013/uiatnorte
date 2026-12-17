@@ -13,7 +13,8 @@ $original=$p->query('SELECT * FROM oficios ORDER BY id LIMIT 1')->fetch(PDO::FET
 $columns=$p->query('SHOW COLUMNS FROM oficios')->fetchAll(PDO::FETCH_ASSOC);$schema=[];foreach($columns as $col)$schema[]='`'.$col['Field'].'` '.$col['Type'].' NULL';
 $p->exec('CREATE TEMPORARY TABLE oficios ('.implode(',',$schema).') ENGINE=InnoDB');
 $p->exec('CREATE TEMPORARY TABLE oficio_firmas(oficio_id INT PRIMARY KEY,firmante_id INT NOT NULL,datos LONGTEXT NOT NULL) ENGINE=InnoDB');
-$p->exec('CREATE TEMPORARY TABLE oficio_firmantes(id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,nombre VARCHAR(160),grado VARCHAR(100),cip VARCHAR(40),cargo VARCHAR(240),unidad VARCHAR(160),vigente_desde DATE,vigente_hasta DATE NULL,firma_archivo VARCHAR(255),sello_archivo VARCHAR(255),creado_por INT NULL,creado_en TIMESTAMP DEFAULT CURRENT_TIMESTAMP) ENGINE=InnoDB');
+$p->exec('CREATE TEMPORARY TABLE oficio_firmantes(id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,nombre VARCHAR(160),grado VARCHAR(100),cip VARCHAR(40),cargo VARCHAR(240),unidad VARCHAR(160),vigente_desde DATE,vigente_hasta DATE NULL,firma_archivo VARCHAR(255),sello_archivo VARCHAR(255),creado_por INT NULL,creado_en TIMESTAMP DEFAULT CURRENT_TIMESTAMP,activo TINYINT NOT NULL DEFAULT 1,motivo_inactivo VARCHAR(500),estado_actualizado_en DATETIME,estado_actualizado_por INT,eliminado_en DATETIME,eliminado_por INT) ENGINE=InnoDB');
+$p->exec('CREATE TEMPORARY TABLE oficio_firmante_eventos(id INT AUTO_INCREMENT PRIMARY KEY,firmante_id INT,usuario_id INT,accion VARCHAR(30),motivo VARCHAR(500),creado_en TIMESTAMP DEFAULT CURRENT_TIMESTAMP)');
 App\Support\Auth::startSession();$before=$_SESSION;
 try{
  $keys=array_keys($seed);$p->prepare('INSERT INTO oficio_firmantes (`'.implode('`,`',$keys).'`) VALUES ('.implode(',',array_fill(0,count($seed),'?')).')')->execute(array_values($seed));
@@ -30,7 +31,24 @@ try{
  firmaCheck($r->firmaOficioDatos((int)$original['id'])===$snapshot,'Cambiar jefe no cambia la copia histórica');
  try{$signatures->forInput(['fecha_emision'=>'2028-01-01']);throw new RuntimeException('Aceptó jefe fuera de vigencia');}catch(InvalidArgumentException){}
  $input['nombre']='Otro jefe';try{$signatures->save($input);throw new RuntimeException('Reutilizó imagen de otra persona');}catch(InvalidArgumentException){}
+ $second=$seed;$second['anterior_id']=$seed['id'];$secondId=$signatures->save($second);
+ firmaCheck(count($signatures->activeForDate('2026-12-17'))===1,'Un oficial con varias versiones aparece una sola vez');
+ $p->prepare('UPDATE oficio_firmantes SET nombre=?,cip=? WHERE id=?')->execute(['Oficial QA','OA-QA2',$secondId]);
+ firmaCheck(count($signatures->activeForDate('2026-12-17'))===2,'Se pueden escoger varios oficiales/versiones activos para la misma fecha');
+ $blocked=false;try{$signatures->changeStatus((int)$seed['id'],false,'');}catch(InvalidArgumentException){$blocked=true;}firmaCheck($blocked,'Inactivar exige motivo');
+ $signatures->changeStatus((int)$seed['id'],false,'Cambios generales 2027');
+ firmaCheck(!in_array((int)$seed['id'],array_map('intval',array_column($signatures->activeForDate('2026-12-17'),'id')),true),'Inactivo excluido del selector');
+ $blocked=false;try{$signatures->forInput(['fecha_emision'=>'2026-12-17','oficio_firmante_id'=>$seed['id']]);}catch(InvalidArgumentException){$blocked=true;}firmaCheck($blocked,'Nuevo oficio rechaza firmante inactivo');
+ firmaCheck($signatures->forInput(['fecha_emision'=>'2026-12-17','oficio_firmante_id'=>$seed['id']],$snapshot)===$snapshot,'Oficio anterior conserva la copia de un inactivo');
+ $disabled=$seed;$disabled['anterior_id']=$seed['id'];$inactiveVersion=$signatures->save($disabled);firmaCheck((int)$signatures->find($inactiveVersion)['activo']===0,'Nueva versión no reactiva un oficial inactivo');
+ firmaCheck((int)$signatures->find($new)['activo']===0,'Inactivación cubre sus otras vigencias');
+ $_SESSION['user']['rol']='jefe_emi';$blocked=false;try{$signatures->delete($secondId);}catch(RuntimeException){$blocked=true;}firmaCheck($blocked,'Solo admin elimina');
+ $blocked=false;try{$signatures->changeStatus($secondId,false,'No autorizado');}catch(RuntimeException){$blocked=true;}firmaCheck($blocked,'Solo admin cambia estado');$_SESSION['user']=$admin;
+ $signatures->changeStatus((int)$seed['id'],true);firmaCheck((int)$signatures->find((int)$seed['id'])['activo']===1,'Se puede reactivar');
+ $signatures->delete((int)$seed['id']);firmaCheck(!in_array((int)$seed['id'],array_map('intval',array_column($signatures->all(),'id')),true),'Eliminado retirado del catálogo');
+ firmaCheck($r->firmaOficioDatos((int)$original['id'])===$snapshot && is_file(Firmas::path($snapshot['firma_archivo'])),'Eliminar conserva la firma y los datos históricos');
+ $events=$p->prepare("SELECT COUNT(*) FROM oficio_firmante_eventos WHERE firmante_id=? AND accion='inactivar' AND motivo='Cambios generales 2027'");$events->execute([$seed['id']]);firmaCheck((int)$events->fetchColumn()===1,'Motivo guardado en historial incluso al reactivar/eliminar');
  try{Firmas::path('../.env');throw new RuntimeException('Aceptó ruta externa');}catch(InvalidArgumentException){}
  try{Firmas::storeImage('<?php echo 1;');throw new RuntimeException('Aceptó archivo que no es imagen');}catch(InvalidArgumentException){}
-}finally{$_SESSION=$before;foreach(['oficio_firmantes','oficio_firmas','oficios'] as $table)$p->exec('DROP TEMPORARY TABLE '.$table);}
+}finally{$_SESSION=$before;foreach(['oficio_firmante_eventos','oficio_firmantes','oficio_firmas','oficios'] as $table)$p->exec('DROP TEMPORARY TABLE '.$table);}
 echo "PASS: catálogo compartido, vigencias, versiones, copia histórica por oficio, recuperación y archivos seguros; sin cambios permanentes.\n";
