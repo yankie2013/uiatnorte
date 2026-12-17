@@ -151,6 +151,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     if ($gestion) $data = array_replace($data, $service->gestionAnnualData($editingOficio));
 if ($cameraActa) { $data['anio_oficio'] = (int) date('Y'); $data['oficial_ano_id'] = $ctx['oficial_ano_default']; $data['tipo'] = 'SOLICITAR'; }
+if (!$gestion && !$cameraActa) {
+    $dateYear = DateTimeImmutable::createFromFormat('!Y-m-d', (string)($data['fecha_emision'] ?? ''));
+    if ($dateYear && $dateYear->format('Y-m-d') === (string)$data['fecha_emision']) $data['anio_oficio'] = (int)$dateYear->format('Y');
+}
+
     try {
         if ($diligenciaId > 0) {
             \App\Support\DiligenciaDocumentLink::validate($pdo, $diligenciaId, (int) $data['accidente_id']);
@@ -336,6 +341,7 @@ input:focus,select:focus,textarea:focus{outline:0;border-color:#60a5fa;box-shado
 .alert.err{background:rgba(220,38,38,.12);color:var(--danger)}
 .preview{border:1px dashed var(--border);border-radius:12px;padding:12px;background:var(--preview);color:var(--form-text)}
 .preview h4{margin:.1rem 0 .5rem}
+.office-year-banner{width:min(540px,100%);margin:0 0 18px auto;padding:4px 0}.office-year-banner label{font-size:11px;letter-spacing:.04em;text-align:right}.office-year-banner .field-row select{min-width:0;font-size:13px}.office-year-banner .field-row .mini{flex:0 0 40px}
 .office-actions{position:sticky;bottom:0;display:flex;justify-content:flex-end;gap:10px;margin:12px -14px -14px;padding:14px 18px;background:var(--actions);border-top:1px solid var(--border);backdrop-filter:blur(10px)}
 .modal-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;align-items:center;justify-content:center;z-index:9999;padding:18px}
 .modal{width:min(980px,96vw);height:min(680px,90vh);background:var(--card);border-radius:16px;overflow:hidden;border:1px solid var(--border)}
@@ -433,33 +439,8 @@ input:focus,select:focus,textarea:focus{outline:0;border-color:#60a5fa;box-shado
       </div>
     </section>
     <?php endif; ?>
-    <section class="office-section accordion-section is-expanded" data-accordion-section>
-      <div class="section-head" role="button" tabindex="0" aria-expanded="true"><i class="section-mark"></i><h2>Datos del oficio</h2><span>Numeracion</span><b class="section-toggle" aria-hidden="true">+</b></div>
-    <div class="office-accordion-body grid">
-      <?php if (!$gestion): ?><input type="hidden" name="accidente_id" id="accidente_id" value="<?= h((string) $data['accidente_id']) ?>"><?php endif; ?>
-
-      <?php if ($gestion || $cameraActa): ?>
-      <input type="hidden" name="anio_oficio" id="anio_oficio" value="<?= h($data['anio_oficio']) ?>">
-      <input type="hidden" name="oficial_ano_id" id="oficial_ano_id" value="<?= h($data['oficial_ano_id']) ?>">
-      <?php else: ?>
-      <div class="c2">
-        <label for="anio_oficio">Año*</label>
-        <input type="number" name="anio_oficio" id="anio_oficio" value="<?= h($data['anio_oficio']) ?>" required>
-      </div>
-      <?php endif; ?>
-      <div class="c3">
-        <label for="numero_oficio">Número*</label>
-        <div class="field-row">
-          <input type="number" name="numero_oficio" id="numero_oficio" min="1" step="1" value="<?= h($data['numero_oficio']) ?>" placeholder="Correlativo">
-          <button class="btn mini" type="button" onclick="recalcularNumero().catch(console.error)" title="Sugerir siguiente número del año">↻</button>
-        </div>
-      </div>
-      <div class="c3">
-        <label for="fecha_emision">Fecha de emisión*</label>
-        <input type="date" name="fecha_emision" id="fecha_emision" value="<?= h($data['fecha_emision']) ?>" required>
-      </div>
       <?php if (!$gestion && !$cameraActa): ?>
-      <div class="c4">
+      <div class="office-year-banner">
         <label for="oficial_ano_id">Nombre oficial del año*</label>
         <div class="field-row">
           <select name="oficial_ano_id" id="oficial_ano_id" required>
@@ -475,6 +456,24 @@ input:focus,select:focus,textarea:focus{outline:0;border-color:#60a5fa;box-shado
 
       <?php endif; ?>
 
+    <section class="office-section accordion-section is-expanded" data-accordion-section>
+      <div class="section-head" role="button" tabindex="0" aria-expanded="true"><i class="section-mark"></i><h2>Datos del oficio</h2><span>Numeracion</span><b class="section-toggle" aria-hidden="true">+</b></div>
+    <div class="office-accordion-body grid">
+      <?php if (!$gestion): ?><input type="hidden" name="accidente_id" id="accidente_id" value="<?= h((string) $data['accidente_id']) ?>"><?php endif; ?>
+
+      <input type="hidden" name="anio_oficio" id="anio_oficio" value="<?= h($data['anio_oficio']) ?>">
+      <?php if ($gestion || $cameraActa): ?><input type="hidden" name="oficial_ano_id" id="oficial_ano_id" value="<?= h($data['oficial_ano_id']) ?>"><?php endif; ?>
+      <div class="c6">
+        <label for="numero_oficio">Número*</label>
+        <div class="field-row">
+          <input type="number" name="numero_oficio" id="numero_oficio" min="1" step="1" value="<?= h($data['numero_oficio']) ?>" placeholder="Correlativo">
+          <button class="btn mini" type="button" onclick="recalcularNumero().catch(console.error)" title="Sugerir siguiente número del año">↻</button>
+        </div>
+      </div>
+      <div class="c6">
+        <label for="fecha_emision">Fecha de emisión*</label>
+        <input type="date" name="fecha_emision" id="fecha_emision" value="<?= h($data['fecha_emision']) ?>" required>
+      </div>
       <?php if ($cameraActa): ?>
       <input type="hidden" name="tipo" id="tipo" value="SOLICITAR">
       <?php else: ?>
