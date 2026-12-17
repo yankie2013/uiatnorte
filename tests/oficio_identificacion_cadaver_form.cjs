@@ -1,0 +1,23 @@
+const {execFileSync}=require('node:child_process');
+const {readFileSync}=require('node:fs');const {resolve}=require('node:path');
+const {JSDOM}=require('jsdom');const assert=require('node:assert/strict');
+const base=resolve(__dirname,'..');
+const php=`require '${base}/bootstrap/app.php'; function h($v){return htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-8');} $data=[]; require '${base}/app/Views/oficio_identificacion_cadaver.php';`;
+const html=execFileSync('php',['-r',php],{encoding:'utf8'});
+const d=new JSDOM('<select id="accidente_id"><option value="68">Caso</option></select><select id="involucrado_persona_id"><option value="9">NN 01</option><option value="10">NN 02</option></select><input id="plantilla_nombre">'+html,{url:'https://example.test/oficios_nuevo.php?accidente_id=68',runScripts:'outside-only'});
+const w=d.window,doc=w.document;let subject='Peritaje de constatación';w.asuntoTexto=()=>subject;let calls=0;
+w.fetch=async url=>{calls++;assert.equal(url.searchParams.get('accidente_id'),'68');return {ok:true,json:async()=>({ok:true,item:{protocolo_numero:'PROTOCOLO DE LA PERSONA '+url.searchParams.get('inv_id')}})};};
+w.console.error=error=>{throw error;};
+for(const script of doc.querySelectorAll('script'))w.eval(script.textContent);
+const change=id=>doc.getElementById(id).dispatchEvent(new w.Event('change',{bubbles:true}));
+const tick=()=>new Promise(resolve=>setTimeout(resolve,5));
+(async()=>{
+ doc.dispatchEvent(new w.Event('DOMContentLoaded'));assert(doc.getElementById('identificacionCadaverFields').hidden);assert(doc.getElementById('identificacion_fecha_ingreso').disabled);
+ subject='Identificación de cadáver';change('plantilla_nombre');await tick();
+ assert(!doc.getElementById('identificacionCadaverFields').hidden);assert(doc.getElementById('identificacion_fecha_ingreso').required);
+ assert.equal(doc.getElementById('identificacion_fecha_ingreso').value,'','No inventa fecha de ingreso');
+ const protocol=doc.getElementById('identificacion_protocolo_numero');assert.equal(protocol.value,'PROTOCOLO DE LA PERSONA 9');
+ protocol.value='Corrección manual';doc.getElementById('involucrado_persona_id').value='10';change('involucrado_persona_id');await tick();assert.equal(protocol.value,'Corrección manual','No sobrescribe un texto corregido');
+ subject='Peritaje';change('plantilla_nombre');assert(doc.getElementById('identificacionCadaverFields').hidden);assert(protocol.disabled&&!protocol.required);
+ assert.equal(calls,2);d.window.close();console.log('PASS: campos exclusivos de identificación, protocolo del NN seleccionado, fecha sin inventar y correcciones conservadas.');
+})().catch(error=>{console.error(error);process.exitCode=1;});

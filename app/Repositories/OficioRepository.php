@@ -341,6 +341,10 @@ final class OficioRepository
                 $this->pdo->prepare('DELETE FROM oficio_defuncion_reniec WHERE oficio_id=?')->execute([$id]);
                 if ($payload['reniec'] !== []) $this->pdo->prepare('INSERT INTO oficio_defuncion_reniec (oficio_id, datos) VALUES (?, ?)')->execute([$id, json_encode($payload['reniec'], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR)]);
             }
+            if (array_key_exists('identificacion_cadaver', $payload) && ($payload['identificacion_cadaver'] !== [] || $this->tableExists('oficio_identificacion_cadaver'))) {
+                $this->pdo->prepare('DELETE FROM oficio_identificacion_cadaver WHERE oficio_id=?')->execute([$id]);
+                if ($payload['identificacion_cadaver'] !== []) $this->pdo->prepare('INSERT INTO oficio_identificacion_cadaver(oficio_id,datos) VALUES (?,?)')->execute([$id,json_encode($payload['identificacion_cadaver'],JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR)]);
+            }
             $this->pdo->commit();
             return $id;
         } catch (\Throwable $error) {
@@ -975,6 +979,18 @@ final class OficioRepository
         $st->execute([$id]);
     }
 
+    public function identificacionCadaverReferencia(int $case,int $person):array
+    {
+        if(!$this->fallecidoBelongsAccidente($case,$person))throw new \InvalidArgumentException('La persona fallecida no pertenece al expediente.');
+        $st=$this->pdo->prepare('SELECT d.numero_protocolo FROM documento_occiso_activos d JOIN involucrados_personas_activos ip ON ip.persona_id=d.persona_id AND ip.accidente_id=d.accidente_id WHERE ip.accidente_id=? AND ip.id=? AND COALESCE(d.numero_protocolo,\'\')<>\'\' ORDER BY d.id DESC LIMIT 1');
+        $st->execute([$case,$person]);return ['protocolo_numero'=>(string)($st->fetchColumn()?:'')];
+    }
+    public function identificacionCadaverDatos(int $id): array
+    {
+        if (!$this->tableExists('oficio_identificacion_cadaver')) return [];
+        $st=$this->pdo->prepare('SELECT datos FROM oficio_identificacion_cadaver WHERE oficio_id=?');$st->execute([$id]);
+        return json_decode((string)($st->fetchColumn()?:'{}'),true)?:[];
+    }
     public function reniecDatos(int $id): array
     {
         if (!$this->tableExists('oficio_defuncion_reniec')) return [];

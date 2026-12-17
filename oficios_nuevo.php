@@ -88,6 +88,9 @@ if (isset($_GET['ajax'])) {
             case 'vehiculos_accidente':
                 echo json_encode(['ok' => true, 'items' => $service->vehiculosAccidente((int) ($_GET['accidente_id'] ?? 0))], JSON_UNESCAPED_UNICODE);
                 break;
+            case 'identificacion_cadaver_referencia':
+                echo json_encode(['ok'=>true,'item'=>$service->identificacionCadaverReferencia((int)($_GET['accidente_id']??0),(int)($_GET['inv_id']??0))],JSON_UNESCAPED_UNICODE);
+                break;
             case 'fallecidos_accidente':
                 echo json_encode(['ok' => true, 'items' => $service->fallecidosAccidente((int) ($_GET['accidente_id'] ?? 0))], JSON_UNESCAPED_UNICODE);
                 break;
@@ -118,6 +121,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         'comisaria_id' => $_POST['comisaria_id'] ?? '',
         'encargado_id' => $_POST['encargado_id'] ?? '',
         'reniec' => $_POST['reniec'] ?? [],
+        'identificacion_cadaver' => $_POST['identificacion_cadaver'] ?? [],
         'accidente_id' => $_POST['accidente_id'] ?? '',
         'anio_oficio' => $_POST['anio_oficio'] ?? '',
         'numero_oficio' => $_POST['numero_oficio'] ?? '',
@@ -602,6 +606,7 @@ input:focus,select:focus,textarea:focus{outline:0;border-color:#60a5fa;box-shado
         </select>
       </div>
       <?php require __DIR__ . '/app/Views/oficio_defuncion_reniec.php'; ?>
+      <?php require __DIR__ . '/app/Views/oficio_identificacion_cadaver.php'; ?>
 
       </div>
     </section>
@@ -1081,7 +1086,7 @@ async function loadPersonasInformeMedico(selected = '') {
   fillSelect(sel, data.items || [], selected, 'Selecciona');
 }
 async function toggleBoxesPorAsunto() {
-  toggleReniecFields();
+  toggleReniecFields(); toggleIdentificacionCadaverFields();
   const standalone = document.getElementById('case_mode')?.value === 'standalone';
   document.getElementById('vehiculoInvolucradoLabel').textContent = standalone ? 'Placa del vehículo' : 'Vehículo involucrado';
   const vehBox = document.getElementById('vehiculoBox');

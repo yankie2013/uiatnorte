@@ -143,6 +143,7 @@ final class OficioService
             $motivo = preg_replace('/^' . preg_quote($label, '/') . ': .*\R?/mu', '', $motivo) ?? $motivo;
         }
         return $manual + [
+            'identificacion_cadaver' => $row ? $this->repository->identificacionCadaverDatos((int)$row['id']) : [],
             'reniec' => $row ? $this->repository->reniecDatos((int)$row['id']) : [],
             'gestion' => $row['gestion'] ?? 0,
             'comisaria_id' => $row['comisaria_id'] ?? '',
@@ -369,6 +370,11 @@ final class OficioService
         return $this->repository->vehiculosByAccidente($accidenteId);
     }
 
+    public function identificacionCadaverReferencia(int $case,int $person):array
+    {
+        \App\Support\Access::requireWorkspaceCase($case);
+        return $this->repository->identificacionCadaverReferencia($case,$person);
+    }
     public function fallecidosAccidente(int $accidenteId): array
     {
         return $this->repository->fallecidosByAccidente($accidenteId);
@@ -755,6 +761,9 @@ final class OficioService
         }
         $asuntoRules = $this->asuntoRules((string) ($asuntoInfo['nombre'] ?? ''), (string) ($asuntoInfo['detalle'] ?? ''));
         $reniec = \App\Support\DefuncionReniec::matches($asuntoInfo['nombre'] . ' ' . $asuntoInfo['detalle']);
+        $identificacion=$tipo==='SOLICITAR'&&\App\Support\IdentificacionCadaver::matches($asuntoInfo['nombre'].' '.$asuntoInfo['detalle']);
+        $identificacionDatos=$identificacion?\App\Support\IdentificacionCadaver::validate($input['identificacion_cadaver']??[]):[];
+        if($identificacion&&($standalone||$personaInvId===null))throw new InvalidArgumentException('Selecciona el expediente y su persona fallecida para solicitar la identificación.');
         $reniecDatos = $reniec ? \App\Support\DefuncionReniec::validate($input['reniec'] ?? []) : [];
         if ($reniec && ($standalone || $personaInvId === null)) throw new InvalidArgumentException('Selecciona un caso y su persona fallecida para la inscripción RENIEC.');
         if (array_key_exists('asunto_texto', $input)) {
@@ -847,6 +856,7 @@ final class OficioService
             'entidad_nombre_nueva' => $entidadId > 0 ? '' : $entidadNombre,
             'grado_cargo_nombre_nuevo' => $gradoCargoId !== null ? '' : $cargoNombre,
             'reniec' => $reniecDatos,
+            'identificacion_cadaver' => $identificacionDatos,
             'plantilla_nueva' => $plantillaNueva,
             'tipo' => $tipo,
             'categoria' => $categoria !== '' ? $categoria : null,
@@ -943,14 +953,14 @@ final class OficioService
         if (str_contains($text, 'peritaje') && (str_contains($text, 'constat') || str_contains($text, 'dano'))) {
             return ['key' => 'peritaje', 'label' => 'Peritaje', 'url' => 'oficio_peritaje.php?oficio_id={id}'];
         }
-        if (str_contains($text, 'necropsia') || str_contains($text, 'autopsia')) {
-            return ['key' => 'necropsia', 'label' => 'Necropsia', 'url' => 'oficio_protocolo.php?oficio_id={id}'];
-        }
         if (str_contains($text, 'identificacion') && str_contains($text, 'cadaver')) {
             if (is_file(dirname(__DIR__, 2) . '/plantillas/identificacion_cadaver_UTANFOR.docx')) {
                 return ['key' => 'identificacion_cadaver', 'label' => 'Identificacion de cadaver', 'url' => 'word_oficio_identificacion_cadaver.php?oficio_id={id}'];
             }
             return ['key' => 'identificacion_cadaver', 'label' => '', 'url' => ''];
+        }
+        if (str_contains($text, 'necropsia') || str_contains($text, 'autopsia')) {
+            return ['key' => 'necropsia', 'label' => 'Necropsia', 'url' => 'oficio_protocolo.php?oficio_id={id}'];
         }
         if (str_contains($text, 'identificacion') && str_contains($text, 'vehiculo')) {
             if (is_file(dirname(__DIR__, 2) . '/plantillas/oficio_identificacion_vehiculo-DEPPIRV.docx')) {

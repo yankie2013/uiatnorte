@@ -39,6 +39,11 @@
     if (get('camaraRangoBox')?.style.display !== 'none' && value('camara_rango_desde')) add('Rango de cámaras', `${value('camara_rango_desde')} – ${value('camara_rango_hasta')}`);
     add('Día de cámaras', value('camara_fecha'));
     add('Diligencias solicitadas', value('diligencias_solicitadas'));
+    if(get('identificacionCadaverFields')?.hidden===false){
+      add('Protocolo de necropsia',value('identificacion_protocolo_numero'));
+      const ingreso=value('identificacion_fecha_ingreso');add('Fecha de ingreso a la morgue',/^\d{4}-\d{2}-\d{2}$/.test(ingreso)?ingreso.split('-').reverse().join('/'):ingreso);
+      add('Morgue',value('identificacion_morgue'));
+    }
     add('Referencia', value('referencia_texto'));
     add('Estado', value('estado'));
   }
