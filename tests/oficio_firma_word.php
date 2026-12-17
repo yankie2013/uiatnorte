@@ -14,7 +14,16 @@ foreach($files as $file){
  checkOfficeSignature(substr_count($text,$signer['nombre'])===1,'Jefe único '.$name);
  foreach(['DELGADO','SEGOVIA','SUASNABAR','firma_nombre','firma_iniciales','333163','337651','284580'] as $old)checkOfficeSignature(!str_contains($text,$old),'Retira firmante anterior '.$old.' de '.$name);
  checkOfficeSignature(str_contains($text,'JDPC/idp'),'Distingue jefe e instructor '.$name);
- checkOfficeSignature($x->query('//w:sdt[w:sdtPr/w:tag[@w:val="uiat_oficio_firma"]]//w:drawing')->length===2,'Sello y firma de imagen '.$name);
+ $x->registerNamespace('wp','http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing');$x->registerNamespace('wpg','http://schemas.microsoft.com/office/word/2010/wordprocessingGroup');$x->registerNamespace('wps','http://schemas.microsoft.com/office/word/2010/wordprocessingShape');$x->registerNamespace('pic','http://schemas.openxmlformats.org/drawingml/2006/picture');$x->registerNamespace('a','http://schemas.openxmlformats.org/drawingml/2006/main');
+ $signature='//w:sdt[w:sdtPr/w:tag[@w:val="uiat_oficio_firma"]]';
+ checkOfficeSignature($x->query($signature.'//w:tbl')->length===0&&$x->query($signature.'//wp:inline')->length===0,'Firma sin celdas ni imágenes en línea '.$name);
+ checkOfficeSignature($x->query($signature.'//wp:anchor[@locked="0"]')->length===1&&$x->query($signature.'/w:sdtPr/w:lock')->length===0,'Grupo editable y movible '.$name);
+ checkOfficeSignature($x->query($signature.'//wp:anchor[@behindDoc="0"]')->length===1&&$x->query($signature.'//wp:anchor/wp:wrapNone')->length===1,'Bloque flotante delante del texto '.$name);
+ checkOfficeSignature($x->query($signature.'//wpg:wgp')->length===1&&$x->query($signature.'//pic:pic')->length===2,'Imágenes agrupadas para mover juntas '.$name);
+ checkOfficeSignature($x->query($signature.'//wps:wsp[wps:cNvPr[@name="Raya de firma sobre el CIP"]]')->length===1,'Raya vectorial de firma '.$name);
+ $rule=$x->evaluate('number('.$signature.'//wps:wsp[wps:cNvPr[@name="Raya de firma sobre el CIP"]]/wps:spPr/a:xfrm/a:off/@y)');
+ $code=$x->evaluate('number('.$signature.'//wps:wsp[wps:cNvPr[@name="Código y datos del jefe"]]/wps:spPr/a:xfrm/a:off/@y)');
+ checkOfficeSignature($rule<$code,'Raya ubicada encima del código '.$name);
  for($i=0;$i<$z->numFiles;$i++)if(preg_match('/\.(xml|rels)$/',$z->getNameIndex($i))){$part=new DOMDocument();checkOfficeSignature($part->loadXML($z->getFromIndex($i),LIBXML_NONET),'Parte válida '.$name);}
  $z->close();echo $name,": firma compartida, sello único y autor separado OK.\n";
 }

@@ -36,26 +36,71 @@ final class OficioSignatureWord
             $paragraph=static function(string $text,bool $bold=false,bool $center=false)use($d,$element):DOMElement{
                 $p=$element('p');$pr=$element('pPr');$pr->appendChild($element('keepNext'));$space=$element('spacing');$space->setAttributeNS(self::W,'w:after','0');$space->setAttributeNS(self::W,'w:before','0');$pr->appendChild($space);$pr->appendChild($element('jc',$center?'center':'left'));$p->appendChild($pr);$r=$element('r');$rp=$element('rPr');$fonts=$element('rFonts');$fonts->setAttributeNS(self::W,'w:ascii','Arial');$fonts->setAttributeNS(self::W,'w:hAnsi','Arial');$rp->appendChild($fonts);if($bold)$rp->appendChild($element('b'));$rp->appendChild($element('sz',$center?'16':'20'));$r->appendChild($rp);$t=$element('t');$t->appendChild($d->createTextNode($text));$r->appendChild($t);$p->appendChild($r);return $p;
             };
-            $picture=static function(string $rid,int $cx,int $cy,string $name)use($d,$paragraph):DOMElement{
-                $p=$paragraph('',false,true);$r=$d->createElementNS(self::W,'w:r');$p->appendChild($r);$drawing=$d->createElementNS(self::W,'w:drawing');$r->appendChild($drawing);$id=random_int(100000,10000000);
-                $xml='<wp:inline xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><wp:extent cx="'.$cx.'" cy="'.$cy.'"/><wp:docPr id="'.$id.'" name="'.$name.'"/><wp:cNvGraphicFramePr/><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic><pic:nvPicPr><pic:cNvPr id="0" name="'.$name.'"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="'.$rid.'"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="'.$cx.'" cy="'.$cy.'"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline>';
-                $fragment=$d->createDocumentFragment();$fragment->appendXML($xml);$drawing->appendChild($fragment);return $p;
+            $emu=static fn(float $points):int=>(int)round($points*12700);
+            $ns=[
+                'wp'=>'http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing',
+                'a'=>'http://schemas.openxmlformats.org/drawingml/2006/main',
+                'pic'=>'http://schemas.openxmlformats.org/drawingml/2006/picture',
+                'wpg'=>'http://schemas.microsoft.com/office/word/2010/wordprocessingGroup',
+                'wps'=>'http://schemas.microsoft.com/office/word/2010/wordprocessingShape',
+                'r'=>'http://schemas.openxmlformats.org/officeDocument/2006/relationships',
+            ];
+            $create=static function(string $prefix,string $name,array $attributes=[])use($d,$ns):DOMElement{
+                $node=$d->createElementNS($ns[$prefix],$prefix.':'.$name);foreach($attributes as $key=>$value)$node->setAttribute($key,(string)$value);return $node;
             };
-            $sdt=$element('sdt');$sp=$element('sdtPr');$sp->appendChild($element('tag','uiat_oficio_firma'));$sdt->appendChild($sp);$content=$element('sdtContent');$sdt->appendChild($content);
-            $tbl=$element('tbl');$tp=$element('tblPr');$w=$element('tblW');$w->setAttributeNS(self::W,'w:w','5000');$w->setAttributeNS(self::W,'w:type','pct');$tp->appendChild($w);$borders=$element('tblBorders');foreach(['top','left','bottom','right','insideH','insideV'] as $edge)$borders->appendChild($element($edge,'nil'));$tp->appendChild($borders);$tbl->appendChild($tp);
-            $grid=$element('tblGrid');foreach([2800,1900,3800] as $width){$c=$element('gridCol');$c->setAttributeNS(self::W,'w:w',(string)$width);$grid->appendChild($c);}$tbl->appendChild($grid);
-            $row=$element('tr');$trp=$element('trPr');$trp->appendChild($element('cantSplit'));$row->appendChild($trp);$cells=[];
-            foreach([2800,1900,3800] as $width){$cell=$element('tc');$pr=$element('tcPr');$cw=$element('tcW');$cw->setAttributeNS(self::W,'w:w',(string)$width);$cw->setAttributeNS(self::W,'w:type','dxa');$pr->appendChild($cw);$pr->appendChild($element('vAlign','bottom'));$cell->appendChild($pr);$cells[]=$cell;$row->appendChild($cell);}
-            $initials=static function(string $name):string{$out='';foreach(preg_split('/\s+/u',trim($name)) as $part)if($part!=='')$out.=mb_substr($part,0,1);return $out;};
-            $cells[0]->appendChild($paragraph($initials($signer['nombre']).'/'.mb_strtolower($initials((string)($instructor['nombre']??'')))));
+            $id=random_int(100000,10000000);
             $sealSize=getimagesize(OficioFirmanteService::path($signer['sello_archivo']));
-            $cells[1]->appendChild($picture($addImage($signer['sello_archivo']),1143000,(int)(1143000*$sealSize[1]/$sealSize[0]),'Sello de la unidad'));
-            $size=getimagesize(OficioFirmanteService::path($signer['firma_archivo']));$cx=1828800;$cy=(int)($cx*$size[1]/$size[0]);if($cy>1371600){$cx=(int)($cx*1371600/$cy);$cy=1371600;}
-            $cells[2]->appendChild($picture($addImage($signer['firma_archivo']),$cx,$cy,'Firma del jefe de unidad'));
-            foreach([$signer['cip'],$signer['nombre'],$signer['grado'],$signer['cargo']] as $text)$cells[2]->appendChild($paragraph((string)$text,true,true));
-            // Last paragraph must not keep the following page with the signature table.
-            $last=$cells[2]->lastChild;foreach(iterator_to_array($x->query('w:pPr/w:keepNext',$last)) as $keep)$keep->parentNode->removeChild($keep);
-            $tbl->appendChild($row);$content->appendChild($tbl);$section=$x->query('w:sectPr',$body)->item(0);$body->insertBefore($sdt,$section);
+            $signatureSize=getimagesize(OficioFirmanteService::path($signer['firma_archivo']));
+            $signatureW=144.0;$signatureH=$signatureW*$signatureSize[1]/$signatureSize[0];
+            if($signatureH>92){$signatureW*=92/$signatureH;$signatureH=92;}
+            $textHeight=6;foreach(['cip','nombre','grado','cargo'] as $key)$textHeight+=max(1,ceil(mb_strlen((string)$signer[$key])/42))*10;$textHeight=max(54,$textHeight);
+            $height=max(158,99+$textHeight+3);
+            $width=435;
+            $section=$x->query('w:sectPr',$body)->item(0);
+            $pageWidth=(int)$x->evaluate('string(w:pgSz/@w:w)',$section);
+            $marginLeft=(int)$x->evaluate('string(w:pgMar/@w:left)',$section);$marginRight=(int)$x->evaluate('string(w:pgMar/@w:right)',$section);
+            $actualWidth=$pageWidth>0?min($width,($pageWidth-$marginLeft-$marginRight)/20):$width;
+            $actualHeight=$height*$actualWidth/$width;
+            $sdt=$element('sdt');$sp=$element('sdtPr');$sp->appendChild($element('tag','uiat_oficio_firma'));$sdt->appendChild($sp);$content=$element('sdtContent');$sdt->appendChild($content);
+            // Reserve space in the document, while the grouped shapes remain movable in front of text.
+            $p=$element('p');$pr=$element('pPr');$spacing=$element('spacing');foreach(['before'=>0,'after'=>0,'line'=>(int)ceil($actualHeight*20)] as $key=>$value)$spacing->setAttributeNS(self::W,'w:'.$key,(string)$value);$spacing->setAttributeNS(self::W,'w:lineRule','exact');$pr->appendChild($spacing);$p->appendChild($pr);$content->appendChild($p);
+            $run=$element('r');$p->appendChild($run);$drawing=$element('drawing');$run->appendChild($drawing);
+            $anchor=$create('wp','anchor',['distT'=>0,'distB'=>0,'distL'=>0,'distR'=>0,'simplePos'=>0,'relativeHeight'=>251659264,'behindDoc'=>0,'locked'=>0,'layoutInCell'=>0,'allowOverlap'=>1]);$drawing->appendChild($anchor);
+            $anchor->appendChild($create('wp','simplePos',['x'=>0,'y'=>0]));
+            foreach(['H'=>'column','V'=>'paragraph'] as $direction=>$relative){$pos=$create('wp','position'.$direction,['relativeFrom'=>$relative]);$offset=$create('wp','posOffset');$offset->appendChild($d->createTextNode('0'));$pos->appendChild($offset);$anchor->appendChild($pos);}
+            $anchor->appendChild($create('wp','extent',['cx'=>$emu($actualWidth),'cy'=>$emu($actualHeight)]));
+            $anchor->appendChild($create('wp','effectExtent',['l'=>0,'t'=>0,'r'=>0,'b'=>0]));
+            $anchor->appendChild($create('wp','wrapNone'));
+            $anchor->appendChild($create('wp','docPr',['id'=>$id++,'name'=>'Firma del jefe de unidad - bloque flotante','descr'=>'Sello, firma manuscrita, raya y datos del jefe agrupados delante del texto.']));
+            $anchor->appendChild($create('wp','cNvGraphicFramePr'));
+            $graphic=$create('a','graphic');$data=$create('a','graphicData',['uri'=>$ns['wpg']]);$graphic->appendChild($data);$anchor->appendChild($graphic);
+            $group=$create('wpg','wgp');$data->appendChild($group);$group->appendChild($create('wpg','cNvGrpSpPr'));
+            $groupProperties=$create('wpg','grpSpPr');$transform=$create('a','xfrm');
+            foreach(['off'=>['x'=>0,'y'=>0],'ext'=>['cx'=>$emu($actualWidth),'cy'=>$emu($actualHeight)],'chOff'=>['x'=>0,'y'=>0],'chExt'=>['cx'=>$emu($width),'cy'=>$emu($height)]] as $name=>$attrs)$transform->appendChild($create('a',$name,$attrs));$groupProperties->appendChild($transform);$group->appendChild($groupProperties);
+            $geometry=static function(DOMElement $parent,float $left,float $top,float $w,float $h,string $preset='rect')use($create,$emu):void{
+                $t=$create('a','xfrm');$t->appendChild($create('a','off',['x'=>$emu($left),'y'=>$emu($top)]));$t->appendChild($create('a','ext',['cx'=>$emu($w),'cy'=>$emu($h)]));$parent->appendChild($t);
+                $geom=$create('a','prstGeom',['prst'=>$preset]);$geom->appendChild($create('a','avLst'));$parent->appendChild($geom);
+            };
+            $picture=static function(string $rid,string $name,float $left,float $top,float $w,float $h)use($create,$geometry,$group,&$id,$ns):void{
+                $pic=$create('pic','pic');$nv=$create('pic','nvPicPr');$nv->appendChild($create('pic','cNvPr',['id'=>$id++,'name'=>$name]));$nv->appendChild($create('pic','cNvPicPr'));$pic->appendChild($nv);
+                $fill=$create('pic','blipFill');$blip=$create('a','blip');$blip->setAttributeNS($ns['r'],'r:embed',$rid);$fill->appendChild($blip);$stretch=$create('a','stretch');$stretch->appendChild($create('a','fillRect'));$fill->appendChild($stretch);$pic->appendChild($fill);
+                $props=$create('pic','spPr');$geometry($props,$left,$top,$w,$h);$pic->appendChild($props);$group->appendChild($pic);
+            };
+            $picture($addImage($signer['sello_archivo']),'Sello de la unidad',166,48,84,84*$sealSize[1]/$sealSize[0]);
+            $picture($addImage($signer['firma_archivo']),'Firma manuscrita del jefe',250+(185-$signatureW)/2,0,$signatureW,$signatureH);
+            // A real vector line is independent of the handwriting in the scanned image.
+            $line=$create('wps','wsp');$line->appendChild($create('wps','cNvPr',['id'=>$id++,'name'=>'Raya de firma sobre el CIP']));$line->appendChild($create('wps','cNvSpPr'));
+            $lineProps=$create('wps','spPr');$geometry($lineProps,250,96,185,0,'line');$lineProps->appendChild($create('a','noFill'));$stroke=$create('a','ln',['w'=>6350]);$fill=$create('a','solidFill');$fill->appendChild($create('a','srgbClr',['val'=>'000000']));$stroke->appendChild($fill);$lineProps->appendChild($stroke);$line->appendChild($lineProps);$line->appendChild($create('wps','bodyPr'));$group->appendChild($line);
+            $textBox=static function(string $name,array $paragraphs,float $left,float $top,float $w,float $h)use($create,$geometry,$group,$element,&$id):void{
+                $shape=$create('wps','wsp');$shape->appendChild($create('wps','cNvPr',['id'=>$id++,'name'=>$name]));$shape->appendChild($create('wps','cNvSpPr',['txBox'=>1]));$props=$create('wps','spPr');$geometry($props,$left,$top,$w,$h);$props->appendChild($create('a','noFill'));$stroke=$create('a','ln');$stroke->appendChild($create('a','noFill'));$props->appendChild($stroke);$shape->appendChild($props);
+                $box=$create('wps','txbx');$body=$element('txbxContent');foreach($paragraphs as $para)$body->appendChild($para);$box->appendChild($body);$shape->appendChild($box);
+                $bodyProps=$create('wps','bodyPr',['lIns'=>0,'tIns'=>0,'rIns'=>0,'bIns'=>0,'anchor'=>'t','wrap'=>'square']);$bodyProps->appendChild($create('a','noAutofit'));$shape->appendChild($bodyProps);$group->appendChild($shape);
+            };
+            $initials=static function(string $name):string{$out='';foreach(preg_split('/\s+/u',trim($name)) as $part)if($part!=='')$out.=mb_substr($part,0,1);return $out;};
+            $textBox('Iniciales del jefe e instructor',[$paragraph($initials($signer['nombre']).'/'.mb_strtolower($initials((string)($instructor['nombre']??''))))],0,116,150,25);
+            $labels=[];foreach([$signer['cip'],$signer['nombre'],$signer['grado'],$signer['cargo']] as $text)$labels[]=$paragraph((string)$text,true,true);
+            $textBox('Código y datos del jefe', $labels,250,99,185,$textHeight);
+            $body->insertBefore($sdt,$section);
             $z->addFromString('word/document.xml',$d->saveXML());$z->addFromString('word/_rels/document.xml.rels',$rels->saveXML());$z->addFromString('[Content_Types].xml',$types->saveXML());
         }finally{$z->close();}
     }

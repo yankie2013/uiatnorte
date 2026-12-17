@@ -26,7 +26,7 @@ Los archivos cargados usan nombres por hash, se guardan sin sobreescritura en `s
 
 ## Word
 
-`ResponsibleTemplateProcessor::saveAs()` aplica `OficioSignatureWord` únicamente a la lista explícita de plantillas de oficio. Consulta el oficio solicitado, usa su copia de firmante y sustituye el bloque de firma anterior después de rellenar el documento. Retira las formas e imágenes antiguas del cierre, conserva la despedida, el texto, la cabecera, el pie y la marca de agua, e inserta un bloque común con imágenes, código, nombre, grado y cargo. El sello conserva su proporción. El bloque no se divide entre páginas. Las plantillas de informe, actas y manifestaciones no reciben esta sustitución.
+`ResponsibleTemplateProcessor::saveAs()` aplica `OficioSignatureWord` únicamente a la lista explícita de plantillas de oficio. Consulta el oficio solicitado, usa su copia de firmante y sustituye el bloque de firma anterior después de rellenar el documento. Retira las formas e imágenes antiguas del cierre, conserva la despedida, el texto, la cabecera, el pie y la marca de agua, e inserta un grupo flotante común con imágenes, código, nombre, grado y cargo. El grupo usa el formato Delante del texto, permite mover todos sus elementos juntos y no contiene tablas ni imágenes en línea. Una raya vectorial independiente aparece inmediatamente encima del CIP. El sello conserva su proporción. Un párrafo reserva espacio para evitar que el bloque se superponga al texto de cierre; el grupo no se divide entre páginas. Las plantillas de informe, actas y manifestaciones no reciben esta sustitución.
 
 Incluye cámaras, peritaje, necropsia, remitir diligencias, dosaje, informe médico, RENIEC, SUNARP, certificado UPER, diligencias de comisaría e identificación de cadáver. La identificación de vehículo está contemplada cuando se incorpore su archivo pendiente. La generación de borradores con IA selecciona el jefe por la fecha actual.
 
@@ -39,6 +39,6 @@ Respaldar código, `oficios` y tablas de firmas si existen; luego ejecutar:
 Preparar `storage/oficio-firmas` para escritura del usuario PHP (750; archivos 640). Los originales de plantilla y activos iniciales solo necesitan lectura.
 
 - `php tests/oficio_firmantes.php`: catálogo compartido, vigencias, versiones, copia histórica, recuperación y rutas; usa tablas temporales.
-- `php tests/oficio_firma_word.php`: las 11 plantillas disponibles, firma única, sello común, iniciales y ausencia de nombres/códigos anteriores; genera documentos en `tmp/oficio-firma-qa`.
+- `php tests/oficio_firma_word.php`: las 11 plantillas disponibles, firma única, sello común, iniciales, grupo editable sin tablas, formato delante del texto, raya encima del CIP y ausencia de nombres/códigos anteriores; genera documentos en `tmp/oficio-firma-qa`.
 - Se verificaron la carga multipart de PNG y la extracción real de DOCX, sin cambios permanentes en el catálogo.
 - Se renderizaron peritaje e identificación para comprobar el bloque; con contenido de longitud habitual el peritaje mantiene una página. El bloque fluye a la página siguiente si el contenido no cabe, sin superponerse al texto.
