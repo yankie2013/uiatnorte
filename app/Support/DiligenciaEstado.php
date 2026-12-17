@@ -65,6 +65,22 @@ final class DiligenciaEstado
                   AND (TRIM(COALESCE(vd.numero_peritaje,''))<>'' OR vd.fecha_peritaje IS NOT NULL))";
         }
 
+        $fallecidoDone = '0=1';
+        if ($this->has('fallecidos_pendientes_personas', 'diligencia_id')
+            && $this->has('involucrados_personas_activos', 'persona_id')
+            && $this->has('personas', 'es_nn') && $this->has('personas', 'nn_identificada_en')
+            && $this->has('documento_occiso_activos', 'numero_protocolo')
+            && $this->has('documento_occiso_activos', 'fecha_protocolo')) {
+            $fallecidoDone = "EXISTS (SELECT 1 FROM fallecidos_pendientes_personas fp
+                JOIN involucrados_personas_activos pi ON pi.id=fp.involucrado_persona_id AND pi.accidente_id=fp.accidente_id
+                JOIN personas pn ON pn.id=pi.persona_id
+                WHERE fp.diligencia_id=$alias.id AND fp.accidente_id=$alias.accidente_id AND (
+                    (fp.tipo='identificacion' AND (pn.es_nn=0 OR pn.nn_identificada_en IS NOT NULL))
+                    OR (fp.tipo='necropsia' AND EXISTS (SELECT 1 FROM documento_occiso_activos od
+                        WHERE od.accidente_id=pi.accidente_id AND od.persona_id=pi.persona_id
+                          AND (TRIM(COALESCE(od.numero_protocolo,''))<>'' OR od.fecha_protocolo IS NOT NULL)))))";
+        }
+
         $citationsDone = '0=1'; $citationsPending = '0=1'; $citationsInvalid = '0=1';
         if ($this->has('diligencias_pendientes_activos','citacion_id') && $this->has('citacion_activos','id')) {
             $link = "$alias.citacion_id=ce.id";
@@ -97,7 +113,7 @@ final class DiligenciaEstado
         return "CASE
             WHEN $alias.estado='Cancelado' THEN 'Cancelado'
             $manual
-            WHEN ($reply OR $received OR $citationsDone OR $peritajeDone) THEN 'Realizado'
+            WHEN ($reply OR $received OR $citationsDone OR $peritajeDone OR $fallecidoDone) THEN 'Realizado'
             WHEN ($citationsInvalid AND NOT ($office OR $document OR $citationsPending)) THEN 'Pendiente'
             WHEN $alias.estado='Realizado' THEN 'Realizado'
             WHEN ($office OR $document OR $citationsPending OR $alias.estado='En proceso') THEN 'En proceso'

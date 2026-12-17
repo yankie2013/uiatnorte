@@ -298,29 +298,33 @@ final class InvolucradoPersonaRepository
 
     public function createInvolucrado(array $payload): int
     {
-        $st = $this->pdo->prepare('INSERT INTO involucrados_personas(accidente_id,persona_id,rol_id,vehiculo_id,lesion,observaciones,orden_persona,edad_snapshot,estado_civil_snapshot,grado_instruccion_snapshot,numero_hijos_snapshot,domicilio_snapshot,domicilio_departamento_snapshot,domicilio_provincia_snapshot,domicilio_distrito_snapshot,celular_snapshot,email_snapshot,detenido,ocupacion_snapshot,snapshot_guardado) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,1)');
-        $st->execute([
-            $payload['accidente_id'],
-            $payload['persona_id'],
-            $payload['rol_id'],
-            $payload['vehiculo_id'],
-            \App\Support\CondicionPersona::normalizar($payload['lesion'] ?? null),
-            $payload['observaciones'],
-            $payload['orden_persona'],
-            $payload['edad_snapshot'],
-            $payload['estado_civil_snapshot'],
-            $payload['grado_instruccion_snapshot'],
-            $payload['numero_hijos_snapshot'],
-            $payload['domicilio_snapshot'],
-            $payload['domicilio_departamento_snapshot'],
-            $payload['domicilio_provincia_snapshot'],
-            $payload['domicilio_distrito_snapshot'],
-            $payload['celular_snapshot'],
-            $payload['email_snapshot'],
-            $payload['detenido'] ?? null,
-            $payload['ocupacion_snapshot'] ?? null,
-        ]);
-        return (int) $this->pdo->lastInsertId();
+        return $this->transaction(function () use ($payload): int {
+            $st = $this->pdo->prepare('INSERT INTO involucrados_personas(accidente_id,persona_id,rol_id,vehiculo_id,lesion,observaciones,orden_persona,edad_snapshot,estado_civil_snapshot,grado_instruccion_snapshot,numero_hijos_snapshot,domicilio_snapshot,domicilio_departamento_snapshot,domicilio_provincia_snapshot,domicilio_distrito_snapshot,celular_snapshot,email_snapshot,detenido,ocupacion_snapshot,snapshot_guardado) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,1)');
+            $st->execute([
+                $payload['accidente_id'],
+                $payload['persona_id'],
+                $payload['rol_id'],
+                $payload['vehiculo_id'],
+                \App\Support\CondicionPersona::normalizar($payload['lesion'] ?? null),
+                $payload['observaciones'],
+                $payload['orden_persona'],
+                $payload['edad_snapshot'],
+                $payload['estado_civil_snapshot'],
+                $payload['grado_instruccion_snapshot'],
+                $payload['numero_hijos_snapshot'],
+                $payload['domicilio_snapshot'],
+                $payload['domicilio_departamento_snapshot'],
+                $payload['domicilio_provincia_snapshot'],
+                $payload['domicilio_distrito_snapshot'],
+                $payload['celular_snapshot'],
+                $payload['email_snapshot'],
+                $payload['detenido'] ?? null,
+                $payload['ocupacion_snapshot'] ?? null,
+            ]);
+            $id = (int) $this->pdo->lastInsertId();
+            (new \App\Services\FallecidoPendientePersona($this->pdo))->sync($id);
+            return $id;
+        });
     }
 
     public function involucradoById(int $involucradoId): ?array
@@ -354,25 +358,28 @@ final class InvolucradoPersonaRepository
 
     public function updateInvolucrado(int $involucradoId, array $payload): void
     {
-        $st = $this->pdo->prepare("UPDATE involucrados_personas
-                         SET persona_id=?, rol_id=?, vehiculo_id=?, lesion=?, observaciones=?, orden_persona=?,
-                             edad_snapshot=?, estado_civil_snapshot=?, grado_instruccion_snapshot=?, numero_hijos_snapshot=?,
-                             domicilio_snapshot=?, domicilio_departamento_snapshot=?, domicilio_provincia_snapshot=?,
-                             domicilio_distrito_snapshot=?, celular_snapshot=?, email_snapshot=?, snapshot_guardado=1
-                         WHERE id=? LIMIT 1");
-        $st->execute([
-            $payload['persona_id'],
-            $payload['rol_id'],
-            $payload['vehiculo_id'],
-            \App\Support\CondicionPersona::normalizar($payload['lesion'] ?? null),
-            $payload['observaciones'],
-            $payload['orden_persona'],
-            $payload['edad_snapshot'], $payload['estado_civil_snapshot'], $payload['grado_instruccion_snapshot'],
-            $payload['numero_hijos_snapshot'], $payload['domicilio_snapshot'], $payload['domicilio_departamento_snapshot'],
-            $payload['domicilio_provincia_snapshot'], $payload['domicilio_distrito_snapshot'], $payload['celular_snapshot'],
-            $payload['email_snapshot'],
-            $involucradoId,
-        ]);
+        $this->transaction(function () use ($involucradoId, $payload): void {
+            $st = $this->pdo->prepare("UPDATE involucrados_personas
+                             SET persona_id=?, rol_id=?, vehiculo_id=?, lesion=?, observaciones=?, orden_persona=?,
+                                 edad_snapshot=?, estado_civil_snapshot=?, grado_instruccion_snapshot=?, numero_hijos_snapshot=?,
+                                 domicilio_snapshot=?, domicilio_departamento_snapshot=?, domicilio_provincia_snapshot=?,
+                                 domicilio_distrito_snapshot=?, celular_snapshot=?, email_snapshot=?, snapshot_guardado=1
+                             WHERE id=? LIMIT 1");
+            $st->execute([
+                $payload['persona_id'],
+                $payload['rol_id'],
+                $payload['vehiculo_id'],
+                \App\Support\CondicionPersona::normalizar($payload['lesion'] ?? null),
+                $payload['observaciones'],
+                $payload['orden_persona'],
+                $payload['edad_snapshot'], $payload['estado_civil_snapshot'], $payload['grado_instruccion_snapshot'],
+                $payload['numero_hijos_snapshot'], $payload['domicilio_snapshot'], $payload['domicilio_departamento_snapshot'],
+                $payload['domicilio_provincia_snapshot'], $payload['domicilio_distrito_snapshot'], $payload['celular_snapshot'],
+                $payload['email_snapshot'],
+                $involucradoId,
+            ]);
+            (new \App\Services\FallecidoPendientePersona($this->pdo))->sync($involucradoId);
+        });
     }
 
     public function personaSnapshot(int $personaId, int $accidenteId): ?array

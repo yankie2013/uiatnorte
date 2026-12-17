@@ -4,6 +4,7 @@ require dirname(__DIR__).'/bootstrap/app.php';require dirname(__DIR__).'/vendor/
 use App\Services\OficioFirmanteService as Firmas;
 function firmaCheck(bool $ok,string $message):void{if(!$ok)throw new RuntimeException($message);}
 $p=App\Database\Database::connection();
+$p->exec('CREATE TEMPORARY TABLE fallecidos_pendientes_personas(accidente_id INT,involucrado_persona_id INT,tipo VARCHAR(20),diligencia_id INT)');
 $p->exec('CREATE TEMPORARY TABLE peritajes_pendientes_vehiculos(accidente_id INT,vehiculo_id INT,involucrado_vehiculo_id INT,diligencia_id INT)');
 $p->exec('CREATE TEMPORARY TABLE oficios_activos AS SELECT * FROM oficios WHERE 0');$r=new App\Repositories\OficioRepository($p);$svc=new App\Services\OficioService($r);$signatures=new Firmas($p);
 $seed=$signatures->current('2026-12-17');firmaCheck((bool)$seed,'Jefe vigente configurado');

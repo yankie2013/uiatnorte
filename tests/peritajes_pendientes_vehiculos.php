@@ -28,6 +28,7 @@ CREATE VIEW documento_vehiculo_activos AS SELECT * FROM documento_vehiculo;
 CREATE TABLE oficios_activos(id INTEGER PRIMARY KEY,accidente_id INT,involucrado_vehiculo_id INT,asunto_id INT,estado TEXT);
 CREATE TABLE oficio_asunto(id INTEGER PRIMARY KEY,nombre TEXT,detalle TEXT,tipo TEXT);
 CREATE TABLE documentos_recibidos_activos(id INTEGER PRIMARY KEY,accidente_id INT,referencia_oficio_id INT);
+CREATE TABLE fallecidos_pendientes_personas(accidente_id INT,involucrado_persona_id INT,tipo TEXT,diligencia_id INT UNIQUE,PRIMARY KEY(accidente_id,involucrado_persona_id,tipo));
 CREATE TABLE peritajes_pendientes_vehiculos(accidente_id INT,vehiculo_id INT,involucrado_vehiculo_id INT,diligencia_id INT UNIQUE,PRIMARY KEY(accidente_id,vehiculo_id));");
 $r=new InvolucradoVehiculoRepository($p);
 $count=fn()=>(int)$p->query('SELECT COUNT(*) FROM diligencias_pendientes')->fetchColumn();

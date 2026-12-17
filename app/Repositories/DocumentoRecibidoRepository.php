@@ -212,7 +212,7 @@ final class DocumentoRecibidoRepository
             $st->execute(array_values($data));
             $id = (int) $this->pdo->lastInsertId();
             $this->replaceAnexos($id, $payload['anexos'] ?? []);
-            (new \App\Services\PeritajeOficioLink($this->pdo))->syncOficio((int)($payload['referencia_oficio_id'] ?? 0));
+            (new \App\Services\DiligenciaOficioAutoLink($this->pdo))->syncOficio((int)($payload['referencia_oficio_id'] ?? 0));
             $this->pdo->commit();
             return $id;
         } catch (\Throwable $e) {
@@ -238,7 +238,7 @@ final class DocumentoRecibidoRepository
             $st = $this->pdo->prepare($sql);
             $st->execute([...array_values($data), $id]);
             $this->replaceAnexos($id, $payload['anexos'] ?? []);
-            $sync = new \App\Services\PeritajeOficioLink($this->pdo);
+            $sync = new \App\Services\DiligenciaOficioAutoLink($this->pdo);
             foreach (array_unique([(int)($previous['referencia_oficio_id'] ?? 0), (int)($payload['referencia_oficio_id'] ?? 0)]) as $officeId) $sync->syncOficio($officeId);
             $this->pdo->commit();
         } catch (\Throwable $e) {
@@ -255,7 +255,7 @@ final class DocumentoRecibidoRepository
             $previous = $this->find($id);
             $st = $this->pdo->prepare('DELETE FROM documentos_recibidos WHERE id=? LIMIT 1');
             $st->execute([$id]);
-            (new \App\Services\PeritajeOficioLink($this->pdo))->syncOficio((int)($previous['referencia_oficio_id'] ?? 0));
+            (new \App\Services\DiligenciaOficioAutoLink($this->pdo))->syncOficio((int)($previous['referencia_oficio_id'] ?? 0));
         });
     }
 

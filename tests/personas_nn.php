@@ -19,7 +19,7 @@ try {
     $identify=new PersonaNNService($p);
     $created=[];
     foreach ([$cases[0],$cases[0],$cases[1]] as $case) {
-        $service->registrar(['accidente_id'=>$case,'no_identificada'=>'1','rol_id'=>$role,'sexo'=>'Masculino','edad_aproximada'=>'35','observaciones'=>'Descripción NN prueba']);
+        $service->registrar(['accidente_id'=>$case,'no_identificada'=>'1','rol_id'=>$role,'lesion'=>'Fallecido','sexo'=>'Masculino','edad_aproximada'=>'35','observaciones'=>'Descripción NN prueba']);
         $query=$p->prepare('SELECT p.*,ip.id participante_id,ip.edad_snapshot FROM personas p JOIN involucrados_personas ip ON ip.persona_id=p.id WHERE ip.accidente_id=? AND p.es_nn=1 ORDER BY p.id DESC LIMIT 1');
         $query->execute([$case]); $created[]=$query->fetch();
     }
@@ -63,5 +63,12 @@ try {
     nnCheck((int)$link['persona_id']===$target && (int)$link['edad_snapshot']===35,'Conserva participación y copia histórica al vincular.');
     $q=$p->prepare('SELECT persona_id FROM documento_rml WHERE id=?');$q->execute([$linkedReport]);nnCheck((int)$q->fetchColumn()===$target,'Traslada documentos a la persona identificada.');
     $q=$p->prepare("SELECT COUNT(*) FROM auditoria WHERE tabla='personas' AND registro_id=? AND JSON_UNQUOTE(JSON_EXTRACT(despues,'$.estado'))='Identificada'");$q->execute([$c['id']]);nnCheck((int)$q->fetchColumn()===1,'Identificación registrada en auditoría.');
+    $expr=(new App\Support\DiligenciaEstado($p))->expression();
+    $status=$p->prepare("SELECT fp.tipo, $expr AS estado FROM diligencias_pendientes_activos dp JOIN fallecidos_pendientes_personas fp ON fp.diligencia_id=dp.id WHERE fp.involucrado_persona_id=? ORDER BY fp.tipo");
+    foreach([$a,$b,$c] as $person){
+        $status->execute([$person['participante_id']]);$states=$status->fetchAll(PDO::FETCH_KEY_PAIR);
+        nnCheck(count($states)===2 && $states['necropsia']==='Pendiente','Cada NN fallecido conserva su obligación de necropsia.');
+        nnCheck($states['identificacion']===($person['id']===$b['id']?'Pendiente':'Realizado'),'Identificación/fusión completa solo su diligencia, sin mezclar NNs.');
+    }
     echo "PASS: NN independientes, numeración por expediente, edad aproximada, identificación, vinculación, documentos, snapshots y auditoría.\n";
 } finally {if($p->inTransaction())$p->rollBack();$_SESSION=$before;}
