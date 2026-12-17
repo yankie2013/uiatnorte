@@ -375,8 +375,10 @@ input:focus,select:focus,textarea:focus{outline:0;border-color:#60a5fa;box-shado
 <link rel="stylesheet" href="assets/css/oficio-welcome.css?v=<?= filemtime(__DIR__.'/assets/css/oficio-welcome.css') ?>">
 <script src="assets/js/oficio-welcome.js?v=<?= filemtime(__DIR__.'/assets/js/oficio-welcome.js') ?>" defer></script>
 <?php endif; ?>
+<link rel="stylesheet" href="assets/css/oficio-flow.css?v=<?= filemtime(__DIR__.'/assets/css/oficio-flow.css') ?>">
+<script src="assets/js/oficio-flow.js?v=<?= filemtime(__DIR__.'/assets/js/oficio-flow.js') ?>" defer></script>
 </head>
-<body class="<?= $embed ? 'is-embed' : '' ?> <?= $showOfficeWelcome ? 'office-editorial' : '' ?>">
+<body class="office-premium <?= $embed ? 'is-embed' : '' ?> <?= $showOfficeWelcome ? 'office-editorial' : '' ?>">
 <div class="wrap">
   <?php if (!$embed): ?>
   <div class="office-page-head">

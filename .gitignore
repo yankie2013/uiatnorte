@@ -60,3 +60,7 @@ assets/vendor/*
 !assets/vendor/tesseract/**
 
 /storage/oficio-firmas/
+
+# Local browser verification artifacts may contain case data.
+/output/playwright/
+/.playwright-cli/
