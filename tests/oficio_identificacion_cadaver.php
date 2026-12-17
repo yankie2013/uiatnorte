@@ -22,6 +22,7 @@ for($i=0;$i<$zip->numFiles;$i++){if(str_ends_with($zip->getNameIndex($i),'.xml')
 $source=new ZipArchive();$source->open(dirname(__DIR__).'/plantillas/identificacion_cadaver_UTANFOR.docx');foreach(['word/header2.xml','word/footer1.xml'] as $part)identCheck($zip->getFromName($part)===$source->getFromName($part),'Conserva membrete y pie: '.$part);$source->close();$zip->close();
 echo "PASS: campos requeridos, fechas independientes, NN, destinatario, responsable, Word y eliminación de datos antiguos.\n";
 $p=App\Database\Database::connection();
+$p->exec('CREATE TEMPORARY TABLE municipalidad_camaras_pendientes(accidente_id INT,diligencia_id INT,distrito_nombre VARCHAR(120))');
 $p->exec('CREATE TEMPORARY TABLE fallecidos_pendientes_personas(accidente_id INT,involucrado_persona_id INT,tipo VARCHAR(20),diligencia_id INT)');
 $p->exec('CREATE TEMPORARY TABLE peritajes_pendientes_vehiculos(accidente_id INT,vehiculo_id INT,involucrado_vehiculo_id INT,diligencia_id INT)');
 $p->exec('CREATE TEMPORARY TABLE oficios_activos AS SELECT * FROM oficios WHERE 0');$r=new App\Repositories\OficioRepository($p);$service=new App\Services\OficioService($r);

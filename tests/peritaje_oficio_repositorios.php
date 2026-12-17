@@ -5,13 +5,13 @@ use App\Repositories\OficioRepository;
 use App\Repositories\DocumentoRecibidoRepository;
 // Native SQLite views now reflect writes made by the actual persistence repositories.
 $p->exec('ALTER TABLE oficios_activos RENAME TO oficios; CREATE VIEW oficios_activos AS SELECT * FROM oficios');
-$officeFields=['numero','anio','fecha_emision','entidad_id_destino','subentidad_destino_id','persona_destino_id','grado_cargo_id','motivo','referencia_texto','oficial_ano_id','gestion','comisaria_id','encargado_id'];
+$officeFields=['numero','anio','fecha_emision','subentidad_destino_id','persona_destino_id','grado_cargo_id','motivo','referencia_texto','oficial_ano_id','gestion','comisaria_id','encargado_id'];
 foreach($officeFields as $field) $p->exec("ALTER TABLE oficios ADD COLUMN $field TEXT");
 $r=new OficioRepository($p);
 $cols=array_column($p->query('PRAGMA table_info(oficios)')->fetchAll(PDO::FETCH_ASSOC),'name');
 (new ReflectionProperty($r,'columnCache'))->setValue($r,['oficios'=>$cols]);
 $payload=array_fill_keys(array_merge($officeFields,['involucrado_vehiculo_id','accidente_id','asunto_id','estado']),null);
-$payload=array_replace($payload,['accidente_id'=>1,'involucrado_vehiculo_id'=>$iv,'asunto_id'=>1,'estado'=>'BORRADOR','anio'=>2026,'numero'=>50]);
+$payload=array_replace($payload,['accidente_id'=>1,'involucrado_vehiculo_id'=>$iv,'asunto_id'=>1,'entidad_id_destino'=>null,'estado'=>'BORRADOR','anio'=>2026,'numero'=>50]);
 $officeId=$r->saveWithTemplate($payload);
 checkPeritaje($state()==='En proceso'&&$link()===$officeId,'Guardar oficio real vincula dentro de la transacción.');
 $payload['asunto_id']=3;$r->saveWithTemplate($payload,'',$officeId);

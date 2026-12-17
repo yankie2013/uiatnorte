@@ -11,11 +11,13 @@ final class DiligenciaOficioAutoLink
         PeritajePendienteVehiculo::transaction($this->pdo, function () use ($id): void {
             (new PeritajeOficioLink($this->pdo))->syncOficio($id);
             (new FallecidoPendientePersona($this->pdo))->syncOficio($id);
+            (new MunicipalidadCamarasPendiente($this->pdo))->syncOficio($id);
         });
     }
     public function syncCase(int $id): void
     {
         (new PeritajeOficioLink($this->pdo))->syncCase($id);
         (new FallecidoPendientePersona($this->pdo))->syncCase($id);
+        (new MunicipalidadCamarasPendiente($this->pdo))->syncCase($id);
     }
 }

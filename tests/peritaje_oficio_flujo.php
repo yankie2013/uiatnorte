@@ -19,7 +19,7 @@ $bridge=new PeritajeOficioLink($p);
 checkPeritaje($state()==='Pendiente','Inicio pendiente.');
 $saveOffice=function(int $id,int $case,int $vehicle,int $asunto)use($p,$bridge){
     PeritajePendienteVehiculo::transaction($p,function()use($p,$bridge,$id,$case,$vehicle,$asunto){
-        $p->prepare("INSERT INTO oficios_activos VALUES(?,?,?,?,'BORRADOR')")->execute([$id,$case,$vehicle,$asunto]);$bridge->syncOficio($id);
+        $p->prepare("INSERT INTO oficios_activos(id,accidente_id,involucrado_vehiculo_id,asunto_id,estado) VALUES(?,?,?,?,'BORRADOR')")->execute([$id,$case,$vehicle,$asunto]);$bridge->syncOficio($id);
     });
 };
 $saveOffice(10,1,$iv,3);

@@ -271,7 +271,9 @@ final class AccidenteRepository
             $payload['secuencia'],
         ]);
 
-        return (int) $this->pdo->lastInsertId();
+        $id = (int) $this->pdo->lastInsertId();
+        (new \App\Services\MunicipalidadCamarasPendiente($this->pdo))->sync($id);
+        return $id;
     }
 
     public function updateAccidente(int $accidenteId, array $payload): void
@@ -313,6 +315,7 @@ final class AccidenteRepository
             $payload['secuencia'],
             $accidenteId,
         ]);
+        (new \App\Services\MunicipalidadCamarasPendiente($this->pdo))->sync($accidenteId);
     }
 
     public function modalidadIdsForAccidente(int $accidenteId): array

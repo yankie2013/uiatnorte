@@ -25,9 +25,11 @@ CREATE TABLE diligencias_pendientes(id INTEGER PRIMARY KEY AUTOINCREMENT,acciden
 CREATE VIEW diligencias_pendientes_activos AS SELECT * FROM diligencias_pendientes;
 CREATE VIEW involucrados_vehiculos_activos AS SELECT * FROM involucrados_vehiculos;
 CREATE VIEW documento_vehiculo_activos AS SELECT * FROM documento_vehiculo;
-CREATE TABLE oficios_activos(id INTEGER PRIMARY KEY,accidente_id INT,involucrado_vehiculo_id INT,asunto_id INT,estado TEXT);
+CREATE TABLE oficios_activos(id INTEGER PRIMARY KEY,accidente_id INT,involucrado_vehiculo_id INT,asunto_id INT,estado TEXT,entidad_id_destino INT);
 CREATE TABLE oficio_asunto(id INTEGER PRIMARY KEY,nombre TEXT,detalle TEXT,tipo TEXT);
 CREATE TABLE documentos_recibidos_activos(id INTEGER PRIMARY KEY,accidente_id INT,referencia_oficio_id INT);
+CREATE TABLE municipalidad_camaras_pendientes(accidente_id INT PRIMARY KEY,diligencia_id INT UNIQUE,distrito_nombre TEXT);
+CREATE TABLE oficio_entidad(id INTEGER PRIMARY KEY,nombre TEXT);
 CREATE TABLE fallecidos_pendientes_personas(accidente_id INT,involucrado_persona_id INT,tipo TEXT,diligencia_id INT UNIQUE,PRIMARY KEY(accidente_id,involucrado_persona_id,tipo));
 CREATE TABLE peritajes_pendientes_vehiculos(accidente_id INT,vehiculo_id INT,involucrado_vehiculo_id INT,diligencia_id INT UNIQUE,PRIMARY KEY(accidente_id,vehiculo_id));");
 $r=new InvolucradoVehiculoRepository($p);
