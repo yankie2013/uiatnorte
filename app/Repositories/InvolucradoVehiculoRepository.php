@@ -152,9 +152,10 @@ final class InvolucradoVehiculoRepository
 
     public function createInvolucradoVehiculo(int $accidenteId, int $vehiculoId, string $orden, string $tipo, ?string $observaciones): int
     {
-        $st = $this->pdo->prepare('INSERT INTO involucrados_vehiculos(accidente_id,vehiculo_id,orden_participacion,tipo,observaciones) VALUES (?,?,?,?,?)');
-        $st->execute([$accidenteId, $vehiculoId, $orden, $tipo, $observaciones]);
-        return (int) $this->pdo->lastInsertId();
+        return $this->createInvolucradosVehiculo([[
+            'accidente_id' => $accidenteId, 'vehiculo_id' => $vehiculoId,
+            'orden_participacion' => $orden, 'tipo' => $tipo, 'observaciones' => $observaciones,
+        ]])[0];
     }
 
     public function createInvolucradosVehiculo(array $rows): array
@@ -177,7 +178,9 @@ final class InvolucradoVehiculoRepository
                     $row['tipo'],
                     $row['observaciones'],
                 ]);
-                $ids[] = (int) $this->pdo->lastInsertId();
+                $id = (int) $this->pdo->lastInsertId();
+                (new \App\Services\PeritajePendienteVehiculo($this->pdo))->sync($id);
+                $ids[] = $id;
             }
 
             if ($started) {
@@ -211,8 +214,11 @@ final class InvolucradoVehiculoRepository
 
     public function updateInvolucradoVehiculo(int $id, int $vehiculoId, string $tipo, ?string $observaciones): void
     {
-        $st = $this->pdo->prepare('UPDATE involucrados_vehiculos SET vehiculo_id=?, tipo=?, observaciones=? WHERE id=?');
-        $st->execute([$vehiculoId, $tipo, $observaciones, $id]);
+        \App\Services\PeritajePendienteVehiculo::transaction($this->pdo, function () use ($id, $vehiculoId, $tipo, $observaciones): void {
+            $st = $this->pdo->prepare('UPDATE involucrados_vehiculos SET vehiculo_id=?, tipo=?, observaciones=? WHERE id=?');
+            $st->execute([$vehiculoId, $tipo, $observaciones, $id]);
+            (new \App\Services\PeritajePendienteVehiculo($this->pdo))->sync($id);
+        });
     }
 
     public function documentosVehiculo(int $involucradoVehiculoId): array

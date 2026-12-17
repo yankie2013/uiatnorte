@@ -263,8 +263,14 @@ final class VehiculoRepository
             actualizado_en = NOW()
           WHERE id = :id";
 
-        $st = $this->pdo->prepare($sql);
-        $st->execute($payload);
+        \App\Services\PeritajePendienteVehiculo::transaction($this->pdo, function () use ($sql, $payload, $id): void {
+            $st = $this->pdo->prepare($sql);
+            $st->execute($payload);
+            $links = $this->pdo->prepare('SELECT id FROM involucrados_vehiculos_activos WHERE vehiculo_id=? ORDER BY accidente_id,id');
+            $links->execute([$id]);
+            $sync = new \App\Services\PeritajePendienteVehiculo($this->pdo);
+            foreach ($links->fetchAll(PDO::FETCH_COLUMN) as $linkId) $sync->sync((int)$linkId);
+        });
     }
 
     private function detailSelectSql(): string
