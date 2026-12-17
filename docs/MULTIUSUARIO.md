@@ -77,3 +77,26 @@ revocar una colaboración retira inmediatamente el expediente del espacio del ad
 La consulta institucional continúa en «Responsables y colaboración»
 (`gestion_expedientes.php`), también enlazada desde el resumen como «Consulta general».
 Este filtro no modifica responsables ni registros existentes.
+
+## Reparar la creación de opciones reutilizables
+
+Si al escribir un tipo nuevo o agregar una opción de catálogo aparece
+`SQLSTATE[45000] ... Sin permiso para modificar este registro`, comprobar los
+triggers instalados: actualizar los archivos PHP no actualiza los triggers de una
+base existente. La siguiente migración sincroniza los permisos INSERT de los 22
+catálogos definidos en `CatalogInsertPolicy`, sin modificar permisos UPDATE,
+DELETE ni los triggers de auditoría:
+
+```sh
+php docs/scripts/migrar_catalogos_creacion.php
+php docs/scripts/migrar_catalogos_creacion.php --apply
+```
+
+Ejecutar con la configuración de conexión de la instancia afectada. El primer
+comando muestra el plan; el segundo aplica los cambios. Los tipos de diligencia
+pueden crearlos admin, JEFE EMI y adjunto; los catálogos aditivos admiten usuarios
+activos. Las aportaciones conservan la exigencia de autoría del usuario actual.
+La migración valida todos los triggers antes de comenzar y restaura la definición
+original del trigger si falla su recreación. Si faltan triggers, requiere primero
+la instalación multiusuario. Los valores nuevos se siguen guardando al enviar el
+formulario; si falla la diligencia, su transacción también revierte el tipo nuevo.
