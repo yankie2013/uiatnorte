@@ -13,11 +13,31 @@ const start=source.lastIndexOf("window.addEventListener('message', (event) => {"
 function len(s){return s.length;}
 w.eval(source.slice(start,end));
 const frame=d.getElementById('documentos-workbench-frame');
-const message=type=>w.dispatchEvent(new w.MessageEvent('message',{origin:w.location.origin,source:frame.contentWindow,data:{type}}));
+const message=(type,extra={})=>w.dispatchEvent(new w.MessageEvent('message',{origin:w.location.origin,source:frame.contentWindow,data:{type,...extra}}));
 message('acta.close');assert.equal(w.UIATCaseWorkspace.active(),'documentos-actas');assert.equal(reloads.length,0,'Closing must not reload');
 message('acta.saved');assert.equal(new URL(reloads[0]).searchParams.get('tab'),'documentos-actas','Saving returns to Actas');
 const resumed=create(reloads[0]);assert.equal(resumed.window.UIATCaseWorkspace.active(),'documentos-actas');resumed.window.close();
 d.getElementById('itp-tab').click();frame.id='itp-modal-frame';message('itp.saved');assert.equal(new URL(reloads[1]).searchParams.get('tab'),'itp');
+// Repeated creation keeps the form mounted; the list refreshes on explicit close.
+const workbench=d.getElementById('documentos-workbench');
+workbench.hidden=false;
+frame.id='diligencia-modal-frame';
+const reloadCount=reloads.length;
+message('diligencia.saved',{keepOpen:true});
+message('diligencia.saved',{keepOpen:true});
+assert.equal(reloads.length,reloadCount,'Creating twice must not reload the parent');
+assert.equal(workbench.hidden,false,'Creation leaves the modal open');
+assert.equal(workbench.dataset.refreshOnClose,'1');
+w.workbenchStates=new Map();
+const closeStart=source.indexOf('    function closeWorkbenchImmediate(');
+const closeEnd=source.indexOf('    function requestCloseWorkbench(',closeStart);
+w.eval(source.slice(closeStart,closeEnd));
+w.closeWorkbenchImmediate(workbench,frame);
+assert.equal(workbench.hidden,true);
+assert.equal(reloads.length,reloadCount+1,'Closing refreshes the list after creation');
+assert.equal(workbench.dataset.refreshOnClose,undefined);
+message('diligencia.saved');
+assert.equal(reloads.length,reloadCount+2,'Other save flows still refresh immediately');
 const fresh=create('https://example.test/accidente_vista_tabs.php?accidente_id=50');assert.equal(fresh.window.UIATCaseWorkspace.active(),'participantes');fresh.window.close();
 w.history.replaceState(null,'','?accidente_id=50&tab=documentos-actas&mobile_section=documentos-actas');assert.equal(w.UIATCaseWorkspace.urlFor('itp').searchParams.get('mobile_section'),'itp','Mobile section follows the work tab');
 dom.window.close();console.log('PASS: fresh entry defaults to Participants, Actas close stays put, Actas/ITP save preserve tabs, reload restores the work tab.');

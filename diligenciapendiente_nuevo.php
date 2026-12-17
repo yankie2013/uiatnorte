@@ -300,7 +300,7 @@ select[multiple] { min-height: 130px; }
 
     <?php if ($success !== ''): ?>
       <div class="alert success">
-        <?= h($success) ?>
+        <?= h($success) ?> Puedes ingresar otra diligencia.
         <?php if (count($createdIds) > 1): ?>
           <div style="margin-top:8px;">
             <a class="btn ghost" href="diligenciapendiente_listar.php<?= $accidenteId > 0 ? ('?accidente_id=' . urlencode((string) $accidenteId)) : '' ?>">Ver diligencias creadas</a>
@@ -368,7 +368,10 @@ select[multiple] { min-height: 130px; }
 </div>
 
 <?php if ($embed && $success !== ''): ?>
-<script>window.parent.postMessage({type: 'diligencia.saved'}, window.location.origin);</script>
+<script>
+window.parent.postMessage({type: 'diligencia.saved', keepOpen: true}, window.location.origin);
+document.getElementById('accion')?.focus();
+</script>
 <?php endif; ?>
 <script>
 (function () {

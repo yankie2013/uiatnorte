@@ -184,6 +184,7 @@
     });
     addEventListener('message', event => {
       if (event.origin !== location.origin || event.source !== frame.contentWindow || !dialog.open) return;
+      if (event.data?.type === 'diligencia.saved' && event.data.keepOpen === true) { loadList(); return; }
       if (event.data?.type === 'diligencia.statusUpdated') { loadList(); return; }
       if (event.data?.type === 'diligencia.close') { closeModal(); return; }
       if (['diligencia.saved', 'diligencia.deleted', 'acta.saved', 'acta.deleted'].includes(event.data?.type)) {

@@ -10878,6 +10878,8 @@ $resumenInterventionRows = [
     }
 
     function closeWorkbenchImmediate(workbench, frame) {
+      const refreshOnClose = workbench.dataset.refreshOnClose === '1';
+      delete workbench.dataset.refreshOnClose;
       frame.src = 'about:blank';
       workbench.hidden = true;
       if (workbench.classList.contains('case-inline-editor')) {
@@ -10890,6 +10892,7 @@ $resumenInterventionRows = [
         document.body.classList.remove('modal-workbench-open');
         workbench.caseOpener?.focus({preventScroll:true});
       }
+      if (refreshOnClose) window.UIATCaseWorkspace.reload();
     }
 
     function requestCloseWorkbench(workbench, frame) {
@@ -13758,6 +13761,11 @@ $resumenInterventionRows = [
           return_to: 'accidente_vista_tabs.php?accidente_id=' + accidenteId + '&tab=documentos'
         });
         window.location.assign('diligenciapendiente_nuevo.php?' + params.toString());
+        return;
+      }
+      if (data.type === 'diligencia.saved' && data.keepOpen === true) {
+        const workbench = sourceFrame.closest('.inline-workbench');
+        if (workbench) workbench.dataset.refreshOnClose = '1';
         return;
       }
       if (data.type === 'itp.saved' && sourceFrame.id === 'itp-modal-frame') {
