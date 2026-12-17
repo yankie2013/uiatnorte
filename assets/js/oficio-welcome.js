@@ -15,8 +15,9 @@
   const step=el('div','','office-welcome-template');step.hidden=true;
   const stepTitle=el('h3');const slot=el('div','','office-welcome-template-slot');
   const templateField=template.closest('.c8,.c12'), placeholder=document.createComment('Categoría / plantilla');templateField.before(placeholder);
+  const typeField=type.closest('.c4');
   const back=btn('← Volver',()=>showWelcome());
-  const next=btn('Continuar →',()=>{if(!template.reportValidity())return;template.dispatchEvent(new Event('change',{bubbles:true}));placeholder.after(templateField);welcome.hidden=true;fields.hidden=false;change.hidden=false;form.querySelector('#fecha_emision')?.focus();},'btn primary');
+  const next=btn('Continuar →',()=>{if(!template.reportValidity())return;template.dispatchEvent(new Event('change',{bubbles:true}));placeholder.after(templateField);templateField.hidden=true;if(typeField)typeField.hidden=true;welcome.hidden=true;fields.hidden=false;change.hidden=false;form.querySelector('#fecha_emision')?.focus();},'btn primary');
   const actions=el('div','','office-welcome-actions');actions.append(back,next);step.append(stepTitle,slot,actions);
   const choose=value=>{
     if(type.value!==value){type.value=value;type.dispatchEvent(new Event('change',{bubbles:true}));}
@@ -27,7 +28,7 @@
     const card=btn('',()=>choose(value),'office-welcome-choice');card.append(el('span',icon,'office-welcome-icon'),el('strong',label),el('span',description));choices.append(card);
   }
   const change=btn('← Cambiar tipo o plantilla',()=>showWelcome(),'btn office-welcome-change');change.hidden=true;
-  const showWelcome=()=>{placeholder.after(templateField);fields.hidden=true;welcome.hidden=false;change.hidden=true;choices.hidden=false;step.hidden=true;intro.textContent='Bienvenido a Oficios. ¿Qué deseas hacer hoy?';heading.focus();};
+  const showWelcome=()=>{placeholder.after(templateField);templateField.hidden=false;fields.hidden=true;welcome.hidden=false;change.hidden=true;choices.hidden=false;step.hidden=true;intro.textContent='Bienvenido a Oficios. ¿Qué deseas hacer hoy?';heading.focus();};
   welcome.append(eyebrow,heading,intro,choices,step);form.append(welcome,change,fields);
   form.addEventListener('submit',event=>{if(!welcome.hidden){event.preventDefault();if(!step.hidden)next.click();}});
   showWelcome();
