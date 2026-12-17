@@ -10,11 +10,27 @@ use ZipArchive;
 /** Personaliza una copia temporal de la plantilla ANTES de incorporar datos del expediente. */
 final class ResponsibleTemplateProcessor extends TemplateProcessor
 {
+    private bool $officeTemplate=false;
+    private ?array $officeSignature=null;
+    private ?array $sourceProfile=null;
+    public function useOfficeSignature(array $signer):void{$this->officeSignature=$signer;}
+    public function saveAs($fileName):void {
+        parent::saveAs($fileName);
+        if(!$this->officeTemplate)return;
+        $signer=$this->officeSignature;
+        if($signer===null){
+            $id=(int)($_GET['oficio_id']??0);
+            if($id>0){$pdo=\App\Database\Database::connection();$row=(new \App\Repositories\OficioRepository($pdo))->find($id);if($row&&(new \App\Services\OficioFirmanteService($pdo))->available())$signer=\App\Services\OficioFirmanteService::document($row);}
+        }
+        if($signer)OficioSignatureWord::apply((string)$fileName,$signer,$this->sourceProfile??(isset($row)?Access::documentProfile($row):[]));
+    }
     public function __construct($documentTemplate, ?array $profile = null) {
+        $this->officeTemplate=in_array(basename((string)$documentTemplate),['oficio_camaras.docx','oficio_peritaje.docx','oficio_protocolo.docx','oficio_remitir_diligencia.docx','resultado_dosaje.docx','oficio_informe_medico.docx','oficio_defuncion_reniec.docx','oficio_sunarp_historial_transferencias.docx','oficio_informacion_certificado_uper.docx','oficio_informacion_diligencias_comisaria.docx','identificacion_cadaver_UTANFOR.docx','oficio_identificacion_vehiculo-DEPPIRV.docx'],true);
         $copy=tempnam(sys_get_temp_dir(),'uiat_tpl_');
         if($copy===false || !copy($documentTemplate,$copy))throw new RuntimeException('No se pudo preparar la plantilla.');
         try {
             $profile ??= self::contextProfile();
+            $this->sourceProfile=$profile;
             $zip=new ZipArchive();if($zip->open($copy)!==true)throw new RuntimeException('Plantilla Word no disponible.');
             for($i=0;$i<$zip->numFiles;$i++) {
                 $name=$zip->getNameIndex($i);

@@ -345,6 +345,10 @@ final class OficioRepository
                 $this->pdo->prepare('DELETE FROM oficio_identificacion_cadaver WHERE oficio_id=?')->execute([$id]);
                 if ($payload['identificacion_cadaver'] !== []) $this->pdo->prepare('INSERT INTO oficio_identificacion_cadaver(oficio_id,datos) VALUES (?,?)')->execute([$id,json_encode($payload['identificacion_cadaver'],JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR)]);
             }
+            if(!empty($payload['firma_oficio'])){
+                $s=$this->pdo->prepare('INSERT INTO oficio_firmas(oficio_id,firmante_id,datos) VALUES (?,?,?) ON DUPLICATE KEY UPDATE firmante_id=VALUES(firmante_id),datos=VALUES(datos)');
+                $s->execute([$id,(int)$payload['firma_oficio']['id'],json_encode($payload['firma_oficio'],JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR)]);
+            }
             $this->pdo->commit();
             return $id;
         } catch (\Throwable $error) {
@@ -984,6 +988,11 @@ final class OficioRepository
         if(!$this->fallecidoBelongsAccidente($case,$person))throw new \InvalidArgumentException('La persona fallecida no pertenece al expediente.');
         $st=$this->pdo->prepare('SELECT d.numero_protocolo FROM documento_occiso_activos d JOIN involucrados_personas_activos ip ON ip.persona_id=d.persona_id AND ip.accidente_id=d.accidente_id WHERE ip.accidente_id=? AND ip.id=? AND COALESCE(d.numero_protocolo,\'\')<>\'\' ORDER BY d.id DESC LIMIT 1');
         $st->execute([$case,$person]);return ['protocolo_numero'=>(string)($st->fetchColumn()?:'')];
+    }
+    public function firmaOficioDatos(int $id):array
+    {
+        if(!$this->tableExists('oficio_firmas'))return [];
+        $s=$this->pdo->prepare('SELECT datos FROM oficio_firmas WHERE oficio_id=?');$s->execute([$id]);return json_decode((string)($s->fetchColumn()?:'{}'),true)?:[];
     }
     public function identificacionCadaverDatos(int $id): array
     {

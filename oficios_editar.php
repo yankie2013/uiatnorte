@@ -93,6 +93,7 @@ $success = '';
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $data = [
         'reniec' => $_POST['reniec'] ?? [],
+        'oficio_firmante_id' => $_POST['oficio_firmante_id'] ?? '',
         'identificacion_cadaver' => $_POST['identificacion_cadaver'] ?? [],
         'accidente_id' => $_POST['accidente_id'] ?? '',
         'anio_oficio' => $_POST['anio_oficio'] ?? '',
@@ -245,6 +246,7 @@ body{background:var(--page);color:var(--text)}.wrap{max-width:1180px;margin:24px
       <?php require __DIR__ . '/app/Views/oficio_defuncion_reniec.php'; ?>
       <?php require __DIR__ . '/app/Views/oficio_identificacion_cadaver.php'; ?>
       <div class="c4"><label>Estado</label><select name="estado"><?php foreach ($ctx['estados'] as $estado): ?><option value="<?= h($estado) ?>" <?= (string) $data['estado'] === (string) $estado ? 'selected' : '' ?>><?= h($estado) ?></option><?php endforeach; ?></select></div>
+      <div class="c12"><?php require __DIR__.'/app/Views/oficio_firma.php'; ?></div>
       <div class="c12" style="display:flex;justify-content:flex-end;gap:10px;">
         <?php if ($embed): ?>
           <a class="btn" href="oficios_leer.php?id=<?= h($id) ?>&embed=1&return_to=<?= urlencode($returnTo) ?>">Cancelar</a>

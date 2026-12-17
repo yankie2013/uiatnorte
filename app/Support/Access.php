@@ -8,7 +8,7 @@ use RuntimeException;
 final class Access
 {
     private const CATALOG_CREATE_PAGES = [
-        'oficio_entidad_nuevo.php', 'oficio_subentidad_nuevo.php', 'oficio_persona_entidad_nuevo.php',
+        'oficio_firmantes.php', 'oficio_entidad_nuevo.php', 'oficio_subentidad_nuevo.php', 'oficio_persona_entidad_nuevo.php',
         'oficio_asunto_nuevo.php', 'oficio_cargo_nuevo.php', 'oficio_oficial_ano_nuevo.php',
         'add_catalogo.php', 'involucrados_vehiculos_nuevo.php',
     ];

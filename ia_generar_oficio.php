@@ -391,6 +391,9 @@ try {
     $nombreOficialAno = load_nombre_oficial_ano($pdo);
 
     $template = new TemplateProcessor($templatePath);
+    $sharedSigner=(new \App\Services\OficioFirmanteService($pdo))->current(date('Y-m-d'));
+    if(!$sharedSigner)throw new RuntimeException('Configura el jefe de unidad vigente antes de generar el oficio.');
+    $template->useOfficeSignature(\App\Services\OficioFirmanteService::snapshot($sharedSigner));
     $template->setValue('NUM_OFICIO', h($numeroOficio));
     $template->setValue('FECHA_ACTUAL', h(fecha_actual_lima()));
     $template->setValue('DESTINATARIO', h($destinatario));

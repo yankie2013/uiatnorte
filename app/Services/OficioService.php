@@ -143,6 +143,7 @@ final class OficioService
             $motivo = preg_replace('/^' . preg_quote($label, '/') . ': .*\R?/mu', '', $motivo) ?? $motivo;
         }
         return $manual + [
+            'firma_oficio' => $row ? $this->repository->firmaOficioDatos((int)$row['id']) : [],
             'identificacion_cadaver' => $row ? $this->repository->identificacionCadaverDatos((int)$row['id']) : [],
             'reniec' => $row ? $this->repository->reniecDatos((int)$row['id']) : [],
             'gestion' => $row['gestion'] ?? 0,
@@ -857,6 +858,7 @@ final class OficioService
             'grado_cargo_nombre_nuevo' => $gradoCargoId !== null ? '' : $cargoNombre,
             'reniec' => $reniecDatos,
             'identificacion_cadaver' => $identificacionDatos,
+            'firma_oficio' => (new OficioFirmanteService(\App\Database\Database::connection()))->forInput($input,$excludeId?$this->repository->firmaOficioDatos($excludeId):null),
             'plantilla_nueva' => $plantillaNueva,
             'tipo' => $tipo,
             'categoria' => $categoria !== '' ? $categoria : null,

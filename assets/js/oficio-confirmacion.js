@@ -45,6 +45,7 @@
       add('Morgue',value('identificacion_morgue'));
     }
     add('Referencia', value('referencia_texto'));
+    const firma=document.querySelector('[data-office-signer-name]');if(firma)add('Jefe que firma',firma.textContent.trim());
     add('Estado', value('estado'));
   }
   form.addEventListener('submit', event => {

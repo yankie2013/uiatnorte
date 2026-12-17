@@ -121,6 +121,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         'comisaria_id' => $_POST['comisaria_id'] ?? '',
         'encargado_id' => $_POST['encargado_id'] ?? '',
         'reniec' => $_POST['reniec'] ?? [],
+        'oficio_firmante_id' => $_POST['oficio_firmante_id'] ?? '',
         'identificacion_cadaver' => $_POST['identificacion_cadaver'] ?? [],
         'accidente_id' => $_POST['accidente_id'] ?? '',
         'anio_oficio' => $_POST['anio_oficio'] ?? '',
@@ -611,6 +612,7 @@ input:focus,select:focus,textarea:focus{outline:0;border-color:#60a5fa;box-shado
       </div>
     </section>
 
+      <?php require __DIR__.'/app/Views/oficio_firma.php'; ?>
       <div class="office-actions">
         <?php if ($embed): ?>
           <button class="btn" type="button" onclick="try{window.parent&&window.parent.postMessage({type:'oficio.close'},'*');}catch(e){}">Cancelar</button>

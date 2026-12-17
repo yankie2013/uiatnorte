@@ -58,3 +58,5 @@ __pycache__/
 assets/vendor/*
 !assets/vendor/tesseract/
 !assets/vendor/tesseract/**
+
+/storage/oficio-firmas/
